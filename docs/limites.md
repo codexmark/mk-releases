@@ -40,7 +40,7 @@ conferidos:
 | Driver `xone` do controle Xbox | Ajustes › Controle, `mare-gamepad` | instalar pelo botão e ouvir o headset no controle |
 | VS Code, AWS, Wrangler, Vercel | `migrations/system/20261127-editor-nuvem.sh` | a instalação dos quatro numa máquina |
 | Modelines nos monitores reais | `shell/mare/scripts/mare-monitors` | os números calculados diferem dos testados à mão num dos monitores |
-| Regras de monitor por descrição (`desc:`) | `mare-monitors` | não existe: as regras são pelo nome da saída (DP-1...) |
+| Regras de monitor por descrição (`desc:`) | `shell/mare/Monitors.qml` (`selector`, `adopt`) | conferido só com um `hl` falso e o código do Hyprland 0.57.2; nunca com dois monitores de verdade trocando de porta. Um `monitores.lua` gravado antes continua pelo nome da saída até o próximo Aplicar |
 | Firmware UEFI de placas reais | `finish_boot` em `installer/mk-install` | alguns firmwares recriam entradas ("UEFI OS") por conta própria |
 | Descanso de tela pelo hypridle | `shell/mare/ScreenSaver.qml`, `config/hypr/hypridle.conf` | visto ligar e desligar por IPC na sessão aninhada; a espera real de 3 min, dois monitores e o consumo com ele horas na tela não foram vistos |
 | `mk atualizar` com escolha de provedor | `bin/mk-update` (o ensaio antes da transação) | uma atualização de verdade em que o pacman precise escolher entre provedores |

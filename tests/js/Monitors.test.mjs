@@ -14,11 +14,11 @@ const bloco = puro("Monitors.qml");
 const chamadas = new Set();
 const M = new Proxy(bloco, { get: (alvo, nome) => { chamadas.add(nome); return alvo[nome]; } });
 
-const FUNCOES = ["arrange", "bounds", "clash", "closeGaps", "copy", "detached", "enabledCount", "enter", "entry", "extraRates", "fileText",
+const FUNCOES = ["adopt", "arrange", "bounds", "clash", "closeGaps", "copy", "detached", "enabledCount", "enter", "entry", "extraRates", "fileText",
     "find", "fitScale", "hz", "islands", "listed", "logical", "lua", "matches", "merge", "mirrorsOf", "missingScales",
     "modeFor", "modeText", "modeline", "modelineInfo", "nearestMode", "neighbour", "normalize", "overlaps",
     "percent", "pickMode", "place", "placed", "quote", "rates", "references", "relationTo", "resize",
-    "resolutions", "round2", "rule", "same", "sameScale", "scaleOptions", "seat", "setEnabled", "shownRate",
+    "resolutions", "round2", "rule", "same", "sameScale", "scaleOptions", "seat", "selector", "setEnabled", "shownRate",
     "slim", "summary", "timing", "unmirror"];
 const CONSTANTES = ["minVblank", "wantedScales"];
 
@@ -305,11 +305,13 @@ const luaBytes = (s) => '"' + [...Buffer.from(String(s), "utf8")].map((b) => "\\
 const hex = (s) => Buffer.from(String(s), "utf8").toString("hex");
 
 // Roda o Lua gerado com um `hl` falso. `ligadas` é o que hl.get_monitors
-// devolve (nomes, ou null para ele falhar); `depois`, o que devolve na hora
+// devolve (nomes, ou { name, description }, ou null para ele falhar);
+// `depois`, o que devolve na hora
 // em que o evento registrado dispara. Devolve { regras, eventos, comandos }.
 // Nada sai daqui: hl.exec_cmd, os.execute e io.popen só anotam.
 function rodaLua(texto, ligadas, depois) {
-    const lista = (nomes) => nomes === null ? "nil" : "{ " + nomes.map((n) => "{ name = " + luaBytes(n) + " }").join(", ") + " }";
+    const lista = (nomes) => nomes === null ? "nil" : "{ " + nomes.map((n) => typeof n === "string" ? "{ name = " + luaBytes(n) + " }"
+        : "{ name = " + luaBytes(n.name) + ", description = " + luaBytes(n.description) + " }").join(", ") + " }";
     const antes = [
         "local function hex(v) return (tostring(v):gsub('.', function(c) return string.format('%02x', c:byte()) end)) end",
         "local MON, CB = " + lista(ligadas) + ", nil",
@@ -1840,6 +1842,107 @@ t("seat: sem vizinha no desenho, ou com o lugar ocupado, null", () => {
     eq(antes[1].x, 1920);
 });
 
+// --- a regra pelo monitor, não pela porta ---
+
+const DELL = "Dell Inc. DELL P2319H 5J5ABC2";
+const HP = "HP Inc. HP E221 3CQ1234XYZ";
+
+t("selector: a regra acha a tela pela descrição do monitor (desc:), se ela é só dele", () => {
+    const l = [tela("DP-1", 1920, 1080, { description: DELL }), tela("DP-2", 1920, 1080, { description: HP })];
+    eq(M.selector(l[0], l), "desc:" + DELL);
+    eq(M.selector(l[1], l), "desc:" + HP);
+    // Uma cópia da tela (o que o lua() faz para religar) dá o mesmo.
+    eq(M.selector(Object.assign({}, l[0]), l), "desc:" + DELL);
+    eq(M.selector(l[0], null), "desc:" + DELL);
+});
+
+t("selector: sem descrição própria, vale o nome da saída", () => {
+    eq(M.selector(tela("DP-1", 1920, 1080), []), "DP-1");
+    // Dois monitores iguais, sem número de série: a descrição não desempata.
+    const iguais = [tela("DP-1", 1920, 1080, { description: "ACME X" }), tela("DP-2", 1920, 1080, { description: "ACME X" })];
+    igual(iguais.map((m) => M.selector(m, iguais)), ["DP-1", "DP-2"]);
+    // O Hyprland casa o desc: pelo começo: uma descrição que começa outra pegaria as duas.
+    const comeco = [tela("DP-1", 1920, 1080, { description: "ACME X" }), tela("DP-2", 1920, 1080, { description: "ACME X2" }),
+        tela("DP-3", 1920, 1080, { description: HP })];
+    igual(comeco.map((m) => M.selector(m, comeco)), ["DP-1", "DP-2", "desc:" + HP]);
+    // Ele também apara o texto: com espaço na ponta ou caractere de controle não casaria.
+    for (const d of [" ACME", "ACME ", "AC\nME", "AC\tME", "\u0000", "AC\u007fME"])
+        eq(M.selector(tela("DP-1", 1920, 1080, { description: d }), []), "DP-1", JSON.stringify(d));
+});
+
+t("rule: com a lista, a saída e o espelho vão pelo monitor", () => {
+    const l = [tela("DP-1", 1920, 1080, { description: DELL }), tela("DP-2", 1920, 1080, { description: HP, mirror: "DP-1" }),
+        tela("DP-3", 1920, 1080, { mirror: "DP-9" })];
+    eq(M.rule(l[0], l),
+        'hl.monitor({ output = "desc:' + DELL + '", mode = "1920x1080@60", position = "0x0", scale = 1, transform = 0, disabled = false })');
+    assert.ok(M.rule(l[1], l).includes('output = "desc:' + HP + '",'));
+    assert.ok(M.rule(l[1], l).endsWith('mirror = "desc:' + DELL + '" })'));
+    // Espelho de uma tela que a lista não tem: o nome como veio.
+    assert.ok(M.rule(l[2], l).endsWith('mirror = "DP-9" })'));
+    eq(M.rule(Object.assign({}, l[0], { enabled: false }), l), 'hl.monitor({ output = "desc:' + DELL + '", disabled = true })');
+});
+
+t("adopt: o monitor que mudou de porta leva o que o arquivo guardou dele", () => {
+    // Guardado: o Dell na DP-1 e o HP na DP-2. O Dell saiu e o HP passou para a DP-1.
+    const guardadas = [tela("DP-1", 1920, 1080, { description: DELL, refresh: 75 }),
+        tela("DP-2", 1920, 1080, { description: HP, x: 1920, scale: 1.25, mirror: "" }), tela("DP-3", 1280, 720, { mirror: "DP-1" })];
+    const agora = [{ name: "DP-1", description: HP }];
+    const out = M.adopt(guardadas, agora);
+    igual(out.map((m) => [m.name, m.description]), [["desc:" + DELL, DELL], ["DP-1", HP], ["DP-3", ""]]);
+    eq(out[1].scale, 1.25, "o HP continua com a escala dele");
+    eq(out[0].refresh, 75, "e o Dell, fora do cabo, com a taxa dele");
+    eq(out[2].mirror, "desc:" + DELL, "quem espelhava o Dell continua espelhando o Dell");
+    // A lista recebida não é tocada.
+    eq(guardadas[0].name, "DP-1");
+    // O Dell volta, agora na DP-2: é ele de novo.
+    const volta = M.adopt(out, [{ name: "DP-1", description: HP }, { name: "DP-2", description: DELL }]);
+    igual(volta.map((m) => [m.name, m.mirror]), [["DP-2", ""], ["DP-1", ""], ["DP-3", "DP-2"]]);
+});
+
+t("adopt: sem descrição que desempate, a tela guardada é a da mesma porta", () => {
+    const guardadas = [tela("DP-1", 1920, 1080), tela("DP-2", 1920, 1080, { description: "ACME X" }), tela("DP-3", 1920, 1080, { description: "ACME X" })];
+    igual(M.adopt(guardadas, [{ name: "DP-1", description: HP }, { name: "DP-3", description: "ACME X" }]), guardadas);
+    // Duas iguais no cabo também não desempatam.
+    const uma = [tela("DP-1", 1920, 1080, { description: "ACME X" })];
+    igual(M.adopt(uma, [{ name: "DP-2", description: "ACME X" }, { name: "DP-3", description: "ACME X" }]), uma);
+    igual(M.adopt(uma, [{ name: "DP-1", description: "ACME X" }, { name: "DP-2", description: "ACME X" }]), uma);
+    // Quem está na porta não diz quem é: pode ser a mesma tela.
+    igual(M.adopt(uma, [{ name: "DP-1", description: "" }]), uma);
+    // Nada mudou de porta: nada muda.
+    const duas = [tela("DP-1", 1920, 1080, { description: DELL }), tela("DP-2", 1920, 1080, { description: HP })];
+    igual(M.adopt(duas, [{ name: "DP-1", description: DELL }, { name: "DP-2", description: HP }]), duas);
+    igual(M.adopt(duas, []), duas);
+    igual(M.adopt(null, null), []);
+    // Lixo no arquivo não entra.
+    igual(M.adopt([null, {}, { name: 5 }, "x", duas[0]], [{ name: "DP-1", description: DELL }]), [duas[0]]);
+});
+
+t("adopt: duas guardadas nunca ficam com o mesmo nome", () => {
+    // O HP foi para a DP-1, onde o arquivo tinha uma tela sem descrição: fica a do HP.
+    const out = M.adopt([tela("DP-1", 1280, 720), tela("DP-2", 1920, 1080, { description: HP })], [{ name: "DP-1", description: HP }]);
+    igual(out.map((m) => [m.name, m.w]), [["DP-1", 1920]]);
+});
+
+t("entry + merge: a tela que herdou a porta de outra não herda a regra dela (issue 13)", () => {
+    const modo75 = M.modeline(M.timing(1920, 1080, 75, FULLHD));
+    const guardadas = [tela("DP-1", 1920, 1080, { description: DELL, refresh: 75, mode: modo75 }),
+        tela("DP-2", 1920, 1080, { description: HP, x: 1920, scale: 1.25 })];
+    // O Dell saiu do cabo e o HP apareceu na DP-1, a 60 Hz.
+    const cru = { name: "DP-1", description: HP, w: 1920, h: 1080, refresh: 60, x: 0, y: 0, scale: 1.25, modes: [{ w: 1920, h: 1080, r: 60 }], limits: FULLHD };
+    const velhas = M.adopt(guardadas, [cru]);
+    const hp = M.entry(cru, velhas);
+    eq(hp.mode, "1920x1080@60", "o modeline era do Dell");
+    const texto = M.fileText(M.merge([hp], velhas));
+    const linhas = texto.split("\n").filter((x) => x.startsWith("hl.monitor"));
+    eq(linhas.length, 2);
+    assert.ok(linhas[0].includes('output = "desc:' + HP + '", mode = "1920x1080@60"'), linhas[0]);
+    assert.ok(linhas[1].includes('output = "desc:' + DELL + '", mode = "' + modo75 + '"'), linhas[1]);
+    // E o arquivo relido com o Dell de volta, na DP-2, devolve cada um ao seu.
+    const relido = JSON.parse(texto.split("\n").find((x) => x.startsWith("-- mk:telas ")).slice(12));
+    const depois = M.adopt(relido, [{ name: "DP-1", description: HP }, { name: "DP-2", description: DELL }]);
+    igual(depois.map((m) => [m.name, m.description, m.refresh]), [["DP-1", HP, 60], ["DP-2", DELL, 75]]);
+});
+
 // --- o Lua gerado ---
 
 t("quote: texto entre aspas, com aspas e barras escapadas", () => {
@@ -2109,6 +2212,30 @@ if (temLua) {
         const l = [tela("A", 1920, 1080), tela("B", 1920, 1080, { enabled: false })];
         const r = rodaLua(M.fileText(l), null);
         igual(r.regras.filter((x) => x.output === "B").map((x) => x.disabled), [false]);
+    });
+
+    t("o Lua gerado: as regras vão pelo monitor, e a desligada é reconhecida em qualquer porta", () => {
+        const l = [tela("DP-1", 1920, 1080, { description: DELL }), tela("DP-2", 1920, 1080, { description: HP, x: 1920, enabled: false })];
+        const dell = "desc:" + DELL, hp = "desc:" + HP;
+        const estado = (ligadas) => rodaLua(M.fileText(l), ligadas).regras.map((x) => [x.output, x.disabled]);
+        // Cada um na sua porta: o HP fica desligado.
+        igual(estado([{ name: "DP-1", description: DELL }]), [[dell, false], [hp, true]]);
+        // O Dell saiu e o HP religou na porta que era do Dell: ele mesmo não conta como outra tela.
+        igual(estado([{ name: "DP-1", description: HP }]), [[dell, false], [hp, false]]);
+        // O Dell na porta que era do HP conta: o HP continua desligado.
+        igual(estado([{ name: "DP-2", description: DELL }]), [[dell, false], [hp, true]]);
+        // Um monitor que o arquivo não conhece, na porta que era do HP, também conta.
+        igual(estado([{ name: "DP-2", description: "Outra Marca 27 X1" }]), [[dell, false], [hp, true]]);
+        // Se o Hyprland não disser a descrição, vale o nome da porta, como antes.
+        igual(estado(["DP-2"]), [[dell, false], [hp, false]]);
+        igual(estado(["DP-1"]), [[dell, false], [hp, true]]);
+    });
+
+    t("o Lua gerado: uma desligada sem descrição própria continua valendo pela porta", () => {
+        const l = [tela("DP-1", 1920, 1080, { description: DELL }), tela("DP-2", 1920, 1080, { enabled: false })];
+        const estado = (ligadas) => rodaLua(M.fileText(l), ligadas).regras.map((x) => [x.output, x.disabled]);
+        igual(estado([{ name: "DP-2", description: "" }]), [["desc:" + DELL, false], ["DP-2", false]]);
+        igual(estado([{ name: "DP-2", description: "" }, { name: "DP-1", description: DELL }]), [["desc:" + DELL, false], ["DP-2", true]]);
     });
 
     t("o Lua gerado: uma desligada que espelhava religa com lugar próprio", () => {

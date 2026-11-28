@@ -34,7 +34,7 @@ Esta é a nota a ler antes de confiar no Mk numa máquina que importa.
 - **Hibernação**: retirada ([[D05 Hibernação retirada]]).
 - **Dormir, de fábrica**: o Mk não suspende sozinho; no lugar fica o descanso de tela, e a tela apaga aos 30 minutos. Suspender é uma escolha em Ajustes › Energia ([[D16 Descanso de tela no lugar do suspender]]).
 - **Voltar só o Mk para uma versão anterior**: não há; o conserto é outro lançamento.
-- **Regras de monitor por descrição (`desc:`)**: as regras são pelo nome da saída.
+- **Regras de monitor por descrição (`desc:`)**: conferidas só com um `hl` falso e o código do Hyprland 0.57.2, nunca com dois monitores de verdade trocando de porta. Um `monitores.lua` gravado antes continua pelo nome da saída até o próximo Aplicar.
 - **Agente de pareamento Bluetooth**: aparelhos que pedem código ou confirmação falham.
 - **Agente gráfico de segredos para VPN**: a que pede senha conecta num terminal.
 - **DNS cifrado (DoT/DoH)**: Ajustes › DNS troca o servidor, mas sem cifra; o NetworkManager sozinho não faz, precisaria do systemd-resolved ([[Rede]]).

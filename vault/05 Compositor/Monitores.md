@@ -69,9 +69,10 @@ sequenceDiagram
 - **Lógica pura separada no QML**: o cálculo de modelines fica entre os comentários `// --- puro: início ---` e `puro: fim` do `Monitors.qml`, de onde `tests/js/qml-puro.mjs` o tira para testar no node ([[Testes e TDD]]).
 - **Limites do arranjador**: é guloso, não ótimo (um grupo solto pode encostar num lado que a pessoa não escolheria), e o que o Hyprland já traz torto de fora (um `hypr/monitors.lua` pessoal com telas sobrepostas) não é arrumado ao ser lido: a página só avisa. A lógica é testada com sorteios; a página nunca foi vista com três monitores de verdade.
 - **FALLBACK e HEADLESS-n não contam** como telas do computador.
+- **A regra vai pelo monitor, não pela porta**: `output = "desc:<descrição>"` (marca, modelo e número de série), para o modo e a posição irem junto quando o monitor muda de saída; antes, tirar um monitor fazia o outro herdar a porta e a regra dele. Vale o nome da saída quando a descrição não desempata (vazia, repetida, ou começo de outra: o Hyprland casa o `desc:` pelo começo). Ao reler o arquivo, `adopt` devolve cada tela guardada ao monitor que ela é; o bloco das desligadas reconhece a tela pela descrição (`m.description` no Lua).
 
 > [!warning] Limites conhecidos
-> As regras são pelo **nome da saída** (`DP-1`…); não há regra por descrição (`desc:`). Os modelines calculados diferem dos testados à mão num dos monitores reais, e dois monitores físicos de larguras diferentes nunca foram testados ([[Limitações conhecidas]]).
+> As regras pelo monitor (`desc:`) nunca foram vistas com dois monitores de verdade trocando de porta, e um arquivo gravado antes delas continua pelo nome da saída até o próximo Aplicar. Os modelines calculados diferem dos testados à mão num dos monitores reais, e dois monitores físicos de larguras diferentes nunca foram testados ([[Limitações conhecidas]]).
 
 ## Onde está no código
 

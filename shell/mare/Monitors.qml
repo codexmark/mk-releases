@@ -7,7 +7,7 @@ import Quickshell.Hyprland
 // As telas ligadas ao computador, para a página Monitores dos Ajustes.
 // `live` é o que o Hyprland tem agora (scripts/mare-monitors list); `draft` é
 // o que a pessoa está montando no painel. Nada muda na tela até apply(); aí
-// ~/.config/mk/monitores.lua (uma regra hl.monitor por saída, carregado
+// ~/.config/mk/monitores.lua (uma regra hl.monitor por tela, carregado
 // depois do ajustes.lua) é regravado, o Hyprland recarrega e começa a
 // contagem: sem um keep() em 15 s, o arquivo anterior volta. Quem devolve é
 // um vigia do script, fora do Maré, para a tela voltar mesmo sem imagem.
@@ -759,23 +759,46 @@ Singleton {
         });
     }
 
-    // A regra de uma tela. Vai pelo nome da saída: o Hyprland procura primeiro
-    // uma regra com o nome e só depois a geral (output = ""), então estas
-    // valem sobre a escala geral do ajustes.lua, em qualquer ordem.
-    function rule(m) {
+    // Como a regra acha a tela: pelo monitor ("desc:" e a descrição dele, que
+    // traz marca, modelo e número de série), para a regra ir junto quando ele
+    // muda de porta; a porta é de quem estiver nela. Vale o nome da saída
+    // quando a descrição não serve para isso: vazia, igual à de outra tela da
+    // lista (dois monitores iguais sem número de série) ou começo de outra (o
+    // Hyprland casa o desc: pelo começo), ou com espaço na ponta ou caractere
+    // de controle (ele apara o texto antes de comparar).
+    function selector(m, list) {
+        const d = String(m.description || "");
+        if (d === "" || d !== d.trim() || /[\u0000-\u001f\u007f]/.test(d))
+            return m.name;
+        for (const o of list || []) {
+            const other = String(o.description || "");
+            if (o.name !== m.name && other !== "" && (other.startsWith(d) || d.startsWith(other)))
+                return m.name;
+        }
+        return "desc:" + d;
+    }
+
+    // A regra de uma tela, entre as de `list` (ver selector). O Hyprland
+    // procura primeiro uma regra que case com a tela e só depois a geral
+    // (output = ""), então estas valem sobre a escala geral do ajustes.lua,
+    // em qualquer ordem.
+    function rule(m, list) {
+        const output = quote(selector(m, list));
         if (!m.enabled)
-            return "hl.monitor({ output = " + quote(m.name) + ", disabled = true })";
+            return "hl.monitor({ output = " + output + ", disabled = true })";
         const known = m.w > 0 && m.h > 0;
         const parts = [
-            "output = " + quote(m.name),
+            "output = " + output,
             "mode = " + quote(known ? m.mode : "preferred"),
             "position = " + quote(m.auto || !known ? "auto" : Math.round(m.x) + "x" + Math.round(m.y)),
             "scale = " + String(Math.round((known ? fitScale(m.w, m.h, m.scale) : m.scale || 1) * 10000) / 10000),
             "transform = " + String((Number(m.transform) || 0) % 8),
             "disabled = false"
         ];
-        if (m.mirror)
-            parts.push("mirror = " + quote(m.mirror));
+        if (m.mirror) {
+            const target = find(list, m.mirror);
+            parts.push("mirror = " + quote(target ? selector(target, list) : m.mirror));
+        }
         return "hl.monitor({ " + parts.join(", ") + " })";
     }
 
@@ -788,24 +811,39 @@ Singleton {
     // (hl.get_monitors só lista as que estão mostrando imagem); sozinha, a
     // tela religa, e o arquivo é relido quando a situação muda. Uma saída
     // virtual (HEADLESS-n) não conta como outra tela: ninguém olha para ela.
+    //
+    // Quem é a desligada, entre as telas mostrando imagem: pela descrição, se
+    // a regra dela vai pelo monitor (`known` diz de cada monitor do arquivo se
+    // está desligado, em qualquer porta); pelo nome da saída, se a regra vai
+    // pelo nome (1 em `off`). O nome de uma desligada que vai pelo monitor (2)
+    // só vale se o Hyprland não disser a descrição da tela.
     function lua(list) {
-        const on = (list || []).filter(m => m.enabled);
-        const off = (list || []).filter(m => !m.enabled);
+        const all = list || [];
+        const on = all.filter(m => m.enabled);
+        const off = all.filter(m => !m.enabled);
         const sorted = on.filter(m => !m.mirror).concat(on.filter(m => m.mirror));
-        let text = sorted.map(rule).join("\n") + (sorted.length > 0 ? "\n" : "");
+        let text = sorted.map(m => rule(m, all)).join("\n") + (sorted.length > 0 ? "\n" : "");
         if (off.length === 0)
             return text;
-        const wake = m => rule(Object.assign({}, m, { enabled: true, auto: true, mirror: "" }));
+        const wake = m => rule(Object.assign({}, m, { enabled: true, auto: true, mirror: "" }), all);
+        const byDesc = m => selector(m, all) !== m.name;
         text += "\n-- Desligadas só enquanto houver outra tela: sozinhas, religam.\n"
-            + "local off = { " + off.map(m => "[" + quote(m.name) + "] = true").join(", ") + " }\n"
+            + "local off = { " + off.map(m => "[" + quote(m.name) + "] = " + (byDesc(m) ? 2 : 1)).join(", ") + " }\n"
+            + "local known = { " + all.filter(byDesc).map(m => "[" + quote(m.description) + "] = " + !m.enabled).join(", ") + " }\n"
             + "local function others()\n"
             + "    local ok, list = pcall(hl.get_monitors)\n"
             + "    local n = 0\n"
             + "    if ok and type(list) == \"table\" then\n"
             + "        for _, m in ipairs(list) do\n"
             + "            local found, name = pcall(function() return m.name end)\n"
+            + "            local seen, desc = pcall(function() return m.description end)\n"
+            + "            seen = seen and type(desc) == \"string\"\n"
+            + "            local out = off[name] == 1 or (off[name] == 2 and not seen)\n"
+            + "            if seen and known[desc] ~= nil then\n"
+            + "                out = known[desc]\n"
+            + "            end\n"
             + "            if found and type(name) == \"string\" and name ~= \"FALLBACK\"\n"
-            + "                and not name:match(\"^HEADLESS%-\") and not off[name] then\n"
+            + "                and not name:match(\"^HEADLESS%-\") and not out then\n"
             + "                n = n + 1\n"
             + "            end\n"
             + "        end\n"
@@ -816,7 +854,7 @@ Singleton {
             + "if alone then\n"
             + off.map(m => "    " + wake(m) + "\n").join("")
             + "else\n"
-            + off.map(m => "    " + rule(m) + "\n").join("")
+            + off.map(m => "    " + rule(m, all) + "\n").join("")
             + "end\n"
             + "hl.on(alone and \"monitor.added\" or \"monitor.removed\", function()\n"
             + "    if (others() == 0) ~= alone then\n"
@@ -824,6 +862,42 @@ Singleton {
             + "    end\n"
             + "end)\n";
         return text;
+    }
+
+    // O que o arquivo guardou, com os nomes de saída de agora. Uma tela
+    // guardada é a tela ligada com a mesma descrição, esteja na porta em que
+    // estiver, e passa a ter o nome dessa porta. Uma guardada cuja porta
+    // agora é de outro monitor está fora do cabo, e o nome dela passa a ser
+    // o "desc:" dela, para não se confundir com quem chegou. Os espelhos
+    // acompanham os nomes novos. Sem descrição que desempate (vazia, ou
+    // repetida no arquivo ou no cabo), vale o nome da porta, como sempre.
+    function adopt(saved, connected) {
+        const old = copy((saved || []).filter(m => m && typeof m.name === "string"));
+        const now = connected || [];
+        const only = (list, d) => d !== "" && list.filter(m => String(m.description || "") === d).length === 1;
+        const renamed = {};
+        const moved = [];
+        for (const m of old) {
+            const d = String(m.description || "");
+            if (!only(old, d))
+                continue;
+            const twin = only(now, d) ? now.filter(c => String(c.description || "") === d)[0] : null;
+            const squatter = find(now, m.name);
+            if (twin) {
+                renamed[m.name] = String(twin.name);
+                moved.push(m);
+            } else if (squatter && ["", d].indexOf(String(squatter.description || "")) < 0 && selector(m, old) !== m.name) {
+                renamed[m.name] = selector(m, old);
+            }
+        }
+        for (const m of old) {
+            if (m.mirror && renamed[m.mirror] !== undefined)
+                m.mirror = renamed[m.mirror];
+            if (renamed[m.name] !== undefined)
+                m.name = renamed[m.name];
+        }
+        // Duas com o mesmo nome: fica a que foi reconhecida pelo monitor.
+        return old.filter(m => !old.some(o => o !== m && o.name === m.name && (moved.indexOf(o) >= 0 || (moved.indexOf(m) < 0 && old.indexOf(o) < old.indexOf(m)))));
     }
 
     // As telas ligadas agora mais as guardadas que não estão ligadas (a tela
@@ -902,7 +976,8 @@ Singleton {
     // para o painel reler o que guardou.
     function fileText(list) {
         return "-- Gerado pelos Ajustes do Mk (Super + ,), página Monitores. Não edite: o painel reescreve.\n"
-            + "-- Uma regra por tela, pelo nome da saída; valem sobre a regra geral do ajustes.lua.\n"
+            + "-- Uma regra por tela, pelo monitor (desc:) ou, sem descrição só dele, pelo nome da saída;\n"
+            + "-- valem sobre a regra geral do ajustes.lua.\n"
             + "-- Um mode \"modeline ...\" é uma taxa fora da lista do monitor, calculada pelos limites do EDID.\n"
             + "-- A regra troca a da saída inteira: o que o painel não tem (vrr, bitdepth, cm...) vai\n"
             + "-- no seu hypr/monitors.lua, que carrega depois e vale sobre este arquivo.\n"
@@ -1024,10 +1099,13 @@ Singleton {
     }
 
     function received(data, last) {
-        const list = (data.monitors || []).map(m => entry(m, data.saved || []));
+        // O arquivo guarda as telas pelo nome da porta de quando foi gravado:
+        // aqui cada uma volta para o monitor que é (ver adopt).
+        const old = adopt(data.saved || [], data.monitors || []);
+        const list = (data.monitors || []).map(m => entry(m, old));
         const names = l => l.map(m => m.name).sort().join("\n");
         const keepDraft = dirty && names(list) === names(live);
-        saved = data.saved || [];
+        saved = old;
         ruled = (data.monitors || []).filter(m => m.ruled === true).map(m => String(m.name));
         live = list;
         if (comeback && !pending) {
