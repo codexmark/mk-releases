@@ -193,7 +193,19 @@ Singleton {
         // embaixo do item clicado da última vez (talvez em outra tela).
         if (mode === "rest")
             originX = -1;
-        mode = transient;
+        // Um passageiro aparece na tela em foco na hora em que nasce, também
+        // quando outro ainda está na tela: o volume mudado logo depois de
+        // passar para a outra tela mostrava o OSD na de antes (visto em duas
+        // telas físicas). No mesmo modo o onModeChanged não roda, e a tela
+        // é posta aqui.
+        if (mode === transient) {
+            if (focusedScreen !== "")
+                screen = focusedScreen;
+        } else {
+            screenHint = focusedScreen;
+            mode = transient;
+            screenHint = "";
+        }
         flashTimer.interval = ms;
         flashTimer.restart();
     }
@@ -326,7 +338,19 @@ Singleton {
                 why = Settings.set(key, value);
             if (why !== "")
                 return "recusado: " + key + ": " + why;
-            return key + " = " + JSON.stringify(Settings.get(key));
+            // O esquema aceitou; o Hyprland ainda vai responder (120 ms
+            // depois, e pode recusar e desfazer). A resposta diz isso em vez
+            // de parecer que já pegou. Só quando há mesmo algo a caminho: um
+            // valor que já era esse não manda nada ao Hyprland.
+            return key + " = " + JSON.stringify(Settings.get(key))
+                + (Schema.touchesHypr(key) && Settings.hyprBusy ? " (aguardando o hyprland: confira com status)" : "");
+        }
+
+        // Como ficou a última mudança de ajuste: "aguardando: ..." enquanto o
+        // Hyprland não respondeu ou o arquivo não foi gravado, "erro: ..." se
+        // ele recusou (o valor volta ao que era) ou a gravação falhou, "ok".
+        function status(): string {
+            return Settings.status;
         }
 
         // As extensões locais (Extensions.qml): extension <id> on | off | estado.

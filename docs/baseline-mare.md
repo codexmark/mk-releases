@@ -87,6 +87,7 @@ vez o intervalo típico depois do anterior. Resolução de 1 ms. Medido no
 | busca | abrir, digitar "papel parede", apagar, "configuracoes", Esc (0,6 s) | 244 | 0 / 0 / 1 / 6 ms | 16 / 16 ms | 3 |
 | onda (música) | `state` com som numa saída virtual (10 s) | 897 | 0 / 0 / 0 / 7 ms | 33 / 33 ms | 0 |
 | troca de papel de parede, maré | 4 × `ipc wallpaper set` (1,6 s) | 344 | 0 / 0 / 0 / 8 ms | 16 / 21 ms | 13 |
+| troca de papel de parede, tinta e folha (01/12) | 4 × `ipc wallpaper set` (1,6 s), com música | 1598 e 1416 | 0 / 0 / 0 / 8 ms | 16–32 / 33 ms | iguais à maré medida junto (1447 quadros, máx 7 ms) |
 | troca de papel de parede, suave | o mesmo, esmaecendo | 252 | 0 / 0 / 0 / 8 ms | 16 / 26 ms | 12 |
 
 Nenhum quadro passou de 8 ms. Os poucos acima de 1 ms são o primeiro quadro

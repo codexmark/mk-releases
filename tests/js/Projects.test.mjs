@@ -11,10 +11,42 @@ const bloco = puro("Projects.qml");
 const chamadas = new Set();
 const M = new Proxy(bloco, { get: (alvo, nome) => { chamadas.add(nome); return alvo[nome]; } });
 
-const FUNCOES = ["chosenLine", "dirsFrom", "knownTerminal", "lineFor", "shellQuote"];
+const FUNCOES = ["boundDirs", "briefFrom", "chosenLine", "dirsFrom", "knownTerminal", "leafOf", "lineFor", "shellQuote"];
 const CONSTANTES = ["terminals"];
 
 // Toda função do bloco tem caso aqui; uma nova sem teste reprova.
+t("boundDirs: as pastas dos projetos ligados a folhas, sem repetir, em ordem; folha livre não entra", () => {
+    igual(M.boundDirs({ "6": { name: "b", dir: "/w/b" }, "7": { name: "a", dir: "/w/a" }, "8": { name: "b", dir: "/w/b" },
+        "4": { name: "livre", dir: "" }, "9": null, "10": { name: "x", dir: "relativa" } }), ["/w/a", "/w/b"]);
+    igual(M.boundDirs({}), []);
+    igual(M.boundDirs(null), []);
+});
+
+t("briefFrom: só { dir: { dirty, up } }; o que não se sabe fica nulo, e uma saída torta vira vazio", () => {
+    igual(M.briefFrom('{"/w/a":{"dirty":true,"up":false},"/w/b":{"dirty":null,"up":true},"/w/c":{"dirty":"sim","up":1},"/w/d":7}'),
+        { "/w/a": { dirty: true, up: false }, "/w/b": { dirty: null, up: true }, "/w/c": { dirty: null, up: false } });
+    for (const ruim of ["", "não é json", "[]", "null", "7"])
+        igual(M.briefFrom(ruim), {});
+});
+
+t("leafOf: sem projeto, nada; a folha em foco pelo info; as outras pelo resumo; sem leitura, nulo", () => {
+    const vazio2 = { branch: "", dirty: 0, containers: [], ports: [], runtime: "" };
+    const brief = { "/w/a": { dirty: true, up: false } };
+    eq(M.leafOf(null, false, vazio2, brief), null);
+    eq(M.leafOf({ name: "livre", dir: "" }, true, vazio2, brief), null);
+    igual(M.leafOf({ name: "a", dir: "/w/a" }, false, vazio2, brief), { dirty: true, up: false });
+    igual(M.leafOf({ name: "b", dir: "/w/b" }, false, vazio2, brief), { dirty: null, up: null });
+    // Em foco, com o info já lido: ele vale (é mais novo que o resumo).
+    igual(M.leafOf({ name: "a", dir: "/w/a" }, true, { branch: "main", dirty: 0, containers: [{ running: true }], ports: [] }, brief),
+        { dirty: false, up: true });
+    igual(M.leafOf({ name: "a", dir: "/w/a" }, true, { branch: "main", dirty: 3, containers: [{ running: false }], ports: [] }, {}),
+        { dirty: true, up: false });
+    igual(M.leafOf({ name: "a", dir: "/w/a" }, true, { branch: "", dirty: 0, containers: [], ports: [":3000"] }, {}),
+        { dirty: false, up: true });
+    // Em foco, mas o info ainda é o vazio (acabou de trocar): o resumo.
+    igual(M.leafOf({ name: "a", dir: "/w/a" }, true, vazio2, brief), { dirty: true, up: false });
+});
+
 t("o bloco puro tem estas funções e constantes, e mais nada", () => {
     igual(Object.keys(bloco).sort(), FUNCOES.concat(CONSTANTES).sort());
     igual(fonte("Projects.qml").funcoes.slice().sort(), FUNCOES.slice().sort());

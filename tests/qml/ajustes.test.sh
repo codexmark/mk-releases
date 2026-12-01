@@ -54,3 +54,9 @@ has "$st" 'onSaved: root.flushing = ({})'
 
 t "o ajustes.json que existe e não abre avisa; faltar é o normal de uma instalação nova"
 has "$(sed -n '/onLoadFailed: error => {/,/^        }/p' "$REPO/shell/mare/Settings.qml")" 'if (error !== FileViewError.FileNotFound)'
+
+t "o IPC set diz que o Hyprland ainda vai responder, e o status diz como ficou"
+mq=$(<"$REPO/shell/mare/Mare.qml")
+has "$mq" '+ (Schema.touchesHypr(key) && Settings.hyprBusy ? " (aguardando o hyprland: confira com status)" : "");'
+has "$mq" 'function status(): string {'
+has "$(<"$REPO/shell/mare/Settings.qml")" 'readonly property string status: Schema.statusText(hyprBusy, saving, lastError)'

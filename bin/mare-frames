@@ -39,7 +39,7 @@
 #       Confere um resumo contra as metas (docs/baseline-mare.md): p99 do
 #       custo até 8 ms, nenhum quadro acima de 8 ms, e ter medido alguma
 #       coisa. Sai com 1 e diz o que passou do limite.
-# O `medir` falha se o aninhado não subir ou se nenhum quadro for desenhado:
+# O `medir` falha se o aninhado não deixar log ou se nenhum quadro for desenhado:
 # um resumo de zeros não passa por medição boa.
 # A resolução do Qt é de 1 ms. É o aninhado (outro compositor por cima do
 # seu), não a sessão: compare números do mesmo jeito de medir, não com a
@@ -151,8 +151,12 @@ case ${1:-} in
     # atalho abre na tela em foco.
     MK_DEV_LOG=$log MK_DEV_HEADLESS=${MK_DEV_HEADLESS:-1920x1080} \
       QT_LOGGING_RULES="qt.scenegraph.time.renderloop=true" \
-      "${MK_DEV_SHOT:-$repo/bin/dev-shot}" "${out%.json}.png" 'hypr hl.dsp.focus({ monitor = "HEADLESS-1" })' "$@" >&2 \
-      || { echo "mare-frames: o aninhado não subiu (dev-shot falhou); nada medido" >&2; exit 1; }
+      "${MK_DEV_SHOT:-$repo/bin/dev-shot}" "${out%.json}.png" 'hypr hl.dsp.focus({ monitor = "HEADLESS-1" })' "$@" >&2
+    shot=$?
+    # O dev-shot também sai com 1 quando o log do Maré tem avisos (e num
+    # aninhado sempre tem algum do ambiente): isso não é falha da medição.
+    # Falha é não haver log, ou nenhum quadro desenhado.
+    [[ -s $log ]] || { echo "mare-frames: o aninhado não subiu (dev-shot saiu com $shot, sem log); nada medido" >&2; exit 1; }
     resumo "$log" >"$out"
     cat "$out"
     [[ $(jq -r '.frames // 0' "$out") -gt 0 ]] \

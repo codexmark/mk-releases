@@ -39,7 +39,13 @@ has "$mare" 'readonly property string focusedScreen: Hyprland.focusedMonitor ? H
 
 t "toda troca de modo passa pela política, e a dica de tela não fica para a próxima"
 has "$mare" 'screen = screenAfter(mode, lastMode, screenHint, screen, focusedScreen);'
-eq 5 "$(grep -c 'screenHint = "";' <<<"$mare")"
+eq 6 "$(grep -c 'screenHint = "";' <<<"$mare")"
+
+t "um passageiro (OSD, aviso) nasce na tela em foco, mesmo com outro ainda na tela"
+fl=$(sed -n '/^    function flash(/,/^    }/p' <<<"$mare")
+has "$fl" 'screenHint = focusedScreen;'
+has "$fl" 'if (mode === transient) {'
+has "$fl" 'screen = focusedScreen;'
 
 t "o Alt+Tab e o toggleAt abrem na tela em foco, não onde um painel ficou"
 has "$(sed -n '/function switchStep/,/^    }/p' <<<"$mare")" 'screenHint = focusedScreen;'

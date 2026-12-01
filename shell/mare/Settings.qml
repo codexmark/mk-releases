@@ -124,6 +124,14 @@ Singleton {
             hyprTimer.restart();
     }
 
+    // Uma mudança ainda a caminho: o eval do Hyprland por mandar ou sem
+    // resposta, ou o arquivo por gravar. O IPC `set` responde na hora, antes
+    // disso; quem precisa saber se pegou pergunta o `status` (Schema.statusText).
+    readonly property bool hyprBusy: hyprTimer.running || apply.running
+        || Object.keys(undo).length > 0 || Object.keys(flight).length > 0
+    readonly property bool saving: saveTimer.running || Object.keys(pending).length > 0 || Object.keys(flushing).length > 0
+    readonly property string status: Schema.statusText(hyprBusy, saving, lastError)
+
     // Guarda o valor de agora (undefined = de fábrica) para o caso de o
     // Hyprland recusar a mudança.
     function remember(key) {

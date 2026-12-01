@@ -52,6 +52,59 @@ Singleton {
     readonly property var terminals: ["ghostty", "kitty", "foot", "alacritty", "wezterm"]
     readonly property string terminal: knownTerminal(Settings.get("apps.terminal"))
 
+    // O resumo de cada projeto ligado a uma folha, para os sinais na ilha
+    // (issue 24): { "<dir>": { dirty, up } }, pelo scripts/mare-projects-brief.
+    // Só existe com algum sinal ligado (Ajustes › Ilha) e alguma folha com
+    // projeto; um processo por minuto para todos, e mais um pouco depois de
+    // trocar de folha ou de ligar um projeto. A folha em foco usa o `info`,
+    // que já é lido a cada 5 s.
+    property var brief: ({})
+    readonly property bool signals: Settings.get("island.leafChanges") === true || Settings.get("island.leafServices") === true
+    readonly property var briefDirs: boundDirs(bindings)
+    readonly property bool briefOn: signals && briefDirs.length > 0
+
+    // O sinal da folha `id`: { dirty, up } (nulos quando não se sabe), ou
+    // null se ela não tem projeto.
+    function leafState(id) {
+        return leafOf(bindings[String(id)] || null, id === focusedId, info, brief);
+    }
+
+    onBriefDirsChanged: briefSoon.restart()
+    onBriefOnChanged: {
+        if (briefOn)
+            briefSoon.restart();
+        else
+            brief = ({});
+    }
+    onFocusedIdChanged: {
+        if (briefOn)
+            briefSoon.restart();
+    }
+
+    Timer {
+        id: briefSoon
+        interval: 1500
+        onTriggered: {
+            if (root.briefOn && !briefProc.running)
+                briefProc.running = true;
+        }
+    }
+
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.briefOn
+        onTriggered: briefSoon.restart()
+    }
+
+    Process {
+        id: briefProc
+        command: ["bash", Quickshell.shellPath("scripts/mare-projects-brief")].concat(root.briefDirs)
+        stdout: StdioCollector {
+            onStreamFinished: root.brief = root.briefFrom(text)
+        }
+    }
+
     // --- puro: início ---
     // Daqui até "puro: fim" nada toca no Maré, no Hyprland nem nos Ajustes:
     // são funções de texto para texto e de texto para lista, testadas fora do
@@ -100,6 +153,52 @@ Singleton {
         if (chosen === "ghostty")
             return fallback;
         return `if command -v ${chosen} >/dev/null 2>&1; then ${lineFor(chosen, d, cmd, title, config)}; else ${fallback}; fi`;
+    }
+
+    // As pastas dos projetos ligados a alguma folha, sem repetir, em ordem
+    // (a mesma lista não dispara outra leitura).
+    function boundDirs(bindings) {
+        const out = [];
+        for (const k of Object.keys(bindings || {})) {
+            const b = bindings[k];
+            if (b && typeof b.dir === "string" && b.dir.charAt(0) === "/" && out.indexOf(b.dir) < 0)
+                out.push(b.dir);
+        }
+        return out.sort();
+    }
+
+    // A saída do mare-projects-brief, conferida: só { dir: { dirty, up } }
+    // com dirty true/false/null e up true/false. Torta, vira vazio.
+    function briefFrom(text) {
+        let d;
+        try {
+            d = JSON.parse(text);
+        } catch (e) {
+            return {};
+        }
+        const out = {};
+        if (d === null || typeof d !== "object" || Array.isArray(d))
+            return out;
+        for (const k of Object.keys(d)) {
+            const e = d[k];
+            if (e !== null && typeof e === "object")
+                out[k] = { dirty: e.dirty === true ? true : e.dirty === false ? false : null, up: e.up === true };
+        }
+        return out;
+    }
+
+    // O sinal de uma folha: a em foco pelo `info` (lido a cada 5 s, com os
+    // detalhes), as outras pelo resumo. Sem projeto: null. Sem leitura
+    // ainda: tudo nulo (nenhum sinal, em vez de um estado inventado).
+    function leafOf(binding, focused, info, brief) {
+        if (!binding || !binding.dir)
+            return null;
+        if (focused && info && info.branch !== undefined && (info.branch !== "" || info.dirty > 0
+                || (info.containers || []).length > 0 || (info.ports || []).length > 0))
+            return { dirty: info.dirty > 0,
+                up: (info.containers || []).some(c => c.running) || (info.ports || []).length > 0 };
+        const b = brief ? brief[binding.dir] : null;
+        return b ? { dirty: b.dirty, up: b.up } : { dirty: null, up: null };
     }
 
     // A saída do find (um caminho por linha) -> [{ name, dir }], por nome.

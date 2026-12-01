@@ -101,9 +101,9 @@ has "$out" '3 quadro(s) acima de 8 ms'
 fails bash "$mf" conferir "$SBX/zero.json"
 fails bash "$mf" conferir "$SBX/nao-existe.json"
 
-t "medir: se o aninhado não sobe, ou não desenha nenhum quadro, falha em vez de dar zeros"
+t "medir: sem log (o aninhado não subiu) ou sem nenhum quadro, falha em vez de dar zeros"
 printf '#!/usr/bin/env bash\nexit 1\n' >"$SBX/shot-falha"
-printf '#!/usr/bin/env bash\nexit 0\n' >"$SBX/shot-vazio"
+printf '#!/usr/bin/env bash\necho "sem quadros" >"$MK_DEV_LOG"\nexit 0\n' >"$SBX/shot-vazio"
 chmod +x "$SBX/shot-falha" "$SBX/shot-vazio"
 out=$(MK_DEV_SHOT=$SBX/shot-falha bash "$mf" medir "$SBX/m.json" 2>&1)
 eq 1 $?
@@ -111,6 +111,18 @@ has "$out" 'o aninhado não subiu'
 out=$(MK_DEV_SHOT=$SBX/shot-vazio bash "$mf" medir "$SBX/m.json" 2>&1)
 eq 1 $?
 has "$out" 'nenhum quadro desenhado'
+
+t "medir: o dev-shot sair com 1 por avisos no log não invalida a medição (era recusada)"
+cat >"$SBX/shot-avisos" <<'SH'
+#!/usr/bin/env bash
+cp "$FRAMES_FIXTURE" "$MK_DEV_LOG"
+exit 1
+SH
+chmod +x "$SBX/shot-avisos"
+for _ in 1 2 3; do quadro a 16 0 1 15; done >"$SBX/bons.log"
+out=$(FRAMES_FIXTURE=$SBX/bons.log MK_DEV_SHOT=$SBX/shot-avisos bash "$mf" medir "$SBX/m.json" 2>/dev/null)
+eq 0 $?
+like "$out" '"frames":[1-9]'
 
 t "sessao: interrompida, devolve o Maré sem o registro"
 has "$(<"$mf")" "trap 'volta; echo \"interrompido: o Maré voltou ao normal\" >&2; exit 130' INT TERM HUP"

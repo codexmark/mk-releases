@@ -426,12 +426,18 @@ PanelWindow {
         visible: backdrop.image !== ""
     }
 
-    // A troca (issue 22): "maré" (de fábrica, Ajustes › Fundo) sobe a imagem
-    // nova atrás de uma frente ondulada (shaders/tide.frag); "suave" esmaece.
-    // Com movimento reduzido, esmaece; sem movimento, troca na hora. `reveal`
-    // vai de 0 a 1 durante a troca e volta a 0 quando a de baixo assumiu.
+    // A troca (issue 22), em Ajustes › Fundo: "maré" (de fábrica) sobe a
+    // imagem nova atrás de uma frente ondulada (shaders/tide.frag); "tinta" a
+    // espalha a partir da ilha, de borda irregular (ink.frag); "folha" a
+    // desdobra da esquerda para a direita, com a sombra da dobra (leaf.frag);
+    // "suave" esmaece. Os três shaders têm os mesmos uniformes. Com movimento
+    // reduzido, ou se o shader não carregar (renderizador por software),
+    // esmaece; sem movimento, troca na hora. `reveal` vai de 0 a 1 durante a
+    // troca e volta a 0 quando a de baixo assumiu.
     property real reveal: 0
-    readonly property bool tide: Settings.get("backdrop.transition") === "mare" && !Motion.reduced
+    readonly property var shaders: ({ "mare": "tide", "tinta": "ink", "folha": "leaf" })
+    readonly property string shader: Motion.reduced ? "" : (shaders[Settings.get("backdrop.transition")] || "")
+    readonly property bool tide: shader !== "" && fx.status !== ShaderEffect.Error
 
     Image {
         id: incoming
@@ -454,6 +460,7 @@ PanelWindow {
     }
 
     ShaderEffect {
+        id: fx
         anchors.fill: parent
         visible: backdrop.tide && backdrop.reveal > 0
         property variant source: incoming
@@ -461,7 +468,7 @@ PanelWindow {
         property vector2d image: Qt.vector2d(incoming.implicitWidth, incoming.implicitHeight)
         property real progress: backdrop.reveal
         property vector4d foam: Qt.vector4d(Theme.copper.r, Theme.copper.g, Theme.copper.b, 0.55)
-        fragmentShader: Qt.resolvedUrl("shaders/tide.frag.qsb")
+        fragmentShader: backdrop.shader !== "" ? Qt.resolvedUrl("shaders/" + backdrop.shader + ".frag.qsb") : ""
     }
 
     Rectangle {
@@ -479,7 +486,7 @@ PanelWindow {
             property: "reveal"
             from: 0
             to: 1
-            duration: Math.round((backdrop.tide ? 1100 : 700) * Motion.speed)
+            duration: Math.round((!backdrop.tide ? 700 : backdrop.shader === "ink" ? 1400 : 1100) * Motion.speed)
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Motion.curve
         }

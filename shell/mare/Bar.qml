@@ -365,6 +365,14 @@ PanelWindow {
                                 // Um app de lá pediu atenção (issue 24): um ponto de cobre
                                 // embaixo da letra, até você ir até a folha.
                                 readonly property bool urgent: !active && spaces.existing.some(w => w.id === wsId && w.urgent)
+                                // Os sinais do projeto da folha (issue 24), cada um com o
+                                // ajuste dele: mudança por gravar no git (um ponto em cima,
+                                // à direita) e serviço no ar, container ou porta (um traço em
+                                // cima). Apagados, não em cobre: o cobre é de quem pede
+                                // atenção. Sem projeto ou sem leitura, nada.
+                                readonly property var project: Projects.leafState(wsId)
+                                readonly property bool changed: project !== null && project.dirty === true && Settings.get("island.leafChanges") === true
+                                readonly property bool serving: project !== null && project.up === true && Settings.get("island.leafServices") === true
 
                                 width: spaces.slot
                                 height: spaces.slot
@@ -400,6 +408,28 @@ PanelWindow {
                                     Behavior on color {
                                         ColorAnimation { duration: Motion.fast }
                                     }
+                                }
+
+                                Rectangle {
+                                    visible: space.serving
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.top: parent.top
+                                    anchors.topMargin: 2
+                                    width: 6
+                                    height: 1
+                                    color: space.active ? Theme.ground : Theme.textDim
+                                }
+
+                                Rectangle {
+                                    visible: space.changed
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.rightMargin: 3
+                                    anchors.topMargin: 3
+                                    width: 3
+                                    height: 3
+                                    radius: Theme.radiusSmall
+                                    color: space.active ? Theme.ground : Theme.textDim
                                 }
 
                                 Rectangle {

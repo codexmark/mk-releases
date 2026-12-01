@@ -23,7 +23,7 @@ const ARROBAS = ["@animations", "@monitor.scale", "@kb_options"];
 const DIR = "/home/ana/.config/mk/hypr";
 
 t("toda função do arquivo tem caso aqui", () => {
-    const cobertas = ["defaults", "shown", "optionShown", "options", "pageRows", "rowOf", "touchesHypr",
+    const cobertas = ["defaults", "shown", "optionShown", "options", "pageRows", "rowOf", "touchesHypr", "statusText",
         "pageName", "pageFile", "groupOf", "fold", "entries", "search", "kbOptions", "ours", "animationCode", "luaValue", "hyprTable",
         "valueOf", "saved", "valid", "check", "clean", "hiddenWhy", "diffInto", "applyPending", "applyPendingOver", "folhasCode", "hyprCode", "hyprLua", "shellArg", "sleepMode", "sleepCommand", "sleepStep", "hypridleConf", "orphan"];
     const funcoes = Object.keys(S).filter((k) => typeof S[k] === "function");
@@ -1423,4 +1423,11 @@ t("hypridleConf: com uma pasta pessoal estranha, o sh recebe o caminho inteiro",
         }
         assert.ok(conf.includes("hyprlock -c " + S.shellArg(home + "/.config/mk/hypr/hyprlock.conf")), home);
     }
+});
+
+t("statusText: aguardando enquanto o Hyprland ou a gravação não terminam; depois o erro, ou ok", () => {
+    eq(S.statusText(true, true, "x"), "aguardando: o hyprland");
+    eq(S.statusText(false, true, "x"), "aguardando: a gravação");
+    eq(S.statusText(false, false, "o hyprland recusou (espaço): erro"), "erro: o hyprland recusou (espaço): erro");
+    eq(S.statusText(false, false, ""), "ok");
 });

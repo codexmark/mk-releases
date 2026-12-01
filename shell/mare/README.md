@@ -50,7 +50,7 @@ Instalado, o shell fica em `~/.config/mk/shell`, e não em
 
 | Arquivo | Camada (namespace) | O que é |
 |---|---|---|
-| `Backdrop.qml` | Background (`mare-backdrop`) | O fundo: a folha de desenho, a letra do workspace e, por cima, o papel de parede escurecido. A troca de imagem é a "maré" (`shaders/tide.frag`: a imagem nova sobe atrás de uma frente ondulada com espuma de cobre) ou "suave" (esmaece), em Ajustes › Fundo; com movimento reduzido esmaece, sem movimento troca na hora. Numa folha de assunto vazia mostra o assunto (`Folhas.js`). |
+| `Backdrop.qml` | Background (`mare-backdrop`) | O fundo: a folha de desenho, a letra do workspace e, por cima, o papel de parede escurecido. A troca de imagem, em Ajustes › Fundo: "maré" (`shaders/tide.frag`: a imagem nova sobe atrás de uma frente ondulada com espuma de cobre), "tinta" (`shaders/ink.frag`: se espalha a partir da ilha, com a borda irregular), "folha" (`shaders/leaf.frag`: se desdobra da esquerda para a direita, com a sombra da dobra) ou "suave" (esmaece). Os três shaders têm os mesmos uniformes e o mesmo fio de cobre que some no fim. Com movimento reduzido, ou se o shader não carregar, esmaece; sem movimento troca na hora. Numa folha de assunto vazia mostra o assunto (`Folhas.js`). |
 | `Bar.qml` | padrão (`mare-island`) | A ilha. Reserva 34 px (`barH`) para as janelas; a janela é mais alta para caber a onda do som, desenhada na GPU por `shaders/wave.frag` (um `ShaderEffect`; a conta da altura é o `Wave.at`, testado no node). O `.qsb` compilado vai no repositório; para recompilar (pacote `qt6-shadertools`), o comando está no cabeçalho do `.frag`, e `tests/qml/ilha.test.sh` confere que o `.qsb` é o do `.frag` atual. Expõe `islandX`/`islandW` (para onde ela vai) e recebe `sheetW`; abre painéis com `Mare.openAt(painel, x)`. |
 | `Tide.qml` | Overlay (`mare-tide`) | O painel líquido que desce da ilha. Carrega o conteúdo do painel em `Mare.mode`. |
 | `SettingsWindow.qml` | Overlay (`mare-settings`) | Os Ajustes: uma folha no meio da tela, não um painel da ilha. Aberta quando `Mare.mode === "settings"`. |
@@ -156,7 +156,7 @@ Cada arquivo com `pragma Singleton` é dono de um pedaço do estado.
 | `History` | O histórico da busca, opcional (Ajustes › Ilha › Lembrar o que eu abro, desligado de fábrica): quantas vezes e quando cada item foi aberto, em `Quickshell.statePath("busca.json")`, fora do `ajustes.json`. A busca soma `Search.boost` (cresce com as vezes, cai pela metade a cada 14 dias, no máximo 18) e mostra os três últimos com a busca vazia. Desligar apaga. |
 | `Panels.js` | O registro dos painéis (issue 25): o id de cada um (o modo do `Mare`, o nome no IPC `toggle`) e o arquivo que o `Tide` carrega. O `Mare.panels` vem daqui e o `Tide` carrega pelo nome, sem `switch`: um painel novo é uma linha aqui. |
 | `Folhas.js` | As folhas por assunto (α desenvolvimento, β infraestrutura, γ mídia, δ livre, ε personalizado): os nomes, o Lua que os Ajustes mandam (`require("mare.folhas").aplicar`) e a primeira folha de projeto (ζ). As classes de cada folha estão em `config/hypr/mare/folhas.lua`. |
-| `Projects` | A ligação workspace → projeto (`bindings`, gravada no `workspaces.json` do estado do Quickshell), os repositórios em `~/Work` e o estado do projeto em foco (`info`). |
+| `Projects` | A ligação workspace → projeto (`bindings`, gravada no `workspaces.json` do estado do Quickshell), os repositórios em `~/Work` e o estado do projeto em foco (`info`). Para os sinais das folhas na ilha (issue 24), o resumo de cada projeto ligado a uma folha (`brief`, `leafState(id)`): um ponto em cima da letra quando há mudança no git (Ajustes › Ilha › Mudanças por gravar) e um traço quando há container ou porta no ar (Serviço no ar). Apagados, não em cobre (o cobre é o ponto de atenção, embaixo); sem projeto ou sem leitura, nenhum sinal. |
 | `Notifs` | O servidor de notificações: a lista, o não perturbe (`dnd`) e o aviso na tela (`toastItem`). |
 | `Caffeine` | A cafeína (`on`): enquanto ligada, um `systemd-inhibit --what=idle` segura o descanso de tela, o bloqueio e a tela apagada. Não é guardada. |
 | `Modes` | O modo ligado (`mode`: `""`, `"present"` ou `"game"`) e o que ele mudou (`ledger`), para devolver na saída. Veja "Modos". Não é guardado. |
@@ -236,6 +236,15 @@ qs -p ~/.config/mk/shell ipc call mare settings janelas
 
 ```
 qs -p ~/.config/mk/shell ipc call mare set hypr.gapsIn 10
+```
+
+O `set` responde na hora, com o que o esquema aceitou. Um ajuste que vai ao
+Hyprland e mudou de valor responde `(aguardando o hyprland: confira com status)`: o Hyprland
+pode recusar depois, e o valor volta ao que era. O `status` diz como ficou
+(`aguardando: ...`, `erro: ...` ou `ok`):
+
+```
+qs -p ~/.config/mk/shell ipc call mare status
 ```
 
 ```
@@ -357,6 +366,7 @@ pelo `pkexec`: o `mare-printers`, quando o CUPS recusa uma ação, e o
 | `mare-about` | JSON com os detalhes da máquina. | `SettingsWindow.qml` (página Sobre) |
 | `mare-stats` | Leituras cruas de CPU, memória, rede, temperatura e disco da raiz, uma por linha; `lento` dá só o disco e o caminho do sensor. | `Stats.qml` (`lento`), a cada minuto |
 | `mare-project` | JSON do projeto: branch, arquivos mexidos, runtime, containers, portas. | `Projects.qml`, a cada 5 s |
+| `mare-projects-brief` | O resumo de vários projetos de uma vez: `{ dir: { dirty, up } }` (mudança no git; container ou porta no ar). `dirty` nulo quando não dá para saber. Um `docker ps`, um `ss` e um `git status` por pasta, com prazo. | `Projects.qml`, uma vez por minuto e depois de trocar de folha, só com algum sinal de folha ligado e alguma folha com projeto |
 | `mare-weather` | JSON do clima, via Open-Meteo, com o lugar (`city`, `country`, `lat`, `lon`). A cidade vem de `~/.config/mare/city` ou do fuso horário. Um portal cativo respondendo no lugar vira `{"error": "resposta inesperada"}`. | `Weather.qml`, a cada 30 min; o `Backdrop.qml` escreve o lugar na folha (`Place.js`) |
 | `mare-extensions` | Lista as extensões de uma pasta: uma linha JSON por manifesto (`{"dir", "manifesto"}` ou `{"dir", "erro"}`), sem rodar nada delas. | `Extensions.qml` |
 | `mare-cava` | Roda o `cava` e imprime uma linha de faixas (0 a 100) por quadro. A configuração é uma por Maré (`$XDG_RUNTIME_DIR/mare-cava.<pid do qs>.conf`), e as de um Maré que já morreu são apagadas. | `Sound.qml` |

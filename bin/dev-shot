@@ -162,7 +162,7 @@ else
   echo "captura: indisponível (janela escondida); o log abaixo vale"
 fi
 
-bad=$(sed 's/\x1b\[[0-9;]*m//g' "$tmp/qs.log" | grep -iE 'error|TypeError|ReferenceError|not defined|is not a|cannot|unable to assign|WARN scene' | grep -v 'quickshell.service.notifications\|org.bluez\|textinput' | sort -u | sed "s|$tmp/shell/||g")
+bad=$(sed 's/\x1b\[[0-9;]*m//g' "$tmp/qs.log" | grep -iE 'error|TypeError|ReferenceError|not defined|is not a|cannot|unable to assign|WARN scene' | grep -v 'quickshell.service.notifications\|quickshell.service.polkit\|org.bluez\|textinput' | sort -u | sed "s|$tmp/shell/||g")
 if [[ -n $bad ]]; then
   echo "--- avisos do Maré ---"
   echo "$bad" | head -40

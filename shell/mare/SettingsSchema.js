@@ -89,6 +89,12 @@ var rows = [
       def: true, kw: "cpu memória temperatura rede estatísticas" },
     { page: "ilha", group: "CONTEÚDO", key: "island.showWeather", label: "Clima",
       desc: "Temperatura lá fora, ao lado do relógio", ctl: "switch", def: true, kw: "tempo previsão" },
+    { page: "ilha", group: "FOLHAS DE PROJETO", key: "island.leafChanges", label: "Mudanças por gravar",
+      desc: "Um ponto em cima da letra da folha quando o projeto dela tem mudança no git", ctl: "switch",
+      def: true, kw: "indicador git dirty commit projeto workspace sinal" },
+    { page: "ilha", group: "FOLHAS DE PROJETO", key: "island.leafServices", label: "Serviço no ar",
+      desc: "Um traço em cima da letra quando o projeto tem container rodando ou porta escutando", ctl: "switch",
+      def: true, kw: "indicador docker container porta servidor projeto workspace sinal" },
 
     // Os blocos do painel Controles (Super + Esc). A sessão e os alternadores
     // ficam sempre.
@@ -117,9 +123,10 @@ var rows = [
       min: 0, max: 0.16, step: 0.01, def: 0.06, unit: "%", kw: "ruído textura filme" },
 
     { page: "fundo", group: "PAPEL DE PAREDE", key: "backdrop.transition", label: "Troca de imagem",
-      desc: "Maré: a imagem nova sobe atrás de uma onda; suave: esmaece. Com movimento reduzido, sempre esmaece",
-      ctl: "choice", def: "mare", options: [ { v: "mare", label: "maré" }, { v: "suave", label: "suave" } ],
-      kw: "transição wallpaper animação trocar onda" },
+      desc: "Maré: a imagem nova sobe atrás de uma onda; tinta: se espalha a partir da ilha; folha: se desdobra de lado; suave: esmaece. Com movimento reduzido, sempre esmaece",
+      ctl: "choice", def: "mare", options: [ { v: "mare", label: "maré" }, { v: "tinta", label: "tinta" },
+        { v: "folha", label: "folha" }, { v: "suave", label: "suave" } ],
+      kw: "transição wallpaper animação trocar onda tinta folha dobra" },
     { page: "fundo", group: "CORES", key: "theme.adapt", label: "Cor do papel de parede",
       desc: "As superfícies pegam um pouco do tom da imagem; o cobre e o texto não mudam",
       ctl: "choice", def: "sutil", options: [ { v: "sutil", label: "sutil" }, { v: "original", label: "original" } ],
@@ -332,6 +339,17 @@ function touchesHypr(key) {
         return true;
     var r = rowOf(key);
     return r !== null && r.hypr !== undefined;
+}
+
+// O estado de uma mudança de ajuste, para o IPC `status`: "aguardando"
+// enquanto o Hyprland não respondeu ou o arquivo não foi gravado, "erro: ..."
+// com o que deu errado por último, "ok" quando tudo assentou.
+function statusText(hyprBusy, saving, error) {
+    if (hyprBusy)
+        return "aguardando: o hyprland";
+    if (saving)
+        return "aguardando: a gravação";
+    return error ? "erro: " + String(error) : "ok";
 }
 
 function pageName(key) {

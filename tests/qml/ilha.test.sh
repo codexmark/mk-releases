@@ -144,3 +144,16 @@ t "sensor que some: a temperatura volta a indisponível (0), não fica no últim
 stats=$(<"$REPO/shell/mare/Stats.qml")
 like "$stats" 'tempHistory = push\(tempHistory, Math\.min\(1, temp / 100\)\);[[:space:]]+\} else \{'
 has "$stats" 'if (r.cpu !== null) {'
+
+t "os sinais do projeto na folha (mudança, serviço) vêm do Projects, cada um com o ajuste dele, e não usam o cobre"
+bq=$(<"$REPO/shell/mare/Bar.qml")
+has "$bq" 'readonly property var project: Projects.leafState(wsId)'
+has "$bq" 'project.dirty === true && Settings.get("island.leafChanges") === true'
+has "$bq" 'project.up === true && Settings.get("island.leafServices") === true'
+eq 2 "$(sed -n '/visible: space.serving/,/visible: space.urgent/p' <<<"$bq" | grep -c 'color: space.active ? Theme.ground : Theme.textDim')"
+
+t "o resumo dos projetos só é lido com algum sinal ligado e alguma folha com projeto, uma vez por minuto"
+pq=$(<"$REPO/shell/mare/Projects.qml")
+has "$pq" 'readonly property bool briefOn: signals && briefDirs.length > 0'
+has "$pq" 'command: ["bash", Quickshell.shellPath("scripts/mare-projects-brief")].concat(root.briefDirs)'
+has "$(grep -B1 -A3 'interval: 60000' <<<"$pq")" 'running: root.briefOn'

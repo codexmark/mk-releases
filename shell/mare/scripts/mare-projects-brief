@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# O resumo de vários projetos de uma vez, para os indicadores das folhas na
+# ilha (issue 24): só o que cabe num sinal, sem os detalhes do mare-project.
+# Uso: mare-projects-brief <diretório>...
+# Saída: {"<diretório>": {"dirty": true|false|null, "up": true|false}, ...}
+#   dirty  há mudança por gravar no git; null quando não dá para saber (não é
+#          repositório, o git falhou ou demorou): sem sinal, em vez de um
+#          "limpo" inventado
+#   up     há container do compose rodando ou processo escutando numa porta
+#          de dentro da pasta
+# Um `docker ps` e um `ss` para todos os projetos, e um `git status` por
+# projeto, cada um com prazo: um repositório enorme ou um docker travado não
+# seguram os outros. Nada é escrito, iniciado ou conectado.
+# PROC troca a raiz de /proc, para testar.
+set -uo pipefail
+
+(($# > 0)) || { echo '{}'; exit 0; }
+
+# As pastas de trabalho dos compose com container rodando (uma por linha).
+compose=""
+if command -v docker >/dev/null; then
+  compose=$(timeout 3 docker ps --format '{{.Label "com.docker.compose.project.working_dir"}}' 2>/dev/null || true)
+fi
+
+# As pastas dos processos que escutam em alguma porta TCP.
+listening=""
+while read -r line; do
+  pid=$(grep -oE 'pid=[0-9]+' <<<"$line" | head -1 | cut -d= -f2)
+  [[ -n $pid ]] || continue
+  cwd=$(readlink "${PROC:-/proc}/$pid/cwd" 2>/dev/null || true)
+  [[ -n $cwd ]] && listening+="$cwd"$'\n'
+done < <(ss -ltnpH 2>/dev/null)
+
+out='{}'
+for dir in "$@"; do
+  [[ -d $dir ]] || continue
+  dirty=null
+  if st=$(timeout 3 git -C "$dir" status --porcelain 2>/dev/null); then
+    [[ -n $st ]] && dirty=true || dirty=false
+  fi
+  up=false
+  grep -qxF -- "$dir" <<<"$compose" && up=true
+  if [[ $up == false ]]; then
+    while IFS= read -r cwd; do
+      [[ $cwd == "$dir" || $cwd == "$dir"/* ]] && { up=true; break; }
+    done <<<"$listening"
+  fi
+  out=$(jq -c --arg d "$dir" --argjson dirty "$dirty" --argjson up "$up" '.[$d] = {dirty: $dirty, up: $up}' <<<"$out")
+done
+echo "$out"

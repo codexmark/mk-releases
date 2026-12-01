@@ -24,7 +24,7 @@ Avisar sem interromper, e dar retorno visual às teclas de mídia.
 
 ## Como funciona
 
-- **Em que tela** (issue 17): um aviso ou o OSD que aparece do repouso vai para a tela em foco naquele momento; um aviso por cima de outro fica na mesma tela; com um painel aberto, o passageiro não atropela o painel (`Mare.flash`). Nada aparece em todas as telas ao mesmo tempo. Conferido no aninhado com duas telas: o aviso foi para a tela em foco e não para a outra. A regra é a mesma dos painéis (`screenAfter`, no trecho puro do `Mare.qml`, testada em `tests/js/Mare.test.mjs`).
+- **Em que tela** (issue 17): um aviso ou o OSD vai para a tela em foco na hora em que nasce, também quando outro passageiro ainda está na tela (antes ficava na tela do anterior: mudar o volume logo depois de passar para a outra tela mostrava o OSD na de antes); com um painel aberto, o passageiro não atropela o painel (`Mare.flash`). Nada aparece em todas as telas ao mesmo tempo. Conferido em duas telas físicas (DP-1 e HDMI-A-1), em janela, em tela cheia (aparecem por cima) e com um workspace especial aberto; a 150% de escala, só os painéis, no aninhado. A regra dos painéis é a `screenAfter` (trecho puro do `Mare.qml`, `tests/js/Mare.test.mjs`).
 
 - **`Notifs.qml`** usa o `NotificationServer` do Quickshell (com corpo, ações, imagem e persistência) e marca toda notificação como `tracked`.
 - **Aviso (`toast`)**: `Mare.flash("toast", ms)`, com `ms` = `notify.duration` (padrão 5 s; as críticas ficam o dobro). `ToastView.qml` desenha: clique abre a ação padrão do app, o × descarta.

@@ -188,12 +188,11 @@ para a α.
 ## Pendências (fora desta rodada)
 
 Ficam abertas nas issues, cada uma com o que falta no último comentário:
-ajustes por monitor (#16); OSD e notificações escolhendo a tela, e dois
-monitores físicos (#17); SDF/shader para a forma do painel, sem
+ajustes por monitor (#16); na #17, o bloqueio com duas telas e escalas
+diferentes em telas físicas (o resto foi conferido em duas telas físicas em
+01/12/2026); SDF/shader para a forma do painel, sem
 justificativa medida (#18); contrato de métricas com o MkPulso (#19); letras
-sincronizadas (#20); adaptadores GTK/Qt (#21); outras transições (#22);
-indicadores de projeto por folha (#24); o IPC `set` responde antes de o
-Hyprland aplicar (#16); os testes de `tests/qml` conferem o texto do código,
+sincronizadas (#20); adaptadores GTK/Qt (#21); os testes de `tests/qml` conferem o texto do código,
 não o comportamento (o que roda de verdade é o aninhado, à mão); e, para o
 lançamento (#26), a instalação pela ISO, a atualização de uma versão
 anterior e o hardware que não temos (Intel, NVIDIA).
