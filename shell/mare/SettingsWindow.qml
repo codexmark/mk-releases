@@ -83,14 +83,28 @@ PanelWindow {
         }
     }
 
-    onOpenChanged: {
-        if (open) {
-            search.forceActiveFocus();
-            if (page === "sobre")
-                aboutProc.running = true;
-            if (page === "atualizacoes" && (!Updates.info || Date.now() / 1000 - Updates.info.checked > 600))
-                Updates.check();
+    // A janela só existe enquanto os Ajustes estão abertos (Monitor.qml, um
+    // LazyLoader): ela pode nascer já aberta, então o que se faz ao abrir vale
+    // também ao nascer, e um ajuste pedido pela busca antes de ela existir
+    // (Mare.settingsFlash) é atendido aqui.
+    function opened() {
+        search.forceActiveFocus();
+        if (page === "sobre")
+            aboutProc.running = true;
+        if (page === "atualizacoes" && (!Updates.info || Date.now() / 1000 - Updates.info.checked > 600))
+            Updates.check();
+        if (Mare.settingsFlash !== "" && active) {
+            go(Mare.settingsPage, Mare.settingsFlash);
+            Mare.settingsFlash = "";
         }
+    }
+    onOpenChanged: {
+        if (open)
+            opened();
+    }
+    Component.onCompleted: {
+        if (open)
+            opened();
     }
     onPageChanged: {
         Settings.dismiss();
@@ -142,119 +156,6 @@ PanelWindow {
     }
 
     // ── controles ──────────────────────────────────────────────────────
-
-    component Toggle: Rectangle {
-        id: toggle
-        property bool checked: false
-        signal toggled(bool value)
-
-        implicitWidth: 36
-        implicitHeight: 20
-        radius: 10
-        color: checked ? Theme.copper : Theme.line
-
-        Behavior on color {
-            ColorAnimation { duration: Motion.fast }
-        }
-
-        Rectangle {
-            x: toggle.checked ? parent.width - width - 2 : 2
-            y: 2
-            width: 16
-            height: 16
-            radius: 8
-            color: Theme.ground
-
-            Behavior on x {
-                NumberAnimation {
-                    duration: Motion.fast
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Motion.curve
-                }
-            }
-        }
-
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: toggle.toggled(!toggle.checked) }
-    }
-
-    component Slider: Item {
-        id: slider
-        property real from: 0
-        property real to: 1
-        property real step: 0.1
-        property real value: 0
-        property string label: ""
-        readonly property real ratio: (value - from) / (to - from)
-        signal moved(real value)
-
-        implicitWidth: 260
-        implicitHeight: 24
-
-        function pick(x) {
-            const r = Math.max(0, Math.min(1, x / track.width));
-            const raw = from + r * (to - from);
-            const snapped = Math.round(raw / step) * step;
-            moved(Math.round(snapped * 1000) / 1000);
-        }
-
-        Item {
-            id: track
-            anchors.left: parent.left
-            anchors.right: valueText.left
-            anchors.rightMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            height: 14
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 1
-                color: Theme.line
-            }
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width * slider.ratio
-                height: 2
-                color: Theme.copper
-            }
-
-            Rectangle {
-                x: parent.width * slider.ratio - width / 2
-                anchors.verticalCenter: parent.verticalCenter
-                width: 12
-                height: 12
-                radius: 6
-                color: Theme.text
-                border.width: 2
-                border.color: Theme.surface
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -6
-                cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => slider.pick(mouse.x - 6)
-                onPositionChanged: mouse => {
-                    if (pressed)
-                        slider.pick(mouse.x - 6);
-                }
-            }
-        }
-
-        Text {
-            id: valueText
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: 56
-            horizontalAlignment: Text.AlignRight
-            text: slider.label
-            color: Theme.text
-            font.family: Theme.mono
-            font.pixelSize: 11
-        }
-    }
 
     // ── a folha ────────────────────────────────────────────────────────
 
@@ -328,10 +229,10 @@ PanelWindow {
                 x: 26
                 y: 26
                 width: parent.width - 52
-                spacing: 4
+                spacing: Theme.spaceXs
 
                 Row {
-                    spacing: 10
+                    spacing: Theme.space
 
                     Image {
                         id: brand
@@ -344,7 +245,7 @@ PanelWindow {
                         text: "ajustes"
                         color: Theme.textDim
                         font.family: Theme.serif
-                        font.pixelSize: 17
+                        font.pixelSize: Theme.fsSubtitle
                         font.italic: true
                         font.weight: Font.Light
                     }
@@ -365,7 +266,7 @@ PanelWindow {
                         color: Theme.text
                         selectionColor: Theme.copper
                         font.family: Theme.sans
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsLead
                         cursorDelegate: Rectangle {
                             width: 2
                             color: Theme.copper
@@ -383,7 +284,7 @@ PanelWindow {
                             text: "buscar um ajuste…"
                             color: Theme.textFaint
                             font.family: Theme.serif
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fsLead
                             font.italic: true
                         }
                     }
@@ -412,7 +313,7 @@ PanelWindow {
             Column {
                 id: railItems
                 width: parent.width
-                spacing: 4
+                spacing: Theme.spaceXs
 
                 // Resultados da busca.
                 Repeater {
@@ -441,7 +342,7 @@ PanelWindow {
                                 text: hit.modelData.label
                                 color: Theme.text
                                 font.family: Theme.sans
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsText
                                 elide: Text.ElideRight
                             }
                             Text {
@@ -449,7 +350,7 @@ PanelWindow {
                                 text: hit.modelData.where
                                 color: Theme.textFaint
                                 font.family: Theme.mono
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.fsLabel
                                 elide: Text.ElideRight
                             }
                         }
@@ -469,7 +370,7 @@ PanelWindow {
                     text: "nada com esse nome"
                     color: Theme.textFaint
                     font.family: Theme.serif
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fsLead
                     font.italic: true
                 }
 
@@ -489,7 +390,7 @@ PanelWindow {
                             text: group.modelData.name
                             color: Theme.textFaint
                             font.family: Theme.mono
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.fsLabel
                             font.letterSpacing: 1.8
                         }
 
@@ -518,21 +419,21 @@ PanelWindow {
                                 Row {
                                     x: 12
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 12
+                                    spacing: Theme.spaceLg
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: entry.modelData.num
                                         color: entry.current ? Theme.copper : Theme.textFaint
                                         font.family: Theme.mono
-                                        font.pixelSize: 10
+                                        font.pixelSize: Theme.fsMeta
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: entry.modelData.name
                                         color: entry.current ? Theme.text : Theme.textSoft
                                         font.family: Theme.sans
-                                        font.pixelSize: 13
+                                        font.pixelSize: Theme.fsText
                                     }
                                 }
 
@@ -558,7 +459,7 @@ PanelWindow {
                 text: Settings.jsonPath.replace(Quickshell.env("HOME"), "~")
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.fsLabel
                 elide: Text.ElideMiddle
             }
         }
@@ -597,7 +498,7 @@ PanelWindow {
                     wrapMode: Text.WordWrap
                     color: Theme.textDim
                     font.family: Theme.serif
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fsGlyph
                     font.italic: true
                     font.weight: Font.Light
                 }
@@ -607,7 +508,7 @@ PanelWindow {
                     visible: Settings.lastError !== ""
                     Layout.fillWidth: true
                     Layout.bottomMargin: 6
-                    spacing: 12
+                    spacing: Theme.spaceLg
 
                     Text {
                         Layout.fillWidth: true
@@ -615,7 +516,7 @@ PanelWindow {
                         elide: Text.ElideRight
                         color: Theme.copper
                         font.family: Theme.sans
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsBody
                     }
                     PillButton {
                         visible: Settings.broken
@@ -629,18 +530,18 @@ PanelWindow {
                     visible: win.page === "atualizacoes"
                     Layout.fillWidth: true
                     Layout.topMargin: 8
-                    spacing: 10
+                    spacing: Theme.space
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 16
+                        spacing: Theme.space2xl
 
                         Text {
                             text: Updates.checking && !Updates.info ? "…" : Updates.count > 0 ? String(Updates.count)
                                 : Updates.error !== "" ? "—" : "em dia"
                             color: Updates.count > 0 ? Theme.copper : Theme.text
                             font.family: Theme.serif
-                            font.pixelSize: 44
+                            font.pixelSize: Theme.fsJumbo
                             font.weight: Font.Light
                         }
 
@@ -655,14 +556,14 @@ PanelWindow {
                                     : Updates.count === 1 ? "atualização esperando" : "atualizações esperando"
                                 color: Theme.textSoft
                                 font.family: Theme.serif
-                                font.pixelSize: 16
+                                font.pixelSize: Theme.fsTitle
                                 font.italic: true
                             }
                             Text {
                                 text: Updates.ago()
                                 color: Theme.textFaint
                                 font.family: Theme.mono
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.fsMeta
                             }
                         }
 
@@ -690,7 +591,7 @@ PanelWindow {
                         wrapMode: Text.WordWrap
                         color: Theme.copper
                         font.family: Theme.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsSmall
                     }
 
                     // A última rodada, o registro e o que chega com o Mk novo.
@@ -717,7 +618,7 @@ PanelWindow {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
-                                spacing: 4
+                                spacing: Theme.spaceXs
 
                                 Rectangle {
                                     Layout.fillWidth: true
@@ -729,7 +630,7 @@ PanelWindow {
                                     text: modelData[0]
                                     color: Theme.textFaint
                                     font.family: Theme.mono
-                                    font.pixelSize: 9
+                                    font.pixelSize: Theme.fsLabel
                                     font.capitalization: Font.AllUppercase
                                     font.letterSpacing: 1.6
                                 }
@@ -738,7 +639,7 @@ PanelWindow {
                                     text: modelData[1]
                                     color: Theme.text
                                     font.family: Theme.mono
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsBody
                                     elide: Text.ElideRight
                                 }
                             }
@@ -752,14 +653,14 @@ PanelWindow {
                         RowLayout {
                             required property var modelData
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: Theme.spaceLg
 
                             Text {
                                 Layout.preferredWidth: 220
                                 text: modelData.name
                                 color: Theme.textSoft
                                 font.family: Theme.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsSmall
                                 elide: Text.ElideRight
                             }
                             Text {
@@ -767,7 +668,7 @@ PanelWindow {
                                 text: modelData.from + "  →  " + modelData.to
                                 color: Theme.textFaint
                                 font.family: Theme.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsSmall
                                 elide: Text.ElideMiddle
                             }
                         }
@@ -778,7 +679,7 @@ PanelWindow {
                         text: "… e mais " + (Updates.systemCount + Updates.aurCount - 12)
                         color: Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsSmall
                     }
                 }
 
@@ -807,7 +708,7 @@ PanelWindow {
                             text: devices.modelData.title
                             color: Theme.textFaint
                             font.family: Theme.mono
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.fsLabel
                             font.letterSpacing: 1.8
                         }
 
@@ -816,7 +717,7 @@ PanelWindow {
                             text: "nenhum aparelho"
                             color: Theme.textDim
                             font.family: Theme.serif
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fsLead
                             font.italic: true
                         }
 
@@ -847,7 +748,7 @@ PanelWindow {
                                     text: dev.modelData.description || dev.modelData.nickname || dev.modelData.name
                                     color: dev.active ? Theme.text : Theme.textSoft
                                     font.family: Theme.sans
-                                    font.pixelSize: 13
+                                    font.pixelSize: Theme.fsText
                                     elide: Text.ElideRight
                                 }
                                 Text {
@@ -857,7 +758,7 @@ PanelWindow {
                                     text: dev.active ? "em uso" : ""
                                     color: Theme.copper
                                     font.family: Theme.mono
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsMeta
                                     font.capitalization: Font.AllUppercase
                                     font.letterSpacing: 1.2
                                 }
@@ -883,27 +784,27 @@ PanelWindow {
                     visible: win.page === "notificacoes"
                     Layout.fillWidth: true
                     Layout.topMargin: 14
-                    spacing: 16
+                    spacing: Theme.space2xl
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 4
+                        spacing: Theme.spaceXs
 
                         Text {
                             text: "Não perturbe"
                             color: Theme.text
                             font.family: Theme.sans
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fsLead
                         }
                         Text {
                             text: Notifs.dnd ? "Os avisos vão direto para a lista, sem descer da ilha" : "Os avisos descem da ilha"
                             color: Theme.textDim
                             font.family: Theme.sans
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsBody
                         }
                     }
 
-                    Toggle {
+                    MkToggle {
                         checked: Notifs.dnd
                         onToggled: v => Notifs.dnd = v
                     }
@@ -934,7 +835,7 @@ PanelWindow {
                             text: line.modelData.group
                             color: Theme.textFaint
                             font.family: Theme.mono
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.fsLabel
                             font.letterSpacing: 1.8
                         }
 
@@ -965,16 +866,16 @@ PanelWindow {
                                 anchors.right: control.left
                                 anchors.rightMargin: 24
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 4
+                                spacing: Theme.spaceXs
 
                                 Row {
-                                    spacing: 8
+                                    spacing: Theme.spaceMd
 
                                     Text {
                                         text: line.modelData.label
                                         color: Theme.text
                                         font.family: Theme.sans
-                                        font.pixelSize: 14
+                                        font.pixelSize: Theme.fsLead
                                     }
                                     // Mudado em relação à fábrica.
                                     Rectangle {
@@ -982,7 +883,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 5
                                         height: 5
-                                        radius: 3
+                                        radius: Theme.radius
                                         color: Theme.copper
                                     }
                                 }
@@ -991,7 +892,7 @@ PanelWindow {
                                     text: line.modelData.desc
                                     color: Theme.textDim
                                     font.family: Theme.sans
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fsBody
                                     wrapMode: Text.WordWrap
                                 }
                             }
@@ -1003,7 +904,7 @@ PanelWindow {
                                 width: line.modelData.ctl === "switch" ? 36 : line.modelData.ctl === "slider" ? 280 : choiceRow.implicitWidth
                                 height: 28
 
-                                Toggle {
+                                MkToggle {
                                     visible: line.modelData.ctl === "switch"
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1011,7 +912,7 @@ PanelWindow {
                                     onToggled: v => Settings.set(line.modelData.key, v)
                                 }
 
-                                Slider {
+                                MkSlider {
                                     visible: line.modelData.ctl === "slider"
                                     anchors.fill: parent
                                     from: line.modelData.min ?? 0
@@ -1027,7 +928,7 @@ PanelWindow {
                                     visible: line.modelData.ctl === "choice"
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 6
+                                    spacing: Theme.spaceSm
 
                                     Repeater {
                                         model: line.modelData.ctl === "choice" ? line.modelData.options : []
@@ -1073,7 +974,7 @@ PanelWindow {
                 RowLayout {
                     visible: win.page === "fundo"
                     Layout.topMargin: 20
-                    spacing: 8
+                    spacing: Theme.spaceMd
 
                     PillButton {
                         text: "escolher papel de parede"
@@ -1086,6 +987,24 @@ PanelWindow {
                     }
                 }
 
+                // O histórico da busca (History.qml): apagar sem desligar.
+                RowLayout {
+                    visible: win.page === "ilha" && History.on
+                    Layout.topMargin: 14
+                    spacing: Theme.spaceLg
+                    PillButton {
+                        text: "apagar o histórico da busca"
+                        enabled: History.size > 0
+                        onClicked: History.clear()
+                    }
+                    Text {
+                        text: History.size > 0 ? History.size + (History.size === 1 ? " item lembrado" : " itens lembrados") : "nada lembrado"
+                        color: Theme.textDim
+                        font.family: Theme.mono
+                        font.pixelSize: Theme.fsSmall
+                    }
+                }
+
                 // A folha ε: os apps (classes de janela) que vão para ela.
                 // Escolhe-se entre os abertos agora; clicar num escolhido tira.
                 ColumnLayout {
@@ -1093,7 +1012,7 @@ PanelWindow {
                     visible: win.page === "janelas" && Settings.get("workspaces.profiles")
                     Layout.fillWidth: true
                     Layout.topMargin: 22
-                    spacing: 10
+                    spacing: Theme.space
 
                     readonly property var mine: Folhas.cleanClasses(Settings.get("workspaces.custom"))
                     readonly property var running: ToplevelManager.toplevels.values
@@ -1105,7 +1024,7 @@ PanelWindow {
                         text: "FOLHA ε · PERSONALIZADO"
                         color: Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.fsLabel
                         font.letterSpacing: 1.8
                     }
                     Text {
@@ -1114,13 +1033,13 @@ PanelWindow {
                             : "Nenhum app vai para a ε ainda. Escolha entre os que estão abertos agora."
                         color: Theme.textDim
                         font.family: Theme.sans
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsBody
                         wrapMode: Text.Wrap
                     }
                     Flow {
                         Layout.fillWidth: true
                         visible: custom.mine.length > 0
-                        spacing: 8
+                        spacing: Theme.spaceMd
                         Repeater {
                             model: custom.mine
                             PillButton {
@@ -1136,13 +1055,13 @@ PanelWindow {
                         text: "ABERTOS AGORA"
                         color: Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.fsLabel
                         font.letterSpacing: 1.8
                         topPadding: 6
                     }
                     Flow {
                         Layout.fillWidth: true
-                        spacing: 8
+                        spacing: Theme.spaceMd
                         Repeater {
                             model: custom.running
                             PillButton {
@@ -1162,13 +1081,13 @@ PanelWindow {
                     visible: win.page === "sobre"
                     Layout.fillWidth: true
                     Layout.topMargin: 22
-                    spacing: 10
+                    spacing: Theme.space
 
                     Text {
                         text: "EXTENSÕES"
                         color: Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.fsLabel
                         font.letterSpacing: 1.8
                     }
                     Text {
@@ -1176,7 +1095,7 @@ PanelWindow {
                         wrapMode: Text.Wrap
                         color: Theme.textDim
                         font.family: Theme.sans
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsBody
                         text: (Extensions.safe ? "Sessão segura (MK_SEM_EXTENSOES=1): nenhuma extensão roda agora. " : "")
                             + "Ficam em " + Extensions.dir.replace(Quickshell.env("HOME"), "~")
                             + ". As de busca são só dados; um painel roda dentro do Maré, com os seus privilégios: ligue só o que você confia."
@@ -1190,18 +1109,18 @@ PanelWindow {
                             readonly property bool on: Extensions.enabled.indexOf(modelData.id) >= 0
                             readonly property string failure: Extensions.failed[modelData.id] || ""
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: Theme.spaceLg
 
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 2
+                                spacing: Theme.spaceHair
                                 Text {
                                     Layout.fillWidth: true
                                     text: (extRow.modelData.nome || extRow.modelData.id)
                                         + (extRow.modelData.ext ? "  ·  " + extRow.modelData.ext.tipo + " " + extRow.modelData.ext.versao : "")
                                     color: Theme.text
                                     font.family: Theme.sans
-                                    font.pixelSize: 13
+                                    font.pixelSize: Theme.fsText
                                     elide: Text.ElideRight
                                 }
                                 Text {
@@ -1212,7 +1131,7 @@ PanelWindow {
                                         : extRow.modelData.ext.descricao || extRow.modelData.id
                                     color: !extRow.modelData.ok || extRow.failure !== "" ? Theme.copper : Theme.textDim
                                     font.family: Theme.sans
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fsSmall
                                 }
                             }
                             PillButton {
@@ -1256,7 +1175,7 @@ PanelWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            spacing: 4
+                            spacing: Theme.spaceXs
 
                             Rectangle {
                                 Layout.fillWidth: true
@@ -1268,7 +1187,7 @@ PanelWindow {
                                 text: fact.modelData[0]
                                 color: Theme.textFaint
                                 font.family: Theme.mono
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.fsLabel
                                 font.capitalization: Font.AllUppercase
                                 font.letterSpacing: 1.6
                             }
@@ -1278,7 +1197,7 @@ PanelWindow {
                                 text: fact.modelData[1] || "—"
                                 color: Theme.text
                                 font.family: Theme.mono
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsBody
                                 elide: Text.ElideMiddle
                             }
                         }
@@ -1340,7 +1259,7 @@ PanelWindow {
                             text: modelData[0]
                             color: Theme.textFaint
                             font.family: Theme.mono
-                            font.pixelSize: 8
+                            font.pixelSize: Theme.fsTiny
                             font.capitalization: Font.AllUppercase
                             font.letterSpacing: 1.6
                         }
@@ -1348,7 +1267,7 @@ PanelWindow {
                             text: modelData[1]
                             color: modelData[0] === "projeto" ? Theme.copper : Theme.textSoft
                             font.family: Theme.mono
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsSmall
                         }
                     }
                 }

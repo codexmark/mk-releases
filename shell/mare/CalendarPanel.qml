@@ -72,7 +72,7 @@ Item {
         ColumnLayout {
             Layout.preferredWidth: 252
             Layout.alignment: Qt.AlignTop
-            spacing: 10
+            spacing: Theme.space
 
             RowLayout {
                 Layout.fillWidth: true
@@ -81,7 +81,7 @@ Item {
                     text: panel.months[panel.month] + " " + panel.year
                     color: Theme.text
                     font.family: Theme.serif
-                    font.pixelSize: 20
+                    font.pixelSize: Theme.fsDisplay
                     font.weight: Font.Light
                     Layout.fillWidth: true
                 }
@@ -94,7 +94,7 @@ Item {
                         text: modelData.label
                         color: Theme.textSoft
                         font.family: Theme.mono
-                        font.pixelSize: 18
+                        font.pixelSize: Theme.fsHeading
                         leftPadding: 6
                         rightPadding: 6
 
@@ -106,8 +106,8 @@ Item {
 
             GridLayout {
                 columns: 7
-                rowSpacing: 2
-                columnSpacing: 2
+                rowSpacing: Theme.spaceHair
+                columnSpacing: Theme.spaceHair
 
                 Repeater {
                     model: ["D", "S", "T", "Q", "Q", "S", "S"]
@@ -119,7 +119,7 @@ Item {
                         text: modelData
                         color: Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsSmall
                     }
                 }
 
@@ -130,17 +130,17 @@ Item {
                         required property var modelData
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 30
-                        radius: 2
+                        radius: Theme.radiusSmall
                         color: modelData.today ? Projects.accent : "transparent"
 
                         Text {
                             anchors.centerIn: parent
                             text: parent.modelData.day
                             color: parent.modelData.today ? Theme.ground
-                                : !parent.modelData.inMonth ? "#3A4048"
+                                : !parent.modelData.inMonth ? Theme.textGhost
                                 : parent.modelData.weekend ? Theme.textDim : Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsBody
                         }
                     }
                 }
@@ -150,13 +150,13 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
-            spacing: 6
+            spacing: Theme.spaceSm
 
             Text {
                 text: Qt.formatDateTime(clock.date, "hh:mm")
                 color: Theme.text
                 font.family: Theme.sans
-                font.pixelSize: 44
+                font.pixelSize: Theme.fsJumbo
                 font.weight: Font.DemiBold
             }
 
@@ -164,23 +164,23 @@ Item {
                 text: panel.dayLine(clock.date)
                 color: Theme.textSoft
                 font.family: Theme.sans
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsLead
             }
 
             // Clima: agora, mínima e máxima, e as próximas horas.
             ColumnLayout {
                 visible: Weather.ready
                 Layout.topMargin: 18
-                spacing: 10
+                spacing: Theme.space
 
                 RowLayout {
-                    spacing: 12
+                    spacing: Theme.spaceLg
 
                     Text {
                         text: Weather.ready ? Weather.icon(Weather.data.code, Weather.data.day) : ""
                         color: Projects.accent
                         font.family: Theme.mono
-                        font.pixelSize: 30
+                        font.pixelSize: Theme.fsIcon
                     }
 
                     ColumnLayout {
@@ -190,7 +190,7 @@ Item {
                             text: Weather.ready ? Weather.data.temp + "°  " + Weather.describe(Weather.data.code) : ""
                             color: Theme.text
                             font.family: Theme.sans
-                            font.pixelSize: 15
+                            font.pixelSize: Theme.fsGlyph
                             font.weight: Font.Medium
                         }
 
@@ -198,13 +198,13 @@ Item {
                             text: Weather.ready ? Weather.data.city + " · " + Weather.data.min + "° / " + Weather.data.max + "° · sensação " + Weather.data.feels + "°" : ""
                             color: Theme.textDim
                             font.family: Theme.sans
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsSmall
                         }
                     }
                 }
 
                 Row {
-                    spacing: 12
+                    spacing: Theme.spaceLg
 
                     Repeater {
                         model: Weather.ready ? Weather.data.hours.slice(0, 5) : []
@@ -218,7 +218,7 @@ Item {
                                 text: parent.modelData.time
                                 color: Theme.textFaint
                                 font.family: Theme.mono
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.fsMeta
                             }
 
                             Text {
@@ -226,7 +226,7 @@ Item {
                                 text: Weather.icon(parent.modelData.code, true)
                                 color: Theme.textSoft
                                 font.family: Theme.mono
-                                font.pixelSize: 14
+                                font.pixelSize: Theme.fsLead
                             }
 
                             Text {
@@ -234,7 +234,7 @@ Item {
                                 text: parent.modelData.temp + "°"
                                 color: Theme.text
                                 font.family: Theme.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsSmall
                             }
                         }
                     }
@@ -247,7 +247,7 @@ Item {
                 text: Weather.data && Weather.data.error ? "Clima: " + Weather.data.error : ""
                 color: Theme.textDim
                 font.family: Theme.sans
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
             }
         }
     }

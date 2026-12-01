@@ -48,7 +48,7 @@ ColumnLayout {
         Layout.bottomMargin: 4
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.fsLabel
         font.letterSpacing: Theme.labelSpacing
     }
 
@@ -86,13 +86,13 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(230, parent.width * 0.36)
-            spacing: 4
+            spacing: Theme.spaceXs
 
             Text {
                 text: ln.label
                 color: Theme.text
                 font.family: Theme.sans
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsLead
             }
             Text {
                 width: parent.width
@@ -100,7 +100,7 @@ ColumnLayout {
                 text: ln.desc
                 color: Theme.textDim
                 font.family: Theme.sans
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
                 wrapMode: Text.WordWrap
             }
         }
@@ -110,7 +110,7 @@ ColumnLayout {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(ln.room, ln.need)
-            spacing: 6
+            spacing: Theme.spaceSm
         }
     }
 
@@ -129,7 +129,7 @@ ColumnLayout {
 
         Rectangle {
             anchors.fill: parent
-            radius: 2
+            radius: Theme.radiusSmall
             color: Theme.surfaceLow
             border.width: 1
             border.color: Theme.hairline
@@ -141,7 +141,7 @@ ColumnLayout {
             text: Monitors.loaded ? "nenhuma tela com lugar próprio" : "lendo as telas…"
             color: Theme.textDim
             font.family: Theme.serif
-            font.pixelSize: 14
+            font.pixelSize: Theme.fsLead
             font.italic: true
         }
 
@@ -160,7 +160,7 @@ ColumnLayout {
                 width: Math.round(size.w * diagram.k)
                 height: Math.round(size.h * diagram.k)
                 z: picked ? 1 : 0
-                radius: 2
+                radius: Theme.radiusSmall
                 color: boxHover.hovered || picked ? Theme.raised : Theme.surface
                 border.width: 1
                 border.color: picked ? Theme.copper : Theme.line
@@ -177,7 +177,7 @@ ColumnLayout {
                         text: tile.modelData.name
                         color: tile.picked ? Theme.copper : Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsSmall
                     }
                     Text {
                         width: parent.width
@@ -188,7 +188,7 @@ ColumnLayout {
                             : tile.size.w + " × " + tile.size.h
                         color: Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.fsLabel
                     }
                 }
 
@@ -212,7 +212,7 @@ ColumnLayout {
             : "uma tela não encosta em nenhuma outra, e o mouse não chega nela: escolha um lado em posição"
         color: Theme.copper
         font.family: Theme.serif
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsText
         font.italic: true
     }
 
@@ -255,13 +255,13 @@ ColumnLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 12
                 anchors.rightMargin: 4
-                spacing: 12
+                spacing: Theme.spaceLg
 
                 Text {
                     text: row.modelData.name
                     color: row.picked ? Theme.copper : row.modelData.enabled ? Theme.text : Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsBody
                 }
                 Text {
                     Layout.fillWidth: true
@@ -269,13 +269,13 @@ ColumnLayout {
                     text: row.modelData.description
                     color: Theme.textDim
                     font.family: Theme.sans
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsBody
                 }
                 Text {
                     text: Monitors.summary(row.modelData)
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                 }
             }
 
@@ -307,7 +307,7 @@ ColumnLayout {
             + " (o painel só procura o nome e a descrição da tela no arquivo, não lê as regras)"
         color: Theme.copper
         font.family: Theme.serif
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsText
         font.italic: true
     }
 
@@ -500,7 +500,7 @@ ColumnLayout {
 
         Rectangle {
             anchors.fill: parent
-            radius: 2
+            radius: Theme.radiusSmall
             color: bar.asking ? Theme.surface : "transparent"
             border.width: 1
             border.color: bar.asking ? Theme.copper : bar.ready ? Theme.line : Theme.hairline
@@ -527,7 +527,7 @@ ColumnLayout {
             anchors.right: buttons.left
             anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
+            spacing: Theme.spaceXs
 
             Text {
                 width: parent.width
@@ -537,7 +537,7 @@ ColumnLayout {
                     : bar.ready ? "mudanças por aplicar" : "nada por aplicar"
                 color: bar.asking || bar.ready ? Theme.text : Theme.textDim
                 font.family: Theme.serif
-                font.pixelSize: 15
+                font.pixelSize: Theme.fsGlyph
                 font.italic: true
             }
             Text {
@@ -549,7 +549,7 @@ ColumnLayout {
                     : "ESCOLHA UMA TELA E MUDE O QUE QUISER"
                 color: bar.asking ? Theme.copper : Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.fsLabel
                 font.letterSpacing: Theme.labelSpacing
             }
         }
@@ -559,7 +559,7 @@ ColumnLayout {
             anchors.right: parent.right
             anchors.rightMargin: 13
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
+            spacing: Theme.spaceSm
 
             PillButton {
                 visible: bar.asking
@@ -596,7 +596,7 @@ ColumnLayout {
                 : "")
         color: Theme.textDim
         font.family: Theme.serif
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsText
         font.italic: true
         wrapMode: Text.WordWrap
     }

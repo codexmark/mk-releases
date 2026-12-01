@@ -121,6 +121,20 @@ function contract(mode, source, origin) {
     };
 }
 
+// O fundo do terminal do Mk (config/ghostty/config: #0f0e0d) com o mesmo tom
+// das superfícies, e o arquivo que o Ghostty inclui (~/.config/mk/ghostty-
+// paleta; o config do Mk tem "config-file = ?../ghostty-paleta"). No modo
+// original, ou sem cor, o arquivo só tem o comentário: vale o fundo de sempre.
+var GHOSTTY_BASE = "#0f0e0d";
+
+function ghostty(mode, source) {
+    var head = "# Gerado pelo Maré (Ajustes › Fundo › Cor do papel de parede). Não edite: ele reescreve.\n";
+    if (mode !== "sutil" || !hexOk(source))
+        return head;
+    var bg = tint(GHOSTTY_BASE, source);
+    return bg === GHOSTTY_BASE ? head : head + "background = " + bg + "\n";
+}
+
 // O lado de quem lê: as superfícies de um paleta.json, ou null se não serve
 // (outra versão, campo faltando, cor torta).
 function readContract(text) {

@@ -18,7 +18,7 @@ Item {
         x: 18
         y: 16
         width: parent.width - 36
-        spacing: 14
+        spacing: Theme.spaceXl
 
         NotifIcon {
             notification: toast.n
@@ -34,9 +34,9 @@ Item {
 
                 Text {
                     text: toast.n ? (toast.n.appName || "Notificação") : ""
-                    color: toast.n && toast.n.urgency === NotificationUrgency.Critical ? "#FF8F66" : Theme.textDim
+                    color: toast.n && toast.n.urgency === NotificationUrgency.Critical ? Theme.alert : Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
@@ -45,7 +45,7 @@ Item {
                     text: "×"
                     color: Theme.textDim
                     font.family: Theme.sans
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.fsTitle
 
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler {
@@ -62,7 +62,7 @@ Item {
                 text: toast.n ? toast.n.summary : ""
                 color: Theme.text
                 font.family: Theme.sans
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsLead
                 font.weight: Font.Medium
                 Layout.fillWidth: true
                 elide: Text.ElideRight
@@ -74,7 +74,7 @@ Item {
                 textFormat: Text.PlainText
                 color: Theme.textSoft
                 font.family: Theme.sans
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2

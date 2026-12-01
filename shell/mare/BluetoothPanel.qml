@@ -232,13 +232,13 @@ Item {
         Layout.fillWidth: true
         Layout.topMargin: 12
         Layout.bottomMargin: 4
-        spacing: 8
+        spacing: Theme.spaceMd
 
         Text {
             text: parent.text
             color: Theme.textFaint
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.fsLabel
             font.capitalization: Font.AllUppercase
             font.letterSpacing: 1.6
         }
@@ -273,7 +273,7 @@ Item {
         wrapMode: Text.WordWrap
         color: Theme.textDim
         font.family: Theme.serif
-        font.pixelSize: 15
+        font.pixelSize: Theme.fsGlyph
         font.italic: true
         font.weight: Font.Light
     }
@@ -284,7 +284,7 @@ Item {
         wrapMode: Text.WordWrap
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 11
+        font.pixelSize: Theme.fsSmall
     }
 
     // Uma linha de aparelho. A área de clique e o "esquecer" ficam lado a
@@ -333,13 +333,13 @@ Item {
 
                 RowLayout {
                     anchors.fill: parent
-                    spacing: 12
+                    spacing: Theme.spaceLg
 
                     Text {
                         text: panel.icon(row.dev)
                         color: row.dev.connected ? Theme.copper : Theme.textSoft
                         font.family: Theme.icons
-                        font.pixelSize: 16
+                        font.pixelSize: Theme.fsTitle
                     }
 
                     Text {
@@ -347,7 +347,7 @@ Item {
                         text: row.dev.name
                         color: row.dev.connected ? Theme.text : Theme.textSoft
                         font.family: Theme.sans
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsText
                         elide: Text.ElideRight
                     }
 
@@ -356,14 +356,14 @@ Item {
                         text: row.batt
                         color: Theme.textSoft
                         font.family: Theme.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsSmall
                     }
 
                     Text {
                         text: panel.status(row.dev)
                         color: panel.busy(row.dev) || (!row.dev.paired && hover.hovered) ? Theme.copper : Theme.textDim
                         font.family: Theme.mono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsMeta
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 1.2
                     }
@@ -390,7 +390,7 @@ Item {
                     text: row.confirming ? "esquecer mesmo?" : "esquecer"
                     color: row.confirming ? Theme.copper : forgetHover.hovered ? Theme.text : Theme.textFaint
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 1.2
                 }
@@ -415,7 +415,7 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 14
+            spacing: Theme.spaceXl
 
             PanelHeader {
                 Layout.fillWidth: true
@@ -473,7 +473,7 @@ Item {
             visible: panel.blocked
             Layout.fillWidth: true
             Layout.topMargin: 12
-            spacing: 8
+            spacing: Theme.spaceMd
 
             PillButton {
                 primary: true
@@ -573,14 +573,14 @@ Item {
             text: panel.notice
             color: Theme.copper
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
         }
 
         RowLayout {
             visible: panel.adapter !== null && !panel.blocked
             Layout.fillWidth: true
             Layout.topMargin: 14
-            spacing: 8
+            spacing: Theme.spaceMd
 
             PillButton {
                 visible: panel.on
@@ -597,7 +597,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 10
+                font.pixelSize: Theme.fsMeta
                 elide: Text.ElideRight
             }
             Item {

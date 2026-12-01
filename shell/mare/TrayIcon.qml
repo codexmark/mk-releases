@@ -12,7 +12,7 @@ Rectangle {
 
     width: 26
     height: 26
-    radius: 2
+    radius: Theme.radiusSmall
     color: hover.hovered ? Theme.raised : "transparent"
 
     Behavior on color {
@@ -35,7 +35,7 @@ Rectangle {
         anchors.margins: 3
         width: 5
         height: 5
-        radius: 3
+        radius: Theme.radius
         color: Projects.accent
     }
 

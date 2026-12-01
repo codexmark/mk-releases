@@ -3,6 +3,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "Liquid.js" as Liquid
+import "Panels.js" as Registry
 
 // O painel que desce da ilha, como os cards da ilha do Ryoku (orpheus): sai
 // soldado à borda de baixo dela (cobre a linha da emenda),
@@ -285,31 +286,8 @@ PanelWindow {
 
                 y: tide.weld
                 focus: tide.mode !== "launcher"
-                sourceComponent: {
-                    switch (tide.mode) {
-                    case "project": return projectPanel;
-                    case "volume": return volumePanel;
-                    case "power": return powerPanel;
-                    case "network": return networkPanel;
-                    case "calendar": return calendarPanel;
-                    case "picker": return pickerPanel;
-                    case "switcher": return switcherPanel;
-                    case "notifications": return notificationsPanel;
-                    case "session": return sessionPanel;
-                    case "toast": return toastView;
-                    case "osd": return osdView;
-                    case "media": return mediaPanel;
-                    case "bluetooth": return bluetoothPanel;
-                    case "display": return displayPanel;
-                    case "system": return systemPanel;
-                    case "clipboard": return clipboardPanel;
-                    case "wallpaper": return wallpaperPanel;
-                    case "capture": return capturePanel;
-                    case "emoji": return emojiPanel;
-                    case "controls": return controlsPanel;
-                    default: return null;
-                    }
-                }
+                // O arquivo do painel vem do registro (Panels.js): sem switch.
+                source: Registry.fileOf(tide.mode) !== "" ? Qt.resolvedUrl(Registry.fileOf(tide.mode) + ".qml") : ""
                 onLoaded: {
                     item.opacity = 0;
                     fadeIn.restart();
@@ -366,25 +344,5 @@ PanelWindow {
         }
     }
 
-    Component { id: capturePanel; CapturePanel {} }
-    Component { id: emojiPanel; EmojiPanel {} }
-    Component { id: controlsPanel; ControlsPanel {} }
-    Component { id: projectPanel; ProjectPanel {} }
-    Component { id: volumePanel; VolumePanel {} }
-    Component { id: powerPanel; PowerPanel {} }
-    Component { id: networkPanel; NetworkPanel {} }
-    Component { id: calendarPanel; CalendarPanel {} }
-    Component { id: pickerPanel; PickerPanel {} }
     Component { id: launcherPanel; LauncherPanel {} }
-    Component { id: switcherPanel; SwitcherPanel {} }
-    Component { id: notificationsPanel; NotificationsPanel {} }
-    Component { id: sessionPanel; SessionPanel {} }
-    Component { id: toastView; ToastView {} }
-    Component { id: osdView; OsdView {} }
-    Component { id: mediaPanel; MediaPanel {} }
-    Component { id: bluetoothPanel; BluetoothPanel {} }
-    Component { id: displayPanel; DisplayPanel {} }
-    Component { id: systemPanel; SystemPanel {} }
-    Component { id: clipboardPanel; ClipboardPanel {} }
-    Component { id: wallpaperPanel; WallpaperPanel {} }
 }

@@ -22,10 +22,10 @@ for q in shell/mare/*.qml shell/mare/*.js; do
   grep -qF -- "${n%.*}" shell/mare/README.md || _fail "não citado: $n"
 done
 
-t "todo painel de Mare.panels está na tabela de painéis do README"
+t "todo painel do registro (Panels.js) está na tabela de painéis do README"
 while read -r p; do
   grep -qE "^\| \`$p\` \|" shell/mare/README.md || [[ $p == settings ]] || _fail "painel fora da tabela: $p"
-done < <(sed -n '/readonly property var panels:/,/\]/p' shell/mare/Mare.qml | grep -oE '"[a-z]+"' | tr -d '"')
+done < <(sed -n '/^var panels = \[/,/^\];/p' shell/mare/Panels.js | sed -nE 's/^\s*\{ id: "([a-z]+)", file:.*/\1/p')
 
 t "caminhos do repositório citados nos docs existem"
 for d in "${docs[@]}"; do

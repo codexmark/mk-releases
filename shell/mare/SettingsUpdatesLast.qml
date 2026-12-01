@@ -8,12 +8,12 @@ ColumnLayout {
 
     visible: Updates.last !== null || Updates.reboot || Updates.news.length > 0
     Layout.fillWidth: true
-    spacing: 6
+    spacing: Theme.spaceSm
 
     RowLayout {
         visible: Updates.last !== null
         Layout.fillWidth: true
-        spacing: 12
+        spacing: Theme.spaceLg
 
         Text {
             Layout.fillWidth: true
@@ -21,7 +21,7 @@ ColumnLayout {
             textFormat: Text.PlainText
             color: Updates.last && !Updates.last.ok ? Theme.copper : Theme.textSoft
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
             elide: Text.ElideRight
         }
         PillButton {
@@ -36,7 +36,7 @@ ColumnLayout {
         text: "reinicie para o kernel novo"
         color: Theme.copper
         font.family: Theme.mono
-        font.pixelSize: 11
+        font.pixelSize: Theme.fsSmall
     }
 
     Text {
@@ -45,7 +45,7 @@ ColumnLayout {
         text: "o que chega"
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.fsLabel
         font.capitalization: Font.AllUppercase
         font.letterSpacing: Theme.labelSpacing
     }
@@ -60,7 +60,7 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             color: Theme.textSoft
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
         }
     }
 }

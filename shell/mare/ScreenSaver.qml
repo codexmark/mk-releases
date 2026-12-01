@@ -43,15 +43,22 @@ PanelWindow {
         return 1 - Math.pow(1 - v, 3);
     }
 
+    function begin() {
+        cycle = Math.floor(Math.random() * spots.length);
+        catcher.armed = false;
+        keys.forceActiveFocus();
+        loop.restart();
+    }
     onVisibleChanged: {
-        if (visible) {
-            cycle = Math.floor(Math.random() * spots.length);
-            catcher.armed = false;
-            keys.forceActiveFocus();
-            loop.restart();
-        } else {
+        if (visible)
+            begin();
+        else
             loop.stop();
-        }
+    }
+    // Só existe enquanto está na tela (Monitor.qml): nasce já visível.
+    Component.onCompleted: {
+        if (visible)
+            begin();
     }
 
     // Constrói, fica, some, muda de lugar, de novo. Sem movimento (Ajustes ›
@@ -131,8 +138,8 @@ PanelWindow {
             onPaint: {
                 const ctx = getContext("2d");
                 ctx.reset();
-                const bone = a => Qt.rgba(205 / 255, 196 / 255, 186 / 255, a);
-                const copper = a => Qt.rgba(206 / 255, 94 / 255, 50 / 255, a);
+                const bone = a => Theme.boneA(a);
+                const copper = a => Theme.copperA(a);
                 const X = plane.ux, Y = plane.uy, D = plane.dy;
                 const stroke = (x1, y1, x2, y2, k, style, w) => {
                     if (k <= 0)
@@ -225,7 +232,7 @@ PanelWindow {
         Row {
             x: plane.ux(Geo.ax)
             y: plane.dy(Geo.ay) + 22
-            spacing: 16
+            spacing: Theme.space2xl
             opacity: win.seg(0.7, 1)
 
             Text {

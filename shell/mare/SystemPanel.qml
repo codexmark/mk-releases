@@ -6,7 +6,7 @@ import QtQuick.Layouts
 Item {
     id: panel
 
-    readonly property color warn: "#FF8F66"
+    readonly property color warn: Theme.alert
 
     implicitWidth: 520
     implicitHeight: column.implicitHeight + 40
@@ -23,7 +23,7 @@ Item {
 
         Layout.fillWidth: true
         implicitHeight: 104
-        radius: 2
+        radius: Theme.radiusSmall
         color: Theme.surfaceLow
         border.width: 1
         border.color: hot ? panel.warn : Theme.line
@@ -31,7 +31,7 @@ Item {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 12
-            spacing: 4
+            spacing: Theme.spaceXs
 
             RowLayout {
                 Layout.fillWidth: true
@@ -40,7 +40,7 @@ Item {
                     text: tile.label
                     color: Theme.textDim
                     font.family: Theme.sans
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                     Layout.fillWidth: true
                 }
 
@@ -48,7 +48,7 @@ Item {
                     text: tile.detail
                     color: Theme.textFaint
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                 }
             }
 
@@ -56,7 +56,7 @@ Item {
                 text: tile.value
                 color: tile.hot ? panel.warn : Theme.text
                 font.family: Theme.sans
-                font.pixelSize: 20
+                font.pixelSize: Theme.fsDisplay
                 font.weight: Font.DemiBold
             }
 
@@ -75,7 +75,7 @@ Item {
         x: 20
         y: 20
         width: parent.width - 40
-        spacing: 10
+        spacing: Theme.space
 
         RowLayout {
             Layout.fillWidth: true
@@ -84,7 +84,7 @@ Item {
                 text: "Sistema"
                 color: Theme.text
                 font.family: Theme.serif
-                font.pixelSize: 20
+                font.pixelSize: Theme.fsDisplay
                 font.weight: Font.Light
                 Layout.fillWidth: true
             }
@@ -101,8 +101,8 @@ Item {
         GridLayout {
             Layout.fillWidth: true
             columns: 2
-            rowSpacing: 10
-            columnSpacing: 10
+            rowSpacing: Theme.space
+            columnSpacing: Theme.space
 
             Tile {
                 label: "CPU"
@@ -148,25 +148,25 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: Theme.spaceLg
 
             Text {
                 text: "Disco /"
                 color: Theme.textDim
                 font.family: Theme.sans
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
             }
 
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 4
-                radius: 2
+                radius: Theme.radiusSmall
                 color: Theme.line
 
                 Rectangle {
                     width: parent.width * Stats.disk
                     height: parent.height
-                    radius: 2
+                    radius: Theme.radiusSmall
                     color: Stats.disk > 0.95 ? panel.warn : Projects.accent
                 }
             }
@@ -175,7 +175,7 @@ Item {
                 text: Math.round(Stats.diskUsedGb) + " / " + Math.round(Stats.diskTotalGb) + " GB"
                 color: Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsSmall
             }
         }
     }

@@ -59,26 +59,26 @@ Item {
                     anchors.fill: parent
                     anchors.leftMargin: 10
                     anchors.rightMargin: 10
-                    spacing: 14
+                    spacing: Theme.spaceXl
 
                     Text {
                         text: row.modelData.glyph
                         color: Theme.copper
                         font.family: Theme.icons
-                        font.pixelSize: 16
+                        font.pixelSize: Theme.fsTitle
                     }
                     Text {
                         Layout.fillWidth: true
                         text: row.modelData.title
                         color: Theme.text
                         font.family: Theme.sans
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsText
                     }
                     Text {
                         text: row.modelData.detail
                         color: Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsMeta
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 1.2
                     }
@@ -100,7 +100,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 14
-            spacing: 8
+            spacing: Theme.spaceMd
 
             // Sem gravador a linha apaga e diz por quê.
             opacity: Capture.available || Capture.recording ? 1 : 0.45
@@ -122,7 +122,7 @@ Item {
                 text: Capture.available || Capture.recording ? "vídeo com o som do sistema" : Capture.reason
                 color: Theme.textFaint
                 font.family: Theme.serif
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsText
                 font.italic: true
                 elide: Text.ElideRight
             }

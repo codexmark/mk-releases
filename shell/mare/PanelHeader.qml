@@ -18,7 +18,7 @@ Item {
         id: row
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        spacing: 12
+        spacing: Theme.spaceLg
 
         Text {
             id: num
@@ -27,7 +27,7 @@ Item {
             text: header.index
             color: Theme.copper
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
             font.letterSpacing: 1.2
         }
 
@@ -37,7 +37,7 @@ Item {
             text: header.title
             color: Theme.text
             font.family: Theme.serif
-            font.pixelSize: 19
+            font.pixelSize: Theme.fsPanel
             font.weight: Font.Light
         }
 
@@ -56,7 +56,7 @@ Item {
             text: header.meta
             color: header.metaColor
             font.family: Theme.mono
-            font.pixelSize: 10
+            font.pixelSize: Theme.fsMeta
             font.capitalization: Font.AllUppercase
             font.letterSpacing: 1.6
         }

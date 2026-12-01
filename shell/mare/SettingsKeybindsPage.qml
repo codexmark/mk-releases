@@ -318,7 +318,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: 6
         Layout.preferredHeight: 34
-        spacing: 12
+        spacing: Theme.spaceLg
 
         Text {
             Layout.fillWidth: true
@@ -326,7 +326,7 @@ ColumnLayout {
                 + (page.status !== "" ? "  ·  " + page.status : "")
             color: Theme.textFaint
             font.family: Theme.mono
-            font.pixelSize: 10
+            font.pixelSize: Theme.fsMeta
             font.capitalization: Font.AllUppercase
             font.letterSpacing: 1.2
             elide: Text.ElideRight
@@ -356,7 +356,7 @@ ColumnLayout {
                 text: group.modelData.name
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.fsLabel
                 font.letterSpacing: 1.8
             }
 
@@ -422,7 +422,7 @@ ColumnLayout {
                                 text: KB.pretty(line.modelData, line.combo)
                                 color: line.combo === "" ? Theme.textFaint : line.modelData.fixed ? Theme.textDim : Theme.text
                                 font.family: Theme.mono
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fsBody
                                 font.italic: line.combo === ""
                                 elide: Text.ElideRight
                             }
@@ -436,7 +436,7 @@ ColumnLayout {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 5
                                 height: 5
-                                radius: 3
+                                radius: Theme.radius
                                 color: Theme.copper
                             }
 
@@ -449,7 +449,7 @@ ColumnLayout {
                                 text: line.modelData.desc
                                 color: line.modelData.fixed ? Theme.textDim : Theme.textSoft
                                 font.family: Theme.sans
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fsText
                                 elide: Text.ElideRight
                             }
 
@@ -462,7 +462,7 @@ ColumnLayout {
                                     : rowHover.hovered && !line.open && !line.isChanged ? "trocar" : ""
                                 color: line.isFailed ? Theme.copper : Theme.textFaint
                                 font.family: Theme.mono
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.fsLabel
                                 font.capitalization: Font.AllUppercase
                                 font.letterSpacing: 1.2
                             }
@@ -485,7 +485,7 @@ ColumnLayout {
                             text: line.backClash ? "padrão em uso" : "restaurar"
                             color: line.backClash ? Theme.textFaint : backHover.hovered ? Theme.copper : Theme.textDim
                             font.family: Theme.mono
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.fsLabel
                             font.capitalization: Font.AllUppercase
                             font.letterSpacing: 1.2
 
@@ -519,7 +519,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.fsLabel
     }
 
     Component {
@@ -556,7 +556,7 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 6
-                spacing: 6
+                spacing: Theme.spaceSm
 
                 Repeater {
                     model: KB.mods
@@ -575,7 +575,7 @@ ColumnLayout {
                     text: "+"
                     color: Theme.textFaint
                     font.family: Theme.mono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsBody
                 }
 
                 // Família: a tecla não muda, só os modificadores.
@@ -584,7 +584,7 @@ ColumnLayout {
                     text: page.draftAction && page.draftAction.family ? KB.familyLabels[page.draftAction.family] : ""
                     color: Theme.text
                     font.family: Theme.mono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsBody
                 }
 
                 // A tecla: digitar o nome, ou capturar um toque.
@@ -592,7 +592,7 @@ ColumnLayout {
                     visible: page.draftAction !== null && page.draftAction.family === undefined
                     implicitWidth: 230
                     implicitHeight: 34
-                    radius: 2
+                    radius: Theme.radiusSmall
                     color: "transparent"
                     border.width: 1
                     border.color: page.capturing ? Theme.copper : keyInput.activeFocus ? Theme.line : Theme.hairline
@@ -607,7 +607,7 @@ ColumnLayout {
                         color: page.capturing ? "transparent" : Theme.text
                         selectionColor: Theme.copper
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsBody
                         maximumLength: 24
                         cursorDelegate: Rectangle {
                             width: 2
@@ -661,7 +661,7 @@ ColumnLayout {
                                 : page.captureFull ? "aperte o atalho inteiro…" : "só a tecla, sem Super/Ctrl/Alt…"
                             color: page.capturing ? Theme.copper : Theme.textFaint
                             font.family: Theme.serif
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsText
                             font.italic: true
                         }
                     }
@@ -689,7 +689,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 8
                 Layout.bottomMargin: 12
-                spacing: 6
+                spacing: Theme.spaceSm
 
                 Text {
                     Layout.fillWidth: true
@@ -700,7 +700,7 @@ ColumnLayout {
                         : page.draftAction ? "vai ficar " + KB.pretty(page.draftAction, page.draft.combo) : ""
                     color: page.draft.error !== "" || page.clash ? Theme.copper : Theme.textDim
                     font.family: Theme.serif
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fsLead
                     font.italic: true
                     elide: Text.ElideRight
                 }

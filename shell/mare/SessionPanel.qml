@@ -50,7 +50,7 @@ Item {
         x: 20
         y: 20
         width: parent.width - 40
-        spacing: 14
+        spacing: Theme.spaceXl
 
         RowLayout {
             Layout.fillWidth: true
@@ -59,7 +59,7 @@ Item {
                 text: Quickshell.env("USER")
                 color: Theme.text
                 font.family: Theme.serif
-                font.pixelSize: 20
+                font.pixelSize: Theme.fsDisplay
                 font.weight: Font.Light
             }
 
@@ -69,13 +69,13 @@ Item {
                 id: uptimeText
                 color: Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Repeater {
                 model: panel.actions
@@ -87,7 +87,7 @@ Item {
 
                     Layout.fillWidth: true
                     implicitHeight: 82
-                    radius: 2
+                    radius: Theme.radiusSmall
                     color: isArmed ? Projects.accent : hover.hovered ? Theme.raised : Theme.surfaceLow
                     border.width: 1
                     border.color: isArmed ? Projects.accent : Theme.line
@@ -98,14 +98,14 @@ Item {
 
                     ColumnLayout {
                         anchors.centerIn: parent
-                        spacing: 8
+                        spacing: Theme.spaceMd
 
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             text: button.modelData.icon
                             color: button.isArmed ? Theme.ground : Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 22
+                            font.pixelSize: Theme.fsAction
                         }
 
                         Text {
@@ -113,7 +113,7 @@ Item {
                             text: button.isArmed ? "confirmar" : button.modelData.label
                             color: button.isArmed ? Theme.ground : Theme.textSoft
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsBody
                         }
                     }
 

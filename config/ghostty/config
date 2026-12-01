@@ -47,3 +47,8 @@ gtk-titlebar = false
 confirm-close-surface = false
 copy-on-select = clipboard
 mouse-hide-while-typing = true
+
+# O fundo com um pouco do tom do papel de parede (Ajustes › Fundo › Cor do
+# papel de parede): o Maré grava ~/.config/mk/ghostty-paleta. Sem ele, vale o
+# fundo acima.
+config-file = ?../ghostty-paleta

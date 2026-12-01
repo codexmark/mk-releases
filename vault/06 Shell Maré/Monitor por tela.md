@@ -23,7 +23,7 @@ Separar o que é da tela (geometria, janelas) do que é do shell (estado).
 ## Como funciona
 
 - `shell.qml`: `Variants { model: Quickshell.screens; Monitor {} }`.
-- Cada `Monitor` cria `Backdrop`, `Bar`, `Tide`, `SettingsWindow`, `WelcomeWindow` e a `PanelWindow` `mare-outside`.
+- Cada `Monitor` cria `Backdrop`, `Bar`, `Tide` e a `PanelWindow` `mare-outside`. A `SettingsWindow`, a `WelcomeWindow` e o `ScreenSaver` ficam num `LazyLoader`: só existem enquanto aparecem (e até terminarem de sumir). A janela de senha do polkit também (o agente fica sempre). Juntos, tiraram uns 20 MB da memória de uma tela.
 - **O encaixe ilha ↔ painel é ligado aqui**, por propriedades:
   - `Bar.sheetW: tide.sheetW` (de que largura o painel precisa);
   - `Tide.islandX: bar.islandX` e `Tide.islandW: bar.islandW` (onde a ilha vai estar).

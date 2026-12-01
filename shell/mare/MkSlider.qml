@@ -1,7 +1,9 @@
 import QtQuick
 
 // Controle deslizante dos Ajustes: from/to/step/value, `label` é o texto do
-// valor à direita; arrastar emite moved(novo).
+// valor à direita; arrastar emite moved(novo). Estados (docs/design-mare.md):
+// foco do teclado (Tab) com a bolinha em cobre, e as setas andam um passo;
+// desabilitado, apagado e parado.
 Item {
     id: slider
     property real from: 0
@@ -14,6 +16,18 @@ Item {
 
     implicitWidth: 260
     implicitHeight: 24
+    opacity: enabled ? 1 : 0.4
+    activeFocusOnTab: enabled
+
+    // Um passo para um lado, preso entre from e to.
+    function nudge(dir) {
+        const v = Math.max(from, Math.min(to, value + dir * step));
+        moved(Math.round(v * 1000) / 1000);
+    }
+    Keys.onLeftPressed: nudge(-1)
+    Keys.onDownPressed: nudge(-1)
+    Keys.onRightPressed: nudge(1)
+    Keys.onUpPressed: nudge(1)
 
     function pick(x) {
         const r = Math.max(0, Math.min(1, x / track.width));
@@ -49,8 +63,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 12
             height: 12
-            radius: 6
-            color: Theme.text
+            radius: Theme.radiusLarge
+            color: slider.activeFocus ? Theme.copper : Theme.text
             border.width: 2
             border.color: Theme.surface
         }
@@ -58,7 +72,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             anchors.margins: -6
-            cursorShape: Qt.PointingHandCursor
+            cursorShape: slider.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             onPressed: mouse => slider.pick(mouse.x - 6)
             onPositionChanged: mouse => {
                 if (pressed)
@@ -76,6 +90,6 @@ Item {
         text: slider.label
         color: Theme.text
         font.family: Theme.mono
-        font.pixelSize: 11
+        font.pixelSize: Theme.fsSmall
     }
 }

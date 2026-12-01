@@ -197,7 +197,7 @@ ColumnLayout {
     component Label: Text {
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.fsLabel
         font.capitalization: Font.AllUppercase
         font.letterSpacing: Theme.labelSpacing
     }
@@ -213,11 +213,11 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: 18
-        spacing: 14
+        spacing: Theme.spaceXl
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Text {
                 Layout.fillWidth: true
@@ -227,7 +227,7 @@ ColumnLayout {
                     : Dns.summary(page.dns)
                 color: Theme.textSoft
                 font.family: Theme.serif
-                font.pixelSize: 16
+                font.pixelSize: Theme.fsTitle
                 font.italic: true
                 font.weight: Font.Light
             }
@@ -240,7 +240,7 @@ ColumnLayout {
                 text: Dns.serversLine(page.dns.servidores)
                 color: Theme.text
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
             }
         }
 
@@ -257,7 +257,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: 12
         visible: page.note.text !== ""
-        spacing: 12
+        spacing: Theme.spaceLg
 
         Text {
             Layout.fillWidth: true
@@ -265,7 +265,7 @@ ColumnLayout {
             text: page.note.text
             color: page.note.error ? Theme.copper : Theme.textDim
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
         }
 
         PillButton {
@@ -287,7 +287,7 @@ ColumnLayout {
         text: "falta o ajudante do Mk (/usr/lib/mk/mk-dns): rode o mk-update. sem ele não dá para trocar o DNS daqui."
         color: Theme.copper
         font.family: Theme.mono
-        font.pixelSize: 11
+        font.pixelSize: Theme.fsSmall
     }
 
     // A conexão em uso tem DNS fixo próprio (de um Mk antigo, que trocava por
@@ -296,7 +296,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: 12
         visible: page.dns.conexao !== "" && page.dns.opcao === "rede"
-        spacing: 12
+        spacing: Theme.spaceLg
 
         Text {
             Layout.fillWidth: true
@@ -304,7 +304,7 @@ ColumnLayout {
             text: "A conexão " + page.dns.conexao + " guarda um DNS fixo só dela e ignora o do roteador. Soltar tira esse DNS dela, sem derrubar a conexão."
             color: Theme.textDim
             font.family: Theme.sans
-            font.pixelSize: 12
+            font.pixelSize: Theme.fsBody
             lineHeight: 1.35
         }
 
@@ -362,7 +362,7 @@ ColumnLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 14
                     anchors.rightMargin: 12
-                    spacing: 14
+                    spacing: Theme.spaceXl
 
                     Column {
                         Layout.fillWidth: true
@@ -374,7 +374,7 @@ ColumnLayout {
                             text: entry.modelData.name
                             color: entry.on ? Theme.text : Theme.textSoft
                             font.family: Theme.sans
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fsLead
                             elide: Text.ElideRight
                         }
 
@@ -383,7 +383,7 @@ ColumnLayout {
                             text: entry.modelData.desc
                             color: Theme.textDim
                             font.family: Theme.sans
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsSmall
                             elide: Text.ElideRight
                         }
                     }
@@ -393,7 +393,7 @@ ColumnLayout {
                         text: entry.modelData.servers.slice(0, 2).join("  ·  ")
                         color: Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsMeta
                     }
 
                     Text {
@@ -401,7 +401,7 @@ ColumnLayout {
                         text: page.asking === entry.modelData.id ? "trocando…" : entry.on ? "em uso" : ""
                         color: Theme.copper
                         font.family: Theme.mono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsMeta
                     }
                 }
 
@@ -423,58 +423,24 @@ ColumnLayout {
                 Layout.rightMargin: 12
                 Layout.topMargin: 4
                 Layout.bottomMargin: 10
-                spacing: 10
+                spacing: Theme.space
 
-                Item {
+                // O campo é um só na página; mora na linha de "outro".
+                MkField {
+                    id: field
                     Layout.fillWidth: true
-                    implicitHeight: 32
+                    placeholder: "192.168.1.1  fd00::53"
+                    text: otherInput.text
+                    error: otherInput.text.trim() !== "" && page.typed.error !== ""
+                    onEdited: otherInput.text = text
+                    onAccepted: page.start("outro", otherInput.text)
 
-                    // O campo é um só na página; mora na linha de "outro".
-                    TextInput {
-                        id: field
-                        anchors.fill: parent
-                        anchors.bottomMargin: 5
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.text
-                        selectionColor: Theme.copper
-                        font.family: Theme.mono
-                        font.pixelSize: 12
-                        clip: true
-                        selectByMouse: true
-                        text: otherInput.text
-                        onTextEdited: otherInput.text = text
-                        cursorDelegate: Rectangle {
-                            width: 2
-                            color: Theme.copper
-                            visible: field.activeFocus
+                    Connections {
+                        target: otherInput
+                        function onFocusAsked() {
+                            if (entry.other)
+                                field.forceActiveFocus();
                         }
-                        Keys.onReturnPressed: page.start("outro", otherInput.text)
-                        Keys.onEnterPressed: page.start("outro", otherInput.text)
-
-                        Connections {
-                            target: otherInput
-                            function onFocusAsked() {
-                                if (entry.other)
-                                    field.forceActiveFocus();
-                            }
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: field.text === ""
-                            text: "192.168.1.1  fd00::53"
-                            color: Theme.textFaint
-                            font.family: Theme.mono
-                            font.pixelSize: 12
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        height: 1
-                        color: otherInput.text.trim() !== "" && page.typed.error !== "" ? Theme.copper
-                            : field.activeFocus ? Theme.line : Theme.hairline
                     }
                 }
 
@@ -495,7 +461,7 @@ ColumnLayout {
                 text: page.typed.error !== "" ? page.typed.error : Dns.serversLine(page.typed.servers)
                 color: page.typed.error !== "" ? Theme.copper : Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsSmall
             }
 
             Hairline {}
@@ -521,7 +487,7 @@ ColumnLayout {
         text: Dns.limits
         color: Theme.textFaint
         font.family: Theme.serif
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsText
         font.italic: true
     }
 
@@ -532,7 +498,7 @@ ColumnLayout {
         text: "A troca vale para todas as redes e pede a senha de administrador: fica em /etc/NetworkManager/conf.d/90-mk-dns.conf, e \"da rede\" apaga o arquivo."
         color: Theme.textFaint
         font.family: Theme.serif
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsText
         font.italic: true
     }
 }

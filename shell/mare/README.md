@@ -59,7 +59,7 @@ Instalado, o shell fica em `~/.config/mk/shell`, e não em
 | `LockScreen.qml` | bloqueio de sessão | `WlSessionLock` ligado a `Lock.locked`; cada tela ganha uma `LockSurface`. |
 | `ScreenSaver.qml` | Overlay (`mare-saver`) | O descanso de tela: no lugar de dormir, a folha fica preta e a marca "Mk" é construída (como na tela de entrada), fica um tempo, some e volta noutro canto, com a hora embaixo. Liga quando `Mare.saver` é verdadeiro (o hypridle, pelo IPC `saver on`); qualquer tecla, clique ou movimento do mouse desliga. Não aparece com a tela bloqueada. |
 
-Peças pequenas usadas pelos painéis: `PanelHeader`, `PillButton`, `MkSlider`,
+Peças pequenas usadas pelos painéis: `PanelHeader`, `PillButton`, `MkField` (o campo sublinhado), `MkEmpty` (o estado vazio), `MkSlider`,
 `MkToggle`, `Sparkline`, `IslandItem`, `TrayIcon`, `NotifIcon`.
 
 ### O estado: `Mare.mode`
@@ -125,22 +125,13 @@ textos dela ficam no `Dns.js`, veja "A página DNS").
 
 ### Registrar um painel novo
 
-São três lugares, mais o arquivo do painel:
+Uma linha no registro, mais o arquivo do painel:
 
 1. Crie `MeuPanel.qml`. A raiz precisa de `implicitWidth` e `implicitHeight`:
    é deles que o `Tide` tira o tamanho da forma.
-2. Em `Mare.qml`, ponha o nome na lista `panels`.
-3. Em `Tide.qml`, acrescente o `case` no `switch` do `Loader` `content`:
-
-   ```qml
-   case "meu": return meuPanel;
-   ```
-
-4. Ainda em `Tide.qml`, no fim do arquivo, declare o componente:
-
-   ```qml
-   Component { id: meuPanel; MeuPanel {} }
-   ```
+2. Em `Panels.js`, acrescente `{ id: "meu", file: "MeuPanel" }` à lista
+   `panels`. O `Mare.panels` vem dali, e o `Tide` carrega o arquivo pelo nome.
+3. Ponha a linha na tabela de painéis acima (um teste confere).
 
 Pronto: `ipc call mare toggle meu` já abre. Para abrir por tecla, acrescente a
 ação em `config/hypr/mare/binds.lua` **e** em `Keybinds.js` (veja "Atalhos").
@@ -157,11 +148,13 @@ Cada arquivo com `pragma Singleton` é dono de um pedaço do estado.
 |---|---|
 | `Mare` | O modo da ilha (`mode`), a tela do painel aberto (`screen`, e `at` já resolvido entre as que existem), a posição de onde o painel desce (`originX`), o índice do Alt+Tab, o OSD, a página dos Ajustes, `uiScale`/`ignoreZone`. Tem o IPC. O painel fica numa tela só: a da ilha clicada, ou a em foco para os atalhos; o foco ir para outra tela não o leva junto, e a tela dele desligada o fecha (política no trecho puro, `tests/js/Mare.test.mjs`). |
 | `Settings` | Os ajustes (`values` sobre `defaults`), o que a máquina tem (`caps`), o último erro (`lastError`) e os arquivos gerados. Veja "Ajustes". |
-| `Theme` | Cores, famílias de fonte e a letra grega de cada workspace. Só leitura. As quatro superfícies vêm do `Chroma.js` (Ajustes › Fundo › Cor do papel de parede: "sutil" pega um pouco do tom da imagem, com a mesma luminosidade; "original" é a de sempre); o cobre, o texto e as linhas são a marca e não mudam. Grava o contrato `$XDG_STATE_HOME/mk/paleta.json` (versão 1), que o MkTunes lê. |
+| `Theme` | Cores, famílias de fonte e a letra grega de cada workspace, e os tokens semânticos (estados `alert`/`error`/`night`, `boneA`/`copperA`, a escala de tipo `fs*` e de raio `radius*`; catálogo em [docs/design-mare.md](../../docs/design-mare.md)). Só leitura. As quatro superfícies vêm do `Chroma.js` (Ajustes › Fundo › Cor do papel de parede: "sutil" pega um pouco do tom da imagem, com a mesma luminosidade; "original" é a de sempre); o cobre, o texto e as linhas são a marca e não mudam. Grava o contrato `$XDG_STATE_HOME/mk/paleta.json` (versão 1), que o MkTunes lê. |
 | `Motion` | Durações e curvas, multiplicadas por `motion.speed`, e os perfis: `reduced` ("Reduzir movimento" ou velocidade "sem") e `decorative` (nem reduzido nem modo jogo). Só leitura. |
 | `Hypr` | Nenhum estado: é o único ponto que manda `dispatch` ao Hyprland (`exec`, `workspace`, `focusWindow`), no formato Lua ou no antigo conforme a sessão. |
 | `Extensions` / `Extensions.js` | As extensões locais (`~/.config/mk/extensoes`, [docs/extensoes.md](../../docs/extensoes.md)): acha e valida os manifestos (API 1), guarda as ligadas (`extensions.enabled`) e diz o que roda; nada roda sem ser ligado, e `MK_SEM_EXTENSOES=1` não roda nenhuma. Os itens de busca entram na busca; um painel abre como `ext:<id>` por um `Loader` próprio do `Tide`. |
 | `Liquid.js` | A geometria líquida, a mesma primitiva para a ilha (`Bar`, o contorno com os ombros côncavos) e para o painel que escorre dela (`Tide`, que também mostra o OSD e os avisos): `place` (onde o painel pousa, dentro da borda da ilha), `body` (o corpo desenhável a partir das molas: os lados não se cruzam, nada negativo, raios que cabem, gota curta quando estreito), `sheet`/`island` (os contornos) e `paint`. Testada no node. |
+| `History` | O histórico da busca, opcional (Ajustes › Ilha › Lembrar o que eu abro, desligado de fábrica): quantas vezes e quando cada item foi aberto, em `Quickshell.statePath("busca.json")`, fora do `ajustes.json`. A busca soma `Search.boost` (cresce com as vezes, cai pela metade a cada 14 dias, no máximo 18) e mostra os três últimos com a busca vazia. Desligar apaga. |
+| `Panels.js` | O registro dos painéis (issue 25): o id de cada um (o modo do `Mare`, o nome no IPC `toggle`) e o arquivo que o `Tide` carrega. O `Mare.panels` vem daqui e o `Tide` carrega pelo nome, sem `switch`: um painel novo é uma linha aqui. |
 | `Folhas.js` | As folhas por assunto (α desenvolvimento, β infraestrutura, γ mídia, δ livre, ε personalizado): os nomes, o Lua que os Ajustes mandam (`require("mare.folhas").aplicar`) e a primeira folha de projeto (ζ). As classes de cada folha estão em `config/hypr/mare/folhas.lua`. |
 | `Projects` | A ligação workspace → projeto (`bindings`, gravada no `workspaces.json` do estado do Quickshell), os repositórios em `~/Work` e o estado do projeto em foco (`info`). |
 | `Notifs` | O servidor de notificações: a lista, o não perturbe (`dnd`) e o aviso na tela (`toastItem`). |
@@ -190,6 +183,7 @@ aqui. O alvo é `mare`, declarado no `IpcHandler` do `Mare.qml`.
 
 | Função | Argumentos | O que faz |
 |---|---|---|
+| `media` | `action` | O player em destaque: `estado` (JSON com player, faixa, se toca, posição, os players), `toggle`, `next`, `previous`, `seek:<s>`. O `bin/mare-media-check` usa para conferir o Maré com players MPRIS falsos. |
 | `extension` | `id`, `action` | As extensões locais: `on`, `off` ou `estado` de uma; `extension todas estado` lista as achadas. Veja `docs/extensoes.md`. |
 | `toggle` | `panel` | Abre o painel na tela em foco; se já é ele que está aberto nessa tela, fecha; aberto em outra tela, vem para esta. |
 | `toggleAt` | `panel`, `x` | O mesmo, descendo embaixo da posição `x` da tela, como um clique na ilha. |

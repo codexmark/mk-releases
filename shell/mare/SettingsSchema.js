@@ -81,6 +81,9 @@ var rows = [
     { page: "ilha", group: "FORMA", key: "island.sound", label: "Responder ao som",
       desc: "A borda de baixo da ilha ondula com o que está tocando", ctl: "switch", def: true,
       kw: "música áudio visualizador espectro cava onda" },
+    { page: "ilha", group: "BUSCA", key: "launcher.history", label: "Lembrar o que eu abro",
+      desc: "O que você abre com frequência sobe na busca, e os três últimos aparecem primeiro. Fica só nesta máquina; desligar apaga",
+      ctl: "switch", def: false, kw: "histórico recentes frequentes busca launcher privacidade" },
     { page: "ilha", group: "CONTEÚDO", key: "island.showSystem", label: "Sistema",
       desc: "Temperatura, rede, processador e memória ao lado dos workspaces", ctl: "switch",
       def: true, kw: "cpu memória temperatura rede estatísticas" },
@@ -386,6 +389,43 @@ function search(query, binds, values, caps) {
         var t = fold(all[i].text);
         if (words.every(function (w) { return t.indexOf(w) >= 0; }))
             out.push({ page: all[i].page, key: all[i].key, label: all[i].label, where: all[i].where });
+    }
+    return out;
+}
+
+// Mudanças do painel ainda não gravadas, para sobreviver a uma edição do
+// ajustes.json por fora no meio (issue 16). `pending` é chave -> { v: valor }
+// ou { del: true }. diffInto anota o que mudou de `before` para `after`;
+// applyPending põe o que está pendente por cima do que veio do disco: as
+// edições de fora ficam, e numa chave mexida pelos dois vale a do painel (a
+// mais nova). Não muda nada do que recebe.
+function diffInto(pending, before, after) {
+    var out = {}, k;
+    for (k in pending)
+        out[k] = pending[k];
+    var keys = {};
+    for (k in before)
+        keys[k] = true;
+    for (k in after)
+        keys[k] = true;
+    for (k in keys) {
+        var a = before ? before[k] : undefined, b = after ? after[k] : undefined;
+        if (JSON.stringify(a) === JSON.stringify(b))
+            continue;
+        out[k] = b === undefined ? { del: true } : { v: b };
+    }
+    return out;
+}
+
+function applyPending(disk, pending) {
+    var out = {}, k;
+    for (k in disk)
+        out[k] = disk[k];
+    for (k in pending) {
+        if (pending[k] && pending[k].del)
+            delete out[k];
+        else if (pending[k])
+            out[k] = pending[k].v;
     }
     return out;
 }

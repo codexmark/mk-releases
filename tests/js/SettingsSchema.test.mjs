@@ -25,7 +25,7 @@ const DIR = "/home/ana/.config/mk/hypr";
 t("toda função do arquivo tem caso aqui", () => {
     const cobertas = ["defaults", "shown", "optionShown", "options", "pageRows", "rowOf", "touchesHypr",
         "pageName", "pageFile", "groupOf", "fold", "entries", "search", "kbOptions", "ours", "animationCode", "luaValue", "hyprTable",
-        "valueOf", "saved", "valid", "check", "clean", "folhasCode", "hyprCode", "hyprLua", "shellArg", "sleepMode", "sleepCommand", "sleepStep", "hypridleConf", "orphan"];
+        "valueOf", "saved", "valid", "check", "clean", "diffInto", "applyPending", "folhasCode", "hyprCode", "hyprLua", "shellArg", "sleepMode", "sleepCommand", "sleepStep", "hypridleConf", "orphan"];
     const funcoes = Object.keys(S).filter((k) => typeof S[k] === "function");
     igual(funcoes.filter((f) => !cobertas.includes(f)), [], "função sem teste: acrescente o caso e ponha na lista");
     igual(cobertas.filter((f) => !funcoes.includes(f)), [], "função que sumiu");
@@ -930,6 +930,22 @@ t("animationCode: uma Velocidade que não é opção não emite nada", () => {
         eq(S.animationCode({ "motion.speed": v }), "", String(v));
     // Mexida nesta sessão e torta no arquivo: os números de fábrica.
     eq(S.animationCode({ "motion.speed": "1.4" }, { "motion.speed": true }), S.animationCode({}, { "motion.speed": true }));
+});
+
+t("diffInto: anota o que mudou (valor novo ou apagar), somando ao que já estava pendente", () => {
+    igual(S.diffInto({}, { a: 1, b: 2 }, { a: 1, b: 3, c: true }), { b: { v: 3 }, c: { v: true } });
+    igual(S.diffInto({}, { a: 1 }, {}), { a: { del: true } });
+    igual(S.diffInto({ x: { v: 1 } }, { a: 1 }, { a: 2 }), { x: { v: 1 }, a: { v: 2 } });
+    igual(S.diffInto({}, { l: [1, 2] }, { l: [1, 2] }), {}, "lista igual não é mudança");
+    igual(S.diffInto({}, { l: [1] }, { l: [1, 2] }), { l: { v: [1, 2] } });
+});
+
+t("applyPending: a edição de fora fica, o pendente vai por cima; não mexe no que recebe", () => {
+    const disco = { "island.showWeather": false, "hypr.gapsIn": 4 };
+    const pend = { "hypr.gapsIn": { v: 9 }, "motion.speed": { del: true } };
+    igual(S.applyPending(disco, pend), { "island.showWeather": false, "hypr.gapsIn": 9 });
+    igual(disco, { "island.showWeather": false, "hypr.gapsIn": 4 });
+    igual(S.applyPending({ a: 1 }, {}), { a: 1 });
 });
 
 t("folhasCode: de fábrica, nada (o folhas.lua já aplicou sozinho)", () => {

@@ -62,7 +62,7 @@ Item {
                     text: app.modelData.audio && app.modelData.audio.muted ? "󰖁" : "󰕾"
                     color: app.modelData.audio && app.modelData.audio.muted ? Theme.textFaint : Theme.textSoft
                     font.family: Theme.mono
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fsLead
 
                     TapHandler {
                         onTapped: if (app.modelData.audio) app.modelData.audio.muted = !app.modelData.audio.muted
@@ -79,7 +79,7 @@ Item {
                     text: app.label + (app.detail !== "" && app.detail !== app.label ? "  ·  " + app.detail : "")
                     color: Theme.textSoft
                     font.family: Theme.sans
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                     elide: Text.ElideRight
                 }
 
@@ -90,7 +90,7 @@ Item {
                     text: Math.round(app.vol * 100) + "%"
                     color: Theme.textFaint
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                 }
 
                 Item {
@@ -131,13 +131,13 @@ Item {
         x: 22
         width: parent.width - 44
         height: 72
-        spacing: 16
+        spacing: Theme.space2xl
 
         Text {
             text: panel.ready && panel.sink.audio.muted ? "󰖁" : "󰕾"
             color: Projects.accent
             font.family: Theme.mono
-            font.pixelSize: 18
+            font.pixelSize: Theme.fsHeading
 
             TapHandler {
                 onTapped: if (panel.ready) panel.sink.audio.muted = !panel.sink.audio.muted
@@ -146,7 +146,7 @@ Item {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
 
             RowLayout {
                 Layout.fillWidth: true
@@ -155,7 +155,7 @@ Item {
                     text: panel.sink ? (panel.sink.description || panel.sink.name) : "Sem saída de áudio"
                     color: Theme.text
                     font.family: Theme.sans
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsBody
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -164,7 +164,7 @@ Item {
                     text: Math.round(panel.volume * 100) + "%"
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsBody
                 }
             }
 
@@ -177,13 +177,13 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     height: 4
-                    radius: 2
+                    radius: Theme.radiusSmall
                     color: Theme.line
 
                     Rectangle {
                         width: parent.width * Math.min(1, panel.volume)
                         height: parent.height
-                        radius: 2
+                        radius: Theme.radiusSmall
                         color: Projects.accent
 
                         Behavior on width {

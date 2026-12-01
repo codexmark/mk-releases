@@ -63,7 +63,7 @@ Item {
         property string target: ""
         color: hover.hovered && target !== "" ? Theme.copper : Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.fsLabel
         font.capitalization: Font.AllUppercase
         font.letterSpacing: Theme.labelSpacing
 
@@ -94,7 +94,7 @@ Item {
             text: reading.value
             color: Theme.textSoft
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
         }
         Rectangle {
             y: 22
@@ -120,7 +120,7 @@ Item {
         signal toggled()
         Layout.fillWidth: true
         implicitHeight: 54
-        color: on ? Theme.wash : Qt.rgba(0, 0, 0, 0)
+        color: on ? Theme.wash : "transparent"
         border.width: 1
         border.color: on ? Theme.line : Theme.hairline
 
@@ -130,25 +130,25 @@ Item {
             text: radio.glyph
             color: radio.on ? Theme.copper : Theme.textFaint
             font.family: Theme.icons
-            font.pixelSize: 17
+            font.pixelSize: Theme.fsSubtitle
         }
         Column {
             x: 44
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 44 - 60
-            spacing: 2
+            spacing: Theme.spaceHair
             Text {
                 text: radio.title
                 color: Theme.text
                 font.family: Theme.sans
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsText
             }
             Text {
                 width: parent.width
                 text: radio.detail
                 color: Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 10
+                font.pixelSize: Theme.fsMeta
                 elide: Text.ElideRight
             }
         }
@@ -175,7 +175,7 @@ Item {
         signal moved(real value)
         signal iconTapped()
         Layout.fillWidth: true
-        spacing: 12
+        spacing: Theme.spaceLg
 
         Text {
             Layout.preferredWidth: 22
@@ -183,7 +183,7 @@ Item {
             text: level.glyph
             color: level.dimmed ? Theme.textFaint : Theme.textSoft
             font.family: Theme.icons
-            font.pixelSize: 16
+            font.pixelSize: Theme.fsTitle
             TapHandler { onTapped: level.iconTapped() }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
@@ -214,7 +214,7 @@ Item {
         signal tapped()
         implicitWidth: 46
         implicitHeight: 40
-        color: armed ? Theme.copper : active ? Theme.wash : hover.hovered ? Theme.wash : Qt.rgba(0, 0, 0, 0)
+        color: armed ? Theme.copper : active ? Theme.wash : hover.hovered ? Theme.wash : "transparent"
         border.width: 1
         border.color: active || armed ? Theme.copper : Theme.line
 
@@ -223,7 +223,7 @@ Item {
             text: button.glyph
             color: button.armed ? Theme.ground : button.active ? Theme.copper : Theme.textSoft
             font.family: Theme.icons
-            font.pixelSize: 16
+            font.pixelSize: Theme.fsTitle
         }
         HoverHandler {
             id: hover
@@ -239,7 +239,7 @@ Item {
             text: button.armed ? "de novo confirma" : button.hint
             color: button.armed ? Theme.copper : Theme.textDim
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.fsLabel
         }
     }
 
@@ -248,7 +248,7 @@ Item {
         x: 22
         y: 20
         width: parent.width - 44
-        spacing: 14
+        spacing: Theme.spaceXl
 
         // Quem, há quanto tempo, e a hora.
         RowLayout {
@@ -257,7 +257,7 @@ Item {
                 text: "Controles"
                 color: Theme.text
                 font.family: Theme.serif
-                font.pixelSize: 20
+                font.pixelSize: Theme.fsDisplay
                 font.weight: Font.Light
                 Layout.fillWidth: true
             }
@@ -283,20 +283,20 @@ Item {
 
             ColumnLayout {
                 Layout.preferredWidth: 150
-                spacing: 2
+                spacing: Theme.spaceHair
                 Label { text: "cpu"; target: "system" }
                 Text {
                     text: Math.round(Stats.cpu * 100) + "%"
                     color: Stats.cpu > 0.9 ? Theme.copper : Theme.text
                     font.family: Theme.serif
-                    font.pixelSize: 30
+                    font.pixelSize: Theme.fsIcon
                     font.weight: Font.Light
                 }
                 Text {
                     text: Stats.temp > 0 ? Math.round(Stats.temp) + "°" : ""
                     color: Stats.temp > 90 ? Theme.copper : Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                 }
             }
             Sparkline {
@@ -306,7 +306,7 @@ Item {
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: Theme.spaceXs
                 Reading {
                     label: "memória"
                     value: Stats.memUsedGb.toFixed(1).replace(".", ",") + " / " + Stats.memTotalGb.toFixed(1).replace(".", ",") + " GB"
@@ -331,7 +331,7 @@ Item {
         RowLayout {
             visible: Settings.get("controls.showRadios")
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Theme.space
 
             Radio {
                 title: "Wi-Fi"
@@ -367,7 +367,7 @@ Item {
             // Sem o power-profiles-daemon não há o que escolher.
             visible: Settings.get("controls.showPower") && PowerProfiles.profile !== undefined
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Label {
                 Layout.preferredWidth: 92
@@ -397,7 +397,7 @@ Item {
         RowLayout {
             visible: Settings.get("controls.showModes")
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Label {
                 Layout.preferredWidth: 92
@@ -420,7 +420,7 @@ Item {
         ColumnLayout {
             visible: Settings.get("controls.showLevels")
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Theme.space
 
             Level {
                 glyph: String.fromCodePoint(panel.sinkReady && panel.sink.audio.muted ? 0xF075F : 0xF057E)
@@ -458,7 +458,7 @@ Item {
             Layout.fillWidth: true
             // Espaço para a legenda que aparece embaixo do botão.
             Layout.bottomMargin: 20
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Repeater {
                 model: panel.actions

@@ -83,11 +83,11 @@ Item {
                 ctx.beginPath();
                 ctx.moveTo(x1, y1);
                 ctx.lineTo(x2, y2);
-                ctx.strokeStyle = Qt.rgba(205 / 255, 196 / 255, 186 / 255, a);
+                ctx.strokeStyle = Theme.boneA(a);
                 ctx.lineWidth = 1;
                 ctx.stroke();
             };
-            ctx.strokeStyle = Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.1);
+            ctx.strokeStyle = Theme.boneA(0.1);
             ctx.strokeRect(L + 0.5, T + 0.5, R - L, B - T);
             for (const [x, y, dx, dy] of [[L - 10, T - 10, -1, -1], [R + 10, T - 10, 1, -1], [L - 10, B + 10, -1, 1], [R + 10, B + 10, 1, 1]]) {
                 line(x + dx * 6, y, x + dx * 20, y, 0.26);
@@ -205,7 +205,7 @@ Item {
                             height: (parent.major ? ring.tickLong : ring.tickLong * 0.55) * root.s
                             rotation: parent.base + 90
                             color: parent.spot > 0 ? root.copper
-                                : Qt.rgba(205 / 255, 196 / 255, 186 / 255, parent.major ? 0.3 : 0.14)
+                                : Theme.boneA(parent.major ? 0.3 : 0.14)
                         }
                         Text {
                             // De 5 em 5 sempre; os outros só ao passar pela
@@ -216,8 +216,8 @@ Item {
                             y: ring.height / 2 + r * Math.sin(parent.t) - height / 2
                             rotation: parent.base
                             text: String(parent.index).padStart(2, "0")
-                            color: parent.spot > 0 ? Qt.tint(Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.35), Qt.rgba(206 / 255, 94 / 255, 50 / 255, parent.spot))
-                                : Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.28)
+                            color: parent.spot > 0 ? Qt.tint(Theme.boneA(0.35), Theme.copperA(parent.spot))
+                                : Theme.boneA(0.28)
                             font.family: Theme.mono
                             font.pixelSize: Math.round(ring.numSize * root.s)
                             font.bold: parent.spot > 0.5
@@ -298,13 +298,13 @@ Item {
         Row {
             x: 58
             y: 54
-            spacing: 12
+            spacing: Theme.spaceLg
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 6
                 height: 6
-                radius: 3
+                radius: Theme.radius
                 color: root.copper
             }
             Text {
@@ -312,7 +312,7 @@ Item {
                 text: "MK  ———  BLOQUEADO"
                 color: Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsSmall
                 font.letterSpacing: 2.4
             }
         }
@@ -334,7 +334,7 @@ Item {
                 text: act.label.toUpperCase()
                 color: actMouse.containsMouse ? root.bone : Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 10
+                font.pixelSize: Theme.fsMeta
                 font.letterSpacing: 3
 
                 Behavior on anchors.rightMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
@@ -503,7 +503,7 @@ Item {
                     text: Lock.failed ? Lock.message : ""
                     color: root.copper
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                     font.letterSpacing: 1.5
                 }
 
@@ -524,7 +524,7 @@ Item {
                     text: [Lock.capsLock ? "CAPS LOCK" : "", Lock.layout].filter(t => t !== "").join("  ·  ")
                     color: Lock.capsLock ? Theme.textDim : Theme.textFaint
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                     font.letterSpacing: 3
                 }
             }

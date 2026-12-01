@@ -9,7 +9,12 @@ app=$(<"$REPO/apps/mktunes/qml/Theme.qml")
 chroma=$(<"$REPO/shell/mare/Chroma.js")
 
 t "as superfícies do Maré vêm do Chroma, com o modo dos Ajustes e a cor do papel de parede"
-has "$theme" 'readonly property var palette: Chroma.palette(adapt, Wallpaper.primary)'
+has "$theme" 'readonly property var palette: Chroma.palette(adapt, Wallpaper.shownPrimary)'
+
+t "a cor troca junto com a imagem: só quando a nova já está no fundo e o matugen respondeu por ela"
+wp=$(<"$REPO/shell/mare/Wallpaper.qml")
+has "$wp" 'else if ((landed === current || everyScreenOwn) && primaryFor === current)'
+has "$(<"$REPO/shell/mare/Backdrop.qml")" 'Wallpaper.landed = Wallpaper.current;'
 for k in ground surfaceLow surface raised; do has "$theme" "readonly property color $k: palette.$k"; done
 
 t "a marca não muda: cobre, texto e linhas continuam constantes"
@@ -28,6 +33,12 @@ has "$app" '/mk/paleta.json"'
 has "$app" 'd.versao !== 1'
 has "$app" 'watchChanges: true'
 has "$chroma" 'var VERSION = 1;'
+
+t "o terminal do Mk segue o tom: o Maré grava o ghostty-paleta e o config do Ghostty o inclui"
+has "$theme" 'readonly property string ghosttyText: Chroma.ghostty(adapt, Wallpaper.shownPrimary)'
+has "$theme" 'path: Settings.dir + "/ghostty-paleta"'
+has "$theme" 'command: ["pkill", "-USR2", "-x", "ghostty"]'
+has "$(<"$REPO/config/ghostty/config")" 'config-file = ?../ghostty-paleta'
 
 t "sem contrato, o MkTunes usa as mesmas superfícies de fábrica do Maré"
 for k in ground surface raised; do

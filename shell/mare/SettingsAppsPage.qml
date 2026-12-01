@@ -186,7 +186,7 @@ ColumnLayout {
         Layout.bottomMargin: 4
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.fsLabel
         font.letterSpacing: Theme.labelSpacing
     }
 
@@ -219,16 +219,16 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             width: ln.labelWidth
-            spacing: 4
+            spacing: Theme.spaceXs
 
             Row {
-                spacing: 8
+                spacing: Theme.spaceMd
 
                 Text {
                     text: ln.row.label
                     color: Theme.text
                     font.family: Theme.sans
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fsLead
                 }
                 // Mudado em relação à fábrica (só o terminal tem fábrica aqui).
                 Rectangle {
@@ -236,7 +236,7 @@ ColumnLayout {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 5
                     height: 5
-                    radius: 3
+                    radius: Theme.radius
                     color: Theme.copper
                 }
             }
@@ -245,7 +245,7 @@ ColumnLayout {
                 text: ln.row.desc
                 color: Theme.textDim
                 font.family: Theme.sans
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
                 wrapMode: Text.WordWrap
             }
             Text {
@@ -254,7 +254,7 @@ ColumnLayout {
                 text: "agora: " + ln.stray
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 10
+                font.pixelSize: Theme.fsMeta
                 elide: Text.ElideRight
             }
         }
@@ -268,7 +268,7 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, parent.width - ln.labelWidth - 24)
             x: parent.width - childrenRect.width
-            spacing: 6
+            spacing: Theme.spaceSm
 
             Repeater {
                 model: ln.options
@@ -291,7 +291,7 @@ ColumnLayout {
                 : "nenhum app instalado para isto"
             color: Theme.textFaint
             font.family: Theme.serif
-            font.pixelSize: 13
+            font.pixelSize: Theme.fsText
             font.italic: true
         }
     }
@@ -337,7 +337,7 @@ ColumnLayout {
         text: page.failure
         color: Theme.copper
         font.family: Theme.sans
-        font.pixelSize: 12
+        font.pixelSize: Theme.fsBody
         wrapMode: Text.WordWrap
     }
 
@@ -349,7 +349,7 @@ ColumnLayout {
         text: "Um dos padrões é um app de terminal. Para ele abrir a partir de outros apps (um clique duplo no gerenciador de arquivos), instale o xdg-terminal-exec."
         color: Theme.textDim
         font.family: Theme.sans
-        font.pixelSize: 12
+        font.pixelSize: Theme.fsBody
         wrapMode: Text.WordWrap
     }
 
@@ -359,7 +359,7 @@ ColumnLayout {
         text: "Os padrões ficam em ~/.config/mimeapps.list, onde todo app procura. O terminal é do Mk: vale para Super + Enter e para o que o Maré abre. A variável $TERMINAL e o terminal de emergência (Super + Shift + Enter) continuam no Ghostty."
         color: Theme.textFaint
         font.family: Theme.serif
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsText
         font.italic: true
         wrapMode: Text.WordWrap
     }

@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Um player MPRIS falso, para testar o Maré (issue 20) sem tocar nada.
+
+  mpris-fake <nome> [Identidade]
+
+Registra org.mpris.MediaPlayer2.<nome> no barramento de sessão (o do
+ambiente: use um barramento próprio, como o MK_DEV_DBUS=1 do dev-shot, para
+não aparecer na sua sessão) e lê comandos da entrada padrão, um por linha:
+
+  play | pause | stop
+  track <título>|<artista>|<álbum>|<duração em s>|<url da capa>
+  pos <segundos>
+  quit
+
+Cada pedido que chega pelo D-Bus (PlayPause, Next, Seek...) sai na saída
+padrão: "chamou PlayPause", "chamou Seek 30.0". Só a biblioteca padrão e o
+Gio (python-gobject), que o Mk já tem.
+"""
+import os
+import sys
+from gi.repository import Gio, GLib
+
+XML = """
+<node>
+ <interface name="org.mpris.MediaPlayer2">
+  <method name="Raise"/><method name="Quit"/>
+  <property name="Identity" type="s" access="read"/>
+  <property name="CanQuit" type="b" access="read"/>
+  <property name="CanRaise" type="b" access="read"/>
+  <property name="HasTrackList" type="b" access="read"/>
+  <property name="DesktopEntry" type="s" access="read"/>
+  <property name="SupportedUriSchemes" type="as" access="read"/>
+  <property name="SupportedMimeTypes" type="as" access="read"/>
+ </interface>
+ <interface name="org.mpris.MediaPlayer2.Player">
+  <method name="Next"/><method name="Previous"/><method name="Pause"/>
+  <method name="PlayPause"/><method name="Stop"/><method name="Play"/>
+  <method name="Seek"><arg direction="in" type="x" name="Offset"/></method>
+  <method name="SetPosition"><arg direction="in" type="o" name="TrackId"/><arg direction="in" type="x" name="Position"/></method>
+  <method name="OpenUri"><arg direction="in" type="s" name="Uri"/></method>
+  <signal name="Seeked"><arg type="x" name="Position"/></signal>
+  <property name="PlaybackStatus" type="s" access="read"/>
+  <property name="Rate" type="d" access="readwrite"/>
+  <property name="Metadata" type="a{sv}" access="read"/>
+  <property name="Volume" type="d" access="readwrite"/>
+  <property name="Position" type="x" access="read"/>
+  <property name="MinimumRate" type="d" access="read"/>
+  <property name="MaximumRate" type="d" access="read"/>
+  <property name="CanGoNext" type="b" access="read"/>
+  <property name="CanGoPrevious" type="b" access="read"/>
+  <property name="CanPlay" type="b" access="read"/>
+  <property name="CanPause" type="b" access="read"/>
+  <property name="CanSeek" type="b" access="read"/>
+  <property name="CanControl" type="b" access="read"/>
+ </interface>
+</node>
+"""
+
+name = sys.argv[1]
+ident = sys.argv[2] if len(sys.argv) > 2 else name
+state = {"status": "Stopped", "pos": 0, "title": "", "artist": "", "album": "", "length": 0, "art": "", "track": 1}
+conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+node = Gio.DBusNodeInfo.new_for_xml(XML)
+PATH = "/org/mpris/MediaPlayer2"
+
+
+def metadata():
+    m = {"mpris:trackid": GLib.Variant("o", "/org/mk/teste/%d" % state["track"]),
+         "xesam:title": GLib.Variant("s", state["title"]),
+         "xesam:artist": GLib.Variant("as", [state["artist"]] if state["artist"] else []),
+         "xesam:album": GLib.Variant("s", state["album"]),
+         "mpris:length": GLib.Variant("x", int(state["length"] * 1e6))}
+    if state["art"]:
+        m["mpris:artUrl"] = GLib.Variant("s", state["art"])
+    return m
+
+
+def prop(iface, p):
+    if iface == "org.mpris.MediaPlayer2":
+        return {"Identity": GLib.Variant("s", ident), "CanQuit": GLib.Variant("b", False),
+                "CanRaise": GLib.Variant("b", False), "HasTrackList": GLib.Variant("b", False),
+                "DesktopEntry": GLib.Variant("s", ""), "SupportedUriSchemes": GLib.Variant("as", []),
+                "SupportedMimeTypes": GLib.Variant("as", [])}.get(p)
+    return {"PlaybackStatus": GLib.Variant("s", state["status"]), "Rate": GLib.Variant("d", 1.0),
+            "Metadata": GLib.Variant("a{sv}", metadata()), "Volume": GLib.Variant("d", 1.0),
+            "Position": GLib.Variant("x", int(state["pos"] * 1e6)), "MinimumRate": GLib.Variant("d", 1.0),
+            "MaximumRate": GLib.Variant("d", 1.0), "CanGoNext": GLib.Variant("b", True),
+            "CanGoPrevious": GLib.Variant("b", True), "CanPlay": GLib.Variant("b", True),
+            "CanPause": GLib.Variant("b", True), "CanSeek": GLib.Variant("b", True),
+            "CanControl": GLib.Variant("b", True)}.get(p)
+
+
+def changed(*names):
+    d = {n: prop("org.mpris.MediaPlayer2.Player", n) for n in names}
+    conn.emit_signal(None, PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                     GLib.Variant("(sa{sv}as)", ("org.mpris.MediaPlayer2.Player", d, [])))
+
+
+def say(text):
+    print(text, flush=True)
+
+
+def on_call(c, sender, path, iface, method, params, inv):
+    args = params.unpack()
+    say("chamou " + method + ("" if not args else " " + " ".join(
+        str(a / 1e6) if isinstance(a, int) else str(a) for a in args)))
+    if method in ("PlayPause", "Play", "Pause", "Stop"):
+        state["status"] = {"PlayPause": "Paused" if state["status"] == "Playing" else "Playing",
+                           "Play": "Playing", "Pause": "Paused", "Stop": "Stopped"}[method]
+        changed("PlaybackStatus")
+    elif method == "Seek":
+        state["pos"] = max(0, min(state["length"], state["pos"] + args[0] / 1e6))
+        conn.emit_signal(None, PATH, "org.mpris.MediaPlayer2.Player", "Seeked",
+                         GLib.Variant("(x)", (int(state["pos"] * 1e6),)))
+    elif method == "SetPosition":
+        state["pos"] = args[1] / 1e6
+    elif method in ("Next", "Previous"):
+        state["track"] += 1 if method == "Next" else -1
+        changed("Metadata")
+    inv.return_value(None)
+
+
+def on_get(c, sender, path, iface, p):
+    return prop(iface, p)
+
+
+for i in node.interfaces:
+    conn.register_object(PATH, i, on_call, on_get, None)
+Gio.bus_own_name_on_connection(conn, "org.mpris.MediaPlayer2." + name, Gio.BusNameOwnerFlags.NONE, None, None)
+loop = GLib.MainLoop()
+
+
+buf = b""
+
+
+def command(line):
+    cmd, _, rest = line.strip().partition(" ")
+    if cmd in ("play", "pause", "stop"):
+        state["status"] = {"play": "Playing", "pause": "Paused", "stop": "Stopped"}[cmd]
+        changed("PlaybackStatus")
+    elif cmd == "track":
+        t = (rest.split("|") + ["", "", "", "0", ""])[:5]
+        state.update(title=t[0], artist=t[1], album=t[2], length=float(t[3] or 0), art=t[4], pos=0)
+        state["track"] += 1
+        changed("Metadata")
+    elif cmd == "pos":
+        state["pos"] = float(rest)
+    elif cmd == "quit":
+        loop.quit()
+        return False
+    elif cmd:
+        say("não sei: " + cmd)
+        return True
+    say("ok " + cmd)
+    return True
+
+
+# Lê o descritor direto (sem o buffer do Python): várias linhas que chegam
+# juntas são todas processadas agora, não só a primeira.
+def on_line(src, cond):
+    global buf
+    data = os.read(sys.stdin.fileno(), 4096)
+    if not data:
+        loop.quit()
+        return False
+    buf += data
+    while b"\n" in buf:
+        line, buf = buf.split(b"\n", 1)
+        if not command(line.decode("utf-8", "replace")):
+            return False
+    return True
+
+
+GLib.io_add_watch(GLib.IOChannel.unix_new(sys.stdin.fileno()), GLib.IO_IN | GLib.IO_HUP, on_line)
+say("pronto " + name)
+loop.run()

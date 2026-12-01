@@ -444,6 +444,7 @@ Hyprland do Mk.
 | `bin/check-shell` | abre um bash interativo com o `mk.bash` e confere que ele não cai |
 | `bin/dev-shot` | testa o Maré num Hyprland aninhado e tira uma captura |
 | `bin/mare-baseline` | mede o Maré em repouso (memória, CPU, subprocessos) e inventaria o shell: a linha de base em `docs/baseline-mare.md` |
+| `bin/mare-media-check` | confere o Maré com players MPRIS falsos (troca, pausa, avanço, perda do player) no Hyprland aninhado |
 | `bin/mare-frames` | mede o tempo de quadro do Maré num cenário (painéis, busca, onda) no Hyprland aninhado: p50/p95/p99 e quadros atrasados |
 | `docs/` | `atualizacoes.md` e `desenvolvimento.md`: para quem mantém o Mk |
 
@@ -467,5 +468,6 @@ Regras das listas de pacotes:
 | [docs/limites.md](docs/limites.md) | o que nunca foi testado em máquina de verdade e o que se sabe que não funciona |
 | [docs/baseline-mare.md](docs/baseline-mare.md) | a linha de base de desempenho do Maré: como medir, os números e as metas |
 | [docs/evolucao-mare.md](docs/evolucao-mare.md) | a evolução do Maré (#14 a #26): rastreabilidade, métricas antes e depois, notas da versão |
+| [docs/design-mare.md](docs/design-mare.md) | o sistema de design do Maré: tokens (cores, tipo, raios), movimento e componentes com os estados |
 | [docs/extensoes.md](docs/extensoes.md) | extensões locais do Maré: o manifesto, a segurança, a compatibilidade |
 | [tests/README.md](tests/README.md) | os testes automáticos e a regra de teste primeiro |

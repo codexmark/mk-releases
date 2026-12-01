@@ -37,24 +37,44 @@ Scope {
         islandW: bar.islandW
     }
 
-    SettingsWindow {
-        id: settings
-        screen: scope.modelData
-        active: scope.here
+    // Os Ajustes só existem abertos (e até terminarem de fechar): fechados, a
+    // janela inteira (1300 linhas, as páginas) não ocupa memória. ~8 MB por
+    // tela, medido no aninhado (issue 26). Abrir cria na hora.
+    LazyLoader {
+        id: settingsLoader
+        active: scope.here && (Mare.sheetMode || (item !== null && item.visible))
+
+        SettingsWindow {
+            screen: scope.modelData
+            active: scope.here
+        }
     }
 
     // O descanso de tela: toma a tela inteira de cada monitor.
-    ScreenSaver {
-        screen: scope.modelData
+    // Só existe enquanto está na tela (issue 26: ~8 MB por tela a menos).
+    LazyLoader {
+        active: Mare.saver && !Lock.locked
+
+        ScreenSaver {
+            screen: scope.modelData
+        }
     }
 
     // Boas-vindas (primeiro login; Welcome.qml decide quando).
     // Na tela em foco quando apareceu (Welcome.screen); não segue o foco.
-    WelcomeWindow {
-        screen: scope.modelData
-        active: Quickshell.screens.length === 1 || Welcome.screen === modelData.name
-            || (Welcome.screen === "" && scope.focused)
-            || (Quickshell.screens.every(s => s.name !== Welcome.screen) && scope.focused)
+    // Como os Ajustes: só existe enquanto aparece (aberta ou recolhida na
+    // etiqueta) e até terminar de sumir.
+    readonly property bool welcomeHere: Quickshell.screens.length === 1 || Welcome.screen === modelData.name
+        || (Welcome.screen === "" && scope.focused)
+        || (Quickshell.screens.every(s => s.name !== Welcome.screen) && scope.focused)
+    LazyLoader {
+        id: welcomeLoader
+        active: scope.welcomeHere && (Welcome.shown || (item !== null && item.visible))
+
+        WelcomeWindow {
+            screen: scope.modelData
+            active: scope.welcomeHere
+        }
     }
 
     // Clique fora do painel fecha o painel: uma janela transparente pega o

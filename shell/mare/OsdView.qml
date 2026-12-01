@@ -11,25 +11,25 @@ Item {
         anchors.fill: parent
         anchors.leftMargin: 16
         anchors.rightMargin: 16
-        spacing: 12
+        spacing: Theme.spaceLg
 
         Text {
             text: Mare.osdKind === "brightness" ? "󰃠" : Mare.osdMuted ? "󰖁" : "󰕾"
             color: Projects.accent
             font.family: Theme.mono
-            font.pixelSize: 16
+            font.pixelSize: Theme.fsTitle
         }
 
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 4
-            radius: 2
+            radius: Theme.radiusSmall
             color: Theme.line
 
             Rectangle {
                 width: parent.width * (Mare.osdMuted ? 0 : Mare.osdValue)
                 height: parent.height
-                radius: 2
+                radius: Theme.radiusSmall
                 color: Projects.accent
 
                 Behavior on width {
@@ -46,7 +46,7 @@ Item {
             text: Mare.osdMuted ? "mudo" : Math.round(Mare.osdValue * 100) + "%"
             color: Theme.textSoft
             font.family: Theme.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.fsBody
             Layout.preferredWidth: 38
             horizontalAlignment: Text.AlignRight
         }

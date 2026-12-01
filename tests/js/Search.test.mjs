@@ -9,7 +9,7 @@ const S = load("Search.js");
 const it = (title, detail, keywords) => ({ title, detail, keywords });
 
 t("toda função do arquivo tem caso aqui", () => {
-    const cobertas = ["fold", "words", "foldedOf", "score", "match", "ranked", "itemsOf", "gather"];
+    const cobertas = ["fold", "words", "foldedOf", "score", "match", "ranked", "itemsOf", "gather", "boost", "historyKey"];
     const funcoes = Object.keys(S).filter((k) => typeof S[k] === "function");
     igual(funcoes.filter((f) => !cobertas.includes(f)), [], "função sem teste");
     igual(cobertas.filter((f) => !funcoes.includes(f)), [], "função que sumiu");
@@ -289,3 +289,31 @@ t("ranked (lista do painel) não mexe na lista que recebeu", () => {
     eq(titulos(TUDO).join("|"), antes);
 });
 
+
+// --- histórico (opcional) ---
+
+t("boost: cresce devagar com as vezes, cai pela metade a cada 14 dias, no máximo 18", () => {
+    const now = Date.UTC(2026, 10, 30);
+    eq(S.boost(0, now, now), 0);
+    eq(S.boost(1, now, now), 8);
+    eq(S.boost(3, now, now), 16);
+    eq(S.boost(1000, now, now), 18);
+    eq(S.boost(1, now - 14 * 86400000, now), 4);
+    eq(S.boost(1, now - 28 * 86400000, now), 2);
+    eq(S.boost(5, undefined, now), 0);
+    eq(S.boost(5, now + 1000, now), 0, "do futuro não conta");
+    eq(S.boost("x", now, now), 0);
+});
+
+t("historyKey: o provedor e o título", () => {
+    eq(S.historyKey("apps", { title: "Firefox" }), "apps:Firefox");
+    eq(S.historyKey("apps", null), "apps:");
+});
+
+t("gather: o que você abre sobe, mas não passa um nome exato na frente", () => {
+    const usado = Object.assign(it("firefox developer"), { boost: 18 });
+    const r = S.gather([{ id: "apps", items: [it("fire extinguisher"), usado, it("firefox")] }], "fire", 9);
+    eq(r[0].title, "firefox developer", "entre prefixos iguais, o usado vem primeiro");
+    const exato = S.gather([{ id: "apps", items: [Object.assign(it("firefoxes"), { boost: 18 }), it("firefox")] }], "firefox", 9);
+    eq(exato[0].title, "firefox", "o nome exato (120) ganha do prefixo com o máximo de histórico (100 + 18)");
+});

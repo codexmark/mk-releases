@@ -16,11 +16,11 @@ Item {
         x: 20
         y: 20
         width: parent.width - 40
-        spacing: 14
+        spacing: Theme.spaceXl
 
         Row {
             visible: Media.players.length > 1
-            spacing: 6
+            spacing: Theme.spaceSm
 
             Repeater {
                 model: Media.players
@@ -36,12 +36,12 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 16
+            spacing: Theme.space2xl
 
             Rectangle {
                 implicitWidth: 96
                 implicitHeight: 96
-                radius: 2
+                radius: Theme.radiusSmall
                 color: Theme.surfaceLow
                 border.width: 1
                 border.color: Theme.line
@@ -68,26 +68,26 @@ Item {
                     text: "󰎈"
                     color: Projects.accent
                     font.family: Theme.mono
-                    font.pixelSize: 30
+                    font.pixelSize: Theme.fsIcon
                 }
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: Theme.spaceXs
 
                 Text {
                     text: panel.p ? panel.p.identity : ""
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                 }
 
                 Text {
                     text: panel.p ? panel.p.trackTitle : "Nada tocando"
                     color: Theme.text
                     font.family: Theme.sans
-                    font.pixelSize: 17
+                    font.pixelSize: Theme.fsSubtitle
                     font.weight: Font.DemiBold
                     Layout.fillWidth: true
                     elide: Text.ElideRight
@@ -97,7 +97,7 @@ Item {
                     text: panel.p ? panel.p.trackArtist : ""
                     color: Theme.textSoft
                     font.family: Theme.sans
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
@@ -107,7 +107,7 @@ Item {
                     text: panel.p ? panel.p.trackAlbum : ""
                     color: Theme.textDim
                     font.family: Theme.sans
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fsBody
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
@@ -117,7 +117,7 @@ Item {
         ColumnLayout {
             visible: panel.p !== null && panel.p.lengthSupported && panel.p.length > 0
             Layout.fillWidth: true
-            spacing: 6
+            spacing: Theme.spaceSm
 
             Item {
                 Layout.fillWidth: true
@@ -127,13 +127,13 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     height: 4
-                    radius: 2
+                    radius: Theme.radiusSmall
                     color: Theme.line
 
                     Rectangle {
                         width: panel.p && panel.p.length > 0 ? parent.width * Math.min(1, panel.p.position / panel.p.length) : 0
                         height: parent.height
-                        radius: 2
+                        radius: Theme.radiusSmall
                         color: Projects.accent
                     }
                 }
@@ -156,7 +156,7 @@ Item {
                     text: panel.p ? Media.format(panel.p.position) : ""
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                 }
 
                 Item { Layout.fillWidth: true }
@@ -165,14 +165,14 @@ Item {
                     text: panel.p ? Media.format(panel.p.length) : ""
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                 }
             }
         }
 
         Row {
             Layout.alignment: Qt.AlignHCenter
-            spacing: 14
+            spacing: Theme.spaceXl
 
             Repeater {
                 model: [

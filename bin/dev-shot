@@ -14,6 +14,8 @@
 #        bin/dev-shot /tmp/x.png "toggle launcher" "tecla -k Escape" "state"
 # "hypr <lua>" manda um dispatch ao Hyprland aninhado (trocar de monitor etc.).
 # "ipc <alvo> <função> [args]" chama outro alvo de IPC do Maré: "ipc wallpaper set <img>".
+# "sh <linha>" roda uma linha de bash no ambiente do aninhado (MK_DEV_DBUS=1 dá
+# a ele um D-Bus próprio).
 # "ctl <args>" roda o hyprctl do aninhado: "ctl output remove HEADLESS-1"
 # desliga a tela virtual (hotplug).
 # MK_DEV_HEADLESS=1080x1920 cria uma segunda tela, virtual, desse tamanho: ela
@@ -46,14 +48,33 @@ hl.monitor({ output = "HEADLESS-1", mode = "${MK_DEV_HEADLESS:-1080x1920}@60", p
 hl.config({ misc = { disable_hyprland_logo = true, disable_splash_rendering = true, background_color = 0x0B0B0B } })
 hl.on("hyprland.start", function()
     if "${MK_DEV_EXEC:-}" ~= "" then hl.exec_cmd("${MK_DEV_EXEC:-}") end
-    hl.exec_cmd("QT_SCALE_FACTOR=0.85 qs -p '$tmp/shell' > '$tmp/qs.log' 2>&1")
+    hl.exec_cmd("QT_SCALE_FACTOR=0.85 XDG_STATE_HOME='$tmp/state' qs -p '$tmp/shell' > '$tmp/qs.log' 2>&1")
 end)
 EOF2
+
+# MK_DEV_DBUS=1: um barramento D-Bus de sessão só do aninhado. O que o Maré
+# do aninhado vê no D-Bus (players MPRIS falsos, por exemplo) não aparece na
+# sua sessão, e vice-versa. Sem notificações nem portal ali.
+dbus_pid=""
+if [[ -n ${MK_DEV_DBUS:-} ]]; then
+  read -r DBUS_SESSION_BUS_ADDRESS dbus_pid < <(dbus-daemon --session --fork --print-address=1 --print-pid=1 | paste -sd' ')
+  export DBUS_SESSION_BUS_ADDRESS
+fi
+
+# O estado do Maré do aninhado (paleta.json, papel de parede...) fica na pasta
+# temporária, não no ~/.local/state de verdade; os comandos "sh" a acham em
+# $MK_DEV_DIR.
+# Como numa instalação nova, as migrações de usuário já constam como feitas
+# (é o que deixa o papel de parede de fábrica entrar).
+mkdir -p "$tmp/state/mk/migrations"
+for m in "$repo"/migrations/user/*.sh; do [[ -e $m ]] && touch "$tmp/state/mk/migrations/${m##*/}"; done
+export MK_DEV_DIR=$tmp
 
 t_start=${EPOCHREALTIME/,/.}
 Hyprland -c "$tmp/hypr/h.lua" >"$tmp/hypr.log" 2>&1 &
 hpid=$!
 cleanup() {
+  [[ -n $dbus_pid ]] && kill "$dbus_pid" 2>/dev/null
   # MK_DEV_LOG=<arquivo>: guarda o log inteiro do Maré (o tempo de quadro,
   # por exemplo, com QT_LOGGING_RULES; veja bin/mare-frames).
   [[ -n ${MK_DEV_LOG:-} ]] && cp "$tmp/qs.log" "$MK_DEV_LOG" 2>/dev/null
@@ -94,6 +115,12 @@ fi
 for cmd in "$@"; do
   if [[ $cmd == hypr\ * ]]; then
     hyprctl -i "$sig" dispatch "${cmd#hypr }" 2>&1 | sed 's/^/hypr: /'
+    sleep "${MK_DEV_WAIT:-1.5}"
+    continue
+  fi
+  if [[ $cmd == sh\ * ]]; then
+    # "sh <linha>": roda no ambiente do aninhado (o Wayland e o D-Bus dele).
+    WAYLAND_DISPLAY=$wd bash -c "${cmd#sh }" 2>&1 | sed 's/^/sh: /'
     sleep "${MK_DEV_WAIT:-1.5}"
     continue
   fi

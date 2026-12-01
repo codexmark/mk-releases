@@ -21,6 +21,15 @@ Singleton {
 
     readonly property var defaults: Schema.defaults()
     property var values: ({})
+    // O que o painel mudou e ainda não foi gravado (Schema.diffInto): uma
+    // edição do ajustes.json por fora no meio não leva isso embora.
+    property var pending: ({})
+    // Troca os valores anotando o que mudou (todo caminho que muda values
+    // passa aqui, menos a leitura do arquivo).
+    function change(next) {
+        pending = Schema.diffInto(pending, values, next);
+        values = next;
+    }
     property bool loaded: false
 
     // O que não deu certo, para o painel dizer (uma linha em cobre).
@@ -81,7 +90,7 @@ Singleton {
             delete next[key];
         else
             next[key] = value;
-        values = next;
+        change(next);
         saveTimer.restart();
         if (Schema.touchesHypr(key))
             hyprTimer.restart();
@@ -107,7 +116,7 @@ Singleton {
             idleDirty = idleDirty || row.key.startsWith("idle.") || row.key === "power.sleep";
             delete next[row.key];
         }
-        values = next;
+        change(next);
         saveTimer.restart();
         if (hypr)
             hyprTimer.restart();
@@ -156,7 +165,7 @@ Singleton {
                 next[key] = old[key];
             back.push(key);
         }
-        values = next;
+        change(next);
         undo = later;
         saveTimer.restart();
         const names = back.map(k => Schema.rowOf(k).label.toLowerCase()).join(", ");
@@ -222,7 +231,7 @@ Singleton {
             return;
         broken = false;
         lastError = "";
-        values = ({});
+        change({});
         // De fábrica de verdade: o eval fala de tudo.
         for (const row of Schema.rows)
             if (row.hypr !== undefined)
@@ -265,7 +274,14 @@ Singleton {
                 if (root.broken)
                     root.lastError = "";
                 root.broken = false;
-                root.values = parsed;
+                // Uma edição por fora com mudanças do painel ainda por gravar:
+                // as duas valem (Schema.applyPending), e o resultado é gravado.
+                if (Object.keys(root.pending).length > 0) {
+                    root.values = Schema.applyPending(parsed, root.pending);
+                    saveTimer.restart();
+                } else {
+                    root.values = parsed;
+                }
             }
             root.loaded = true;
             root.syncLua();
@@ -300,6 +316,7 @@ Singleton {
         onTriggered: {
             if (root.broken)
                 return;
+            root.pending = ({});
             json.setText(JSON.stringify(root.values, null, 2) + "\n");
             if (root.idleDirty) {
                 root.idleDirty = false;

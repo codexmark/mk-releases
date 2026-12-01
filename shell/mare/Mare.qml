@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import "SettingsSchema.js" as Schema
+import "Panels.js" as Registry
 
 // Estado da linha: qual painel ela mostra agora.
 // rest é a pílula; os outros são painéis que crescem a partir dela.
@@ -12,10 +13,9 @@ import "SettingsSchema.js" as Schema
 Singleton {
     id: root
 
-    readonly property var panels: ["project", "volume", "power", "network", "calendar", "picker",
-        "launcher", "switcher", "notifications", "session", "media", "bluetooth", "display", "system",
-        "clipboard", "wallpaper", "settings", "capture", "emoji", "controls"]
-    readonly property var transients: ["toast", "osd"]
+    // Os painéis e os passageiros vêm do registro (Panels.js).
+    readonly property var panels: Registry.ids(Registry.panels)
+    readonly property var transients: Registry.ids(Registry.transients)
 
     // O descanso de tela está na tela (ScreenSaver.qml, um por monitor).
     property bool saver: false
@@ -337,6 +337,34 @@ Singleton {
             const on = Extensions.enabled.indexOf(id) >= 0;
             return id + ": " + (!f.ok ? "não carrega: " + f.erros.join("; ") : on ? (Extensions.safe ? "ligada (sessão segura: não roda)" : "ligada") : "desligada")
                 + (Extensions.failed[id] ? " (falhou nesta sessão: " + Extensions.failed[id] + ")" : "");
+        }
+
+        // O player em destaque (Media.qml): media estado | toggle | next |
+        // previous | seek:<segundos, com sinal>. Devolve o estado em JSON
+        // (o mesmo que o painel de mídia mostra), depois da ação.
+        function media(action: string): string {
+            const p = Media.player;
+            if (action !== "estado" && !p)
+                return "nenhum player";
+            if (action === "toggle")
+                p.togglePlaying();
+            else if (action === "next")
+                p.next();
+            else if (action === "previous")
+                p.previous();
+            else if (action.startsWith("seek:")) {
+                const s = Number(action.slice(5));
+                if (!isFinite(s) || !p.canSeek)
+                    return "seek precisa de um número, e um player que deixe";
+                p.seek(s);
+            } else if (action !== "estado")
+                return "uso: media estado | toggle | next | previous | seek:<s>";
+            return JSON.stringify(p ? {
+                player: p.identity, title: p.trackTitle, artist: p.trackArtist, album: p.trackAlbum,
+                art: p.trackArtUrl, playing: p.isPlaying, position: Math.round(p.position),
+                length: Math.round(p.length), active: Media.active,
+                players: Media.players.map(x => x.identity)
+            } : { player: null, active: false, players: [] });
         }
 
         // O valor que vale para um ajuste agora: get hypr.gapsIn

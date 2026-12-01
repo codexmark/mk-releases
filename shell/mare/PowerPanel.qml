@@ -92,7 +92,7 @@ Item {
             text: parent.label
             color: Theme.textFaint
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.fsLabel
             font.capitalization: Font.AllUppercase
             font.letterSpacing: 1.6
         }
@@ -101,7 +101,7 @@ Item {
             text: parent.value !== "" ? parent.value : "—"
             color: parent.valueColor
             font.family: Theme.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.fsBody
         }
     }
 
@@ -110,7 +110,7 @@ Item {
         x: 22
         y: 22
         width: parent.width - 44
-        spacing: 12
+        spacing: Theme.spaceLg
 
         PanelHeader {
             Layout.fillWidth: true
@@ -122,25 +122,25 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 14
+            spacing: Theme.spaceXl
 
             Text {
                 text: panel.pct + "%"
                 color: Theme.text
                 font.family: Theme.serif
-                font.pixelSize: 40
+                font.pixelSize: Theme.fsBig
                 font.weight: Font.Light
             }
 
             ColumnLayout {
-                spacing: 2
+                spacing: Theme.spaceHair
                 Layout.alignment: Qt.AlignVCenter
 
                 Text {
                     text: panel.full ? "Pronta para sair" : panel.phrases[panel.phraseIndex % panel.phrases.length] + "…"
                     color: Theme.textSoft
                     font.family: Theme.serif
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fsGlyph
                     font.italic: true
                     font.weight: Font.Light
                 }
@@ -152,7 +152,7 @@ Item {
                     visible: text !== ""
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                 }
             }
 
@@ -163,7 +163,7 @@ Item {
                 text: panel.dev ? panel.watts(panel.dev.changeRate, panel.charging) : ""
                 color: panel.charging ? Theme.copper : Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
             }
         }
 
@@ -196,7 +196,7 @@ Item {
         GridLayout {
             Layout.fillWidth: true
             columns: 4
-            columnSpacing: 14
+            columnSpacing: Theme.spaceXl
 
             InfoPair {
                 label: "saúde"
@@ -225,7 +225,7 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: Theme.spaceSm
 
             Repeater {
                 model: [

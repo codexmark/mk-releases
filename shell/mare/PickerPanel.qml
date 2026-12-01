@@ -26,16 +26,16 @@ Item {
         x: 22
         y: 22
         width: parent.width - 44
-        spacing: 12
+        spacing: Theme.spaceLg
 
         RowLayout {
-            spacing: 10
+            spacing: Theme.space
 
             Text {
                 text: "Workspace " + Projects.focusedId
                 color: Theme.text
                 font.family: Theme.serif
-                font.pixelSize: 24
+                font.pixelSize: Theme.fsHero
                 font.weight: Font.Light
             }
 
@@ -43,7 +43,7 @@ Item {
                 text: Projects.windowCount > 0 ? "sem projeto" : "novo"
                 color: Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
             }
         }
 
@@ -52,13 +52,13 @@ Item {
             text: "O que vai acontecer aqui? Escolha um projeto de ~/Work ou deixe livre."
             color: Theme.textSoft
             font.family: Theme.sans
-            font.pixelSize: 14
+            font.pixelSize: Theme.fsLead
             wrapMode: Text.WordWrap
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: Theme.spaceHair
 
             Repeater {
                 // desc: a pasta onde o repositório está, relativa a ~/Work (ex.: projetos/kram-all)
@@ -70,7 +70,7 @@ Item {
                     required property var modelData
                     Layout.fillWidth: true
                     implicitHeight: 44
-                    radius: 2
+                    radius: Theme.radiusSmall
                     color: hover.hovered ? Theme.raised : "transparent"
 
                     Behavior on color {
@@ -81,12 +81,12 @@ Item {
                         anchors.fill: parent
                         anchors.leftMargin: 12
                         anchors.rightMargin: 12
-                        spacing: 12
+                        spacing: Theme.spaceLg
 
                         Rectangle {
                             width: 18
                             height: 7
-                            radius: 4
+                            radius: Theme.radiusMid
                             color: Theme.accentFor(row.modelData.name)
                         }
 
@@ -94,7 +94,7 @@ Item {
                             text: row.modelData.name
                             color: Theme.text
                             font.family: Theme.sans
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fsLead
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
@@ -103,7 +103,7 @@ Item {
                             text: row.modelData.desc
                             color: Theme.textDim
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsBody
                             elide: Text.ElideLeft
                             horizontalAlignment: Text.AlignRight
                             Layout.maximumWidth: 190
@@ -122,12 +122,9 @@ Item {
             }
         }
 
-        Text {
+        MkEmpty {
             visible: Projects.dirs.length === 0
             text: "Nenhum projeto em ~/Work ainda."
-            color: Theme.textDim
-            font.family: Theme.sans
-            font.pixelSize: 13
         }
     }
 }

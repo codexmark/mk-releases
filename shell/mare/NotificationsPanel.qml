@@ -17,17 +17,17 @@ Item {
         x: 20
         y: 20
         width: parent.width - 40
-        spacing: 10
+        spacing: Theme.space
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Theme.space
 
             Text {
                 text: "Notificações"
                 color: Theme.text
                 font.family: Theme.serif
-                font.pixelSize: 20
+                font.pixelSize: Theme.fsDisplay
                 font.weight: Font.Light
             }
 
@@ -35,7 +35,7 @@ Item {
                 text: Notifs.count > 0 ? Notifs.count : ""
                 color: Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
             }
 
             Item { Layout.fillWidth: true }
@@ -44,13 +44,13 @@ Item {
                 text: "não perturbe"
                 color: Notifs.dnd ? Projects.accent : Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
             }
 
             Rectangle {
                 width: 36
                 height: 20
-                radius: 2
+                radius: Theme.radiusSmall
                 color: Notifs.dnd ? Projects.accent : Theme.line
 
                 Rectangle {
@@ -58,7 +58,7 @@ Item {
                     y: 2
                     width: 16
                     height: 16
-                    radius: 2
+                    radius: Theme.radiusSmall
                     color: Theme.ground
 
                     Behavior on x {
@@ -84,7 +84,7 @@ Item {
                 required property var modelData
                 Layout.fillWidth: true
                 implicitHeight: content.implicitHeight + 20
-                radius: 2
+                radius: Theme.radiusSmall
                 color: hover.hovered ? Theme.raised : Theme.surfaceLow
 
                 Behavior on color {
@@ -96,7 +96,7 @@ Item {
                     x: 12
                     y: 10
                     width: parent.width - 24
-                    spacing: 12
+                    spacing: Theme.spaceLg
 
                     NotifIcon {
                         notification: row.modelData
@@ -105,7 +105,7 @@ Item {
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 2
+                        spacing: Theme.spaceHair
 
                         RowLayout {
                             Layout.fillWidth: true
@@ -114,7 +114,7 @@ Item {
                                 text: row.modelData.appName || "Notificação"
                                 color: Theme.textDim
                                 font.family: Theme.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsSmall
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                             }
@@ -123,14 +123,14 @@ Item {
                                 text: Notifs.ago(row.modelData)
                                 color: Theme.textFaint
                                 font.family: Theme.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsSmall
                             }
 
                             Text {
                                 text: "×"
                                 color: Theme.textDim
                                 font.family: Theme.sans
-                                font.pixelSize: 15
+                                font.pixelSize: Theme.fsGlyph
                                 leftPadding: 6
 
                                 HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -142,7 +142,7 @@ Item {
                             text: row.modelData.summary
                             color: Theme.text
                             font.family: Theme.sans
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsText
                             font.weight: Font.Medium
                             Layout.fillWidth: true
                             elide: Text.ElideRight
@@ -154,7 +154,7 @@ Item {
                             textFormat: Text.PlainText
                             color: Theme.textSoft
                             font.family: Theme.sans
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsBody
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
@@ -176,12 +176,9 @@ Item {
             }
         }
 
-        Text {
+        MkEmpty {
             visible: Notifs.count === 0
             text: "Nada por aqui."
-            color: Theme.textDim
-            font.family: Theme.sans
-            font.pixelSize: 13
             Layout.topMargin: 6
             Layout.bottomMargin: 6
         }
@@ -194,7 +191,7 @@ Item {
                 text: Notifs.count > panel.maxRows ? "+" + (Notifs.count - panel.maxRows) + " mais antigas" : ""
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsSmall
                 Layout.fillWidth: true
             }
 

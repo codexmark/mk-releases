@@ -395,7 +395,7 @@ Item {
             text: parent.label
             color: Theme.textFaint
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.fsLabel
             font.capitalization: Font.AllUppercase
             font.letterSpacing: 1.6
         }
@@ -405,7 +405,7 @@ Item {
             text: parent.value !== "" ? parent.value : "—"
             color: Theme.text
             font.family: Theme.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.fsBody
             elide: Text.ElideRight
         }
     }
@@ -415,11 +415,11 @@ Item {
         x: 22
         y: 22
         width: parent.width - 44
-        spacing: 12
+        spacing: Theme.spaceLg
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 14
+            spacing: Theme.spaceXl
 
             PanelHeader {
                 Layout.fillWidth: true
@@ -433,7 +433,7 @@ Item {
             Rectangle {
                 width: 36
                 height: 20
-                radius: 10
+                radius: Theme.radiusPill
                 color: Networking.wifiEnabled ? Theme.copper : Theme.line
 
                 Rectangle {
@@ -441,7 +441,7 @@ Item {
                     y: 2
                     width: 16
                     height: 16
-                    radius: 8
+                    radius: Theme.radiusRound
                     color: Theme.ground
 
                     Behavior on x {
@@ -465,7 +465,7 @@ Item {
             text: panel.phrases[panel.phraseIndex] + "…"
             color: Theme.textDim
             font.family: Theme.serif
-            font.pixelSize: 15
+            font.pixelSize: Theme.fsGlyph
             font.italic: true
             font.weight: Font.Light
         }
@@ -475,8 +475,8 @@ Item {
             visible: panel.connected
             Layout.fillWidth: true
             columns: 3
-            rowSpacing: 12
-            columnSpacing: 16
+            rowSpacing: Theme.spaceLg
+            columnSpacing: Theme.space2xl
 
             InfoPair { label: "rede"; value: panel.net.conn }
             InfoPair { label: "ip"; value: panel.net.ip }
@@ -493,7 +493,7 @@ Item {
         RowLayout {
             visible: panel.connected
             Layout.fillWidth: true
-            spacing: 16
+            spacing: Theme.space2xl
 
             InfoPair { label: "ping roteador"; value: panel.ms(panel.routerMs) }
             InfoPair { label: "ping internet"; value: panel.ms(panel.internetMs) }
@@ -520,13 +520,13 @@ Item {
         RowLayout {
             visible: panel.connected
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Text {
                 text: "dns"
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.fsLabel
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.6
                 Layout.rightMargin: 8
@@ -537,7 +537,7 @@ Item {
                 text: Dns.summary(panel.dnsState)
                 color: panel.dnsState.opcao !== "rede" && panel.dnsState.valendo ? Theme.text : Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
                 elide: Text.ElideRight
             }
 
@@ -555,13 +555,13 @@ Item {
         RowLayout {
             visible: !panel.showQr
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Text {
                 text: "vpn"
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.fsLabel
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.6
                 Layout.rightMargin: 8
@@ -572,7 +572,7 @@ Item {
                 text: "󰦝"
                 color: Theme.copper
                 font.family: Theme.icons
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsLead
             }
 
             Text {
@@ -580,7 +580,7 @@ Item {
                 text: !Vpn.up ? "desligada" : panel.vpnLine(Vpn.status)
                 color: Vpn.up ? Theme.text : Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.fsBody
                 elide: Text.ElideRight
             }
 
@@ -598,7 +598,7 @@ Item {
         ColumnLayout {
             visible: panel.showQr
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
@@ -627,7 +627,7 @@ Item {
                     text: panel.qrError !== "" ? panel.qrError : "gerando…"
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                 }
             }
 
@@ -636,7 +636,7 @@ Item {
                 text: panel.qrSsid !== "" ? "aponte a câmera para entrar em " + panel.qrSsid : ""
                 color: Theme.textSoft
                 font.family: Theme.serif
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsLead
                 font.italic: true
             }
         }
@@ -677,10 +677,10 @@ Item {
                         anchors.fill: parent
                         anchors.leftMargin: 12
                         anchors.rightMargin: more.visible ? 4 : 10
-                        spacing: 12
+                        spacing: Theme.spaceLg
 
                         Row {
-                            spacing: 2
+                            spacing: Theme.spaceHair
                             Layout.alignment: Qt.AlignVCenter
 
                             Repeater {
@@ -701,7 +701,7 @@ Item {
                             text: row.modelData.name
                             color: row.modelData.connected ? Theme.text : Theme.textSoft
                             font.family: Theme.sans
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsText
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
@@ -711,7 +711,7 @@ Item {
                                 : row.modelData.security === WifiSecurityType.Open ? "aberta" : "󰌾"
                             color: Theme.textDim
                             font.family: Theme.mono
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fsMeta
                             font.capitalization: Font.AllUppercase
                             font.letterSpacing: 1.2
                         }
@@ -740,7 +740,7 @@ Item {
                         text: row.open ? "\u{f0143}" : "\u{f0140}"
                         color: moreHover.hovered ? Theme.text : Theme.textFaint
                         font.family: Theme.icons
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsLead
                     }
 
                     HoverHandler {
@@ -761,14 +761,14 @@ Item {
                     y: 38
                     width: parent.width
                     height: 30
-                    spacing: 10
+                    spacing: Theme.space
 
                     Text {
                         Layout.leftMargin: 12
                         text: "reconectar sozinho"
                         color: Theme.textDim
                         font.family: Theme.mono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsMeta
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 1.2
                     }
@@ -792,7 +792,7 @@ Item {
                             text: row.confirming ? "esquecer mesmo?" : "esquecer"
                             color: row.confirming ? Theme.copper : forgetHover.hovered ? Theme.text : Theme.textFaint
                             font.family: Theme.mono
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fsMeta
                             font.capitalization: Font.AllUppercase
                             font.letterSpacing: 1.2
                         }
@@ -814,53 +814,30 @@ Item {
         ColumnLayout {
             visible: panel.asking !== null && !panel.showQr
             Layout.fillWidth: true
-            spacing: 6
+            spacing: Theme.spaceSm
 
             Text {
                 text: "senha de " + (panel.asking ? panel.asking.name : "")
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.fsLabel
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.6
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: Theme.space
 
-                Item {
+                MkField {
+                    id: secret
                     Layout.fillWidth: true
-                    implicitHeight: 32
-
-                    TextInput {
-                        id: secret
-                        anchors.fill: parent
-                        anchors.bottomMargin: 5
-                        verticalAlignment: TextInput.AlignVCenter
-                        echoMode: reveal.selected ? TextInput.Normal : TextInput.Password
-                        passwordCharacter: "•"
-                        color: Theme.text
-                        selectionColor: Theme.copper
-                        font.family: Theme.mono
-                        font.pixelSize: 14
-                        clip: true
-                        cursorDelegate: Rectangle {
-                            width: 2
-                            color: Theme.copper
-                            visible: secret.activeFocus
-                        }
-                        Keys.onReturnPressed: panel.join()
-                        Keys.onEnterPressed: panel.join()
-                        Keys.onEscapePressed: panel.dismiss()
-                    }
-
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        height: 1
-                        color: panel.wifiError !== "" ? Theme.copper : secret.activeFocus ? Theme.line : Theme.hairline
-                    }
+                    password: true
+                    reveal: reveal.selected
+                    size: Theme.fsLead
+                    error: panel.wifiError !== ""
+                    onAccepted: panel.join()
+                    Keys.onEscapePressed: panel.dismiss()
                 }
 
                 PillButton {
@@ -881,12 +858,12 @@ Item {
             text: panel.wifiError
             color: Theme.copper
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
         }
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
 
             PillButton {
                 visible: panel.net.type === "wifi"

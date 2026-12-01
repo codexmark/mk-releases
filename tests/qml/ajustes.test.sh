@@ -39,3 +39,10 @@ has "$st" 'return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");'
 
 t "ajustes.json que quebra com o Maré rodando não derruba o que valia"
 like "$st" 'root\.broken = true;[^}]*if \(!root\.loaded\)[[:space:]]*root\.values = \{\};'
+
+t "edição do ajustes.json por fora com uma mudança do painel por gravar: as duas valem (issue 16)"
+st=$(<"$REPO/shell/mare/Settings.qml")
+has "$st" 'pending = Schema.diffInto(pending, values, next);'
+has "$st" 'root.values = Schema.applyPending(parsed, root.pending);'
+has "$st" 'root.pending = ({});'
+eq 5 "$(grep -c "change(" <<<"$st")" "change(...) em set, reset, answered e startFresh, mais a definição"

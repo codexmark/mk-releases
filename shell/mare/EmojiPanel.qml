@@ -119,7 +119,7 @@ Item {
             selectionColor: Theme.copper
             selectedTextColor: Theme.ground
             font.family: Theme.serif
-            font.pixelSize: 26
+            font.pixelSize: Theme.fsEmoji
             font.weight: Font.Light
             cursorDelegate: Rectangle {
                 width: 2
@@ -133,7 +133,7 @@ Item {
                 text: "coração, festa, joinha, brasil"
                 color: Theme.textFaint
                 font.family: Theme.serif
-                font.pixelSize: 26
+                font.pixelSize: Theme.fsEmoji
                 font.weight: Font.Light
                 font.italic: true
             }
@@ -200,7 +200,7 @@ Item {
                         color: tabItem.current ? Theme.copper : tabHover.containsMouse ? Theme.text : Theme.textDim
                         opacity: panel.searching ? 0.55 : 1
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.fsLabel
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 1.2
 
@@ -259,7 +259,7 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: 2
-                        radius: 2
+                        radius: Theme.radiusSmall
                         color: tile.current ? Theme.wash : "transparent"
                         border.width: 1
                         border.color: tile.current ? Theme.copper : "transparent"
@@ -269,7 +269,7 @@ Item {
                         anchors.centerIn: parent
                         text: Emoji.withTone(tile.modelData.c, panel.tone)
                         font.family: "Noto Color Emoji"
-                        font.pixelSize: 24
+                        font.pixelSize: Theme.fsHero
                     }
 
                     // Só segue o mouse quando ele se move, como no launcher.
@@ -301,7 +301,7 @@ Item {
                     : "o que você escolher fica guardado aqui"
                 color: Theme.textDim
                 font.family: Theme.serif
-                font.pixelSize: 15
+                font.pixelSize: Theme.fsGlyph
                 font.italic: true
             }
         }
@@ -317,14 +317,14 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 6
-            spacing: 12
+            spacing: Theme.spaceLg
 
             Text {
                 Layout.fillWidth: true
                 text: panel.current ? panel.current.n : ""
                 color: Theme.textSoft
                 font.family: Theme.serif
-                font.pixelSize: 15
+                font.pixelSize: Theme.fsGlyph
                 font.italic: true
                 elide: Text.ElideRight
             }
@@ -333,13 +333,13 @@ Item {
                 text: "tom"
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.fsLabel
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: Theme.labelSpacing
             }
 
             Row {
-                spacing: 2
+                spacing: Theme.spaceHair
 
                 Repeater {
                     model: 6
@@ -356,7 +356,7 @@ Item {
                             text: Emoji.withTone("✋~", swatch.index)
                             opacity: swatch.current || swatchHover.containsMouse ? 1 : 0.55
                             font.family: "Noto Color Emoji"
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fsLead
                         }
 
                         Rectangle {
@@ -390,7 +390,7 @@ Item {
                 + " · tab categoria · ctrl + t tom"
             color: Theme.textFaint
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.fsLabel
             font.capitalization: Font.AllUppercase
             font.letterSpacing: 1.2
             elide: Text.ElideRight

@@ -21,7 +21,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: Theme.textSoft
         font.family: Theme.sans
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsText
         lineHeight: 1.3
     }
 

@@ -9,7 +9,7 @@ const TEXT = { text: "#cdc4ba", textSoft: "#b0a9a0", textDim: "#958f87", textFai
 const FONTES = ["#ff0000", "#00ff66", "#2255ff", "#ffcc00", "#c040ff", "#00c8c8", "#ce5e32", "#7a8f3a"];
 
 t("toda função do arquivo tem caso aqui", () => {
-    const cobertas = ["hexOk", "toRgb", "toHex", "toHsl", "fromHsl", "luminance", "contrast", "tint", "palette", "contract", "readContract"];
+    const cobertas = ["hexOk", "toRgb", "toHex", "toHsl", "fromHsl", "luminance", "contrast", "tint", "palette", "contract", "readContract", "ghostty"];
     const funcoes = Object.keys(C).filter((k) => typeof C[k] === "function");
     igual(funcoes.filter((f) => !cobertas.includes(f)), [], "função sem teste");
     igual(cobertas.filter((f) => !funcoes.includes(f)), [], "função que sumiu");
@@ -108,4 +108,15 @@ t("readContract: o que o app lê; outra versão, campo faltando ou cor torta dá
     eq(C.readContract(JSON.stringify({ versao: 1, cores: { ...C.base, surface: "azul" } })), null);
     eq(C.readContract(JSON.stringify({ versao: 1 })), null);
     eq(C.readContract("null"), null);
+});
+
+t("ghostty: o fundo do terminal com o mesmo tom; original, ou sem cor, só o comentário", () => {
+    const sutil = C.ghostty("sutil", "#2255ff");
+    assert.ok(sutil.startsWith("# Gerado pelo Maré"));
+    const m = /^background = (#[0-9a-f]{6})$/m.exec(sutil);
+    assert.ok(m, sutil);
+    eq(m[1], C.tint("#0f0e0d", "#2255ff"));
+    assert.ok(m[1] !== "#0f0e0d");
+    for (const [modo, fonte] of [["original", "#2255ff"], ["sutil", ""], ["sutil", "#808080"]])
+        assert.ok(!C.ghostty(modo, fonte).includes("background"), modo + " " + fonte);
 });

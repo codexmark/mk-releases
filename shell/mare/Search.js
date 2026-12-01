@@ -110,6 +110,28 @@ function itemsOf(p) {
     return p && Array.isArray(p.items) ? p.items : [];
 }
 
+// O histórico (opcional, Ajustes › Ilha › Lembrar o que eu abro): quanto um
+// item que você abre ganha na nota. Cresce devagar com as vezes (log) e cai
+// pela metade a cada 14 dias sem abrir; no máximo 18, menos que a distância
+// entre um nome igual (120) e um começo de nome (100): o histórico desempata
+// e sobe o que você usa, mas não passa um nome exato na frente.
+var HALF_LIFE_DAYS = 14;
+var MAX_BOOST = 18;
+
+function boost(count, lastMs, nowMs) {
+    var n = Number(count), last = Number(lastMs), now = Number(nowMs);
+    if (!(n > 0) || !(last > 0) || !(now >= last))
+        return 0;
+    var days = (now - last) / 86400000;
+    var b = 8 * Math.log(1 + n) / Math.LN2 * Math.pow(0.5, days / HALF_LIFE_DAYS);
+    return Math.min(MAX_BOOST, Math.round(b * 10) / 10);
+}
+
+// A chave de um item no histórico: o provedor e o título.
+function historyKey(providerId, item) {
+    return String(providerId) + ":" + String(item && item.title || "");
+}
+
 // A busca inteira: os provedores `first` (a conta) vão antes; o resto é
 // pontuado junto (nota × peso, até `limit` por provedor) e ordenado. Sem
 // texto, só os provedores `idle`, na ordem. Empate: a ordem dos provedores.
@@ -133,7 +155,7 @@ function gather(providers, typed, max) {
         for (var i = 0; i < items.length; i++) {
             var s = match(ws, items[i]);
             if (s > 0)
-                mine.push({ item: items[i], score: s * weight, at: n++ });
+                mine.push({ item: items[i], score: s * weight + (Number(items[i].boost) || 0), at: n++ });
         }
         mine.sort(function (a, b) { return b.score - a.score || a.at - b.at; });
         pool = pool.concat(prov.limit === undefined ? mine : mine.slice(0, prov.limit));

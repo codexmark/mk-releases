@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Confere o Maré com players MPRIS de verdade no barramento (issue 20): dois
+# players falsos (tests/tools/mpris-fake) num Hyprland aninhado com D-Bus
+# próprio (nada aparece na sua sessão). O roteiro:
+#   1. A tocando: é o player em destaque, com título e artista
+#   2. B aparece pausado: A continua (quem toca ganha)
+#   3. A pausa e B toca: B passa a ser o destaque
+#   4. pausar pelo Maré (como o botão do painel): B recebe Pause e fica em
+#      destaque, mesmo com os dois pausados (o último que tocou)
+#   5. avançar 30 s pelo Maré: B recebe Seek e a posição anda
+#   6. B some (o player fecha): o destaque volta para A
+#   7. A troca de faixa, com uma capa que não existe: título novo, sem cair
+#   8. A some: nenhum player, o Maré em repouso
+#
+#   bin/mare-media-check        sai com 0 se tudo passou
+set -uo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+t=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/mare-media.XXXXXX")
+# Os players falsos e quem segura as filas morrem junto, aconteça o que for.
+cleanup() {
+  local f
+  for f in "$t"/*.pid "$t"/*.hold; do [[ -f $f ]] && kill "$(cat "$f")" 2>/dev/null; done
+  rm -rf "${t:?}"
+}
+trap cleanup EXIT
+fake=$repo/tests/tools/mpris-fake
+
+# Um player falso em segundo plano, preso a uma fila (FIFO) que um "sleep"
+# segura aberta: cada "echo ... >fila" vira um comando, sem fechar o player.
+start() { # start <nome> <identidade>
+  # Tudo em segundo plano com a saída fora do terminal: senão o dev-shot, que
+  # lê a saída do "sh", esperaria esses processos terminarem.
+  printf 'mkfifo %q; (sleep 600 >%q 2>/dev/null </dev/null & echo $! >%q); %q %q %q <%q >%q 2>&1 & echo $! >%q' \
+    "$t/$1.in" "$t/$1.in" "$t/$1.hold" "$fake" "$1" "$2" "$t/$1.in" "$t/$1.out" "$t/$1.pid"
+}
+send() { printf 'echo %q >%q' "$2" "$t/$1.in"; }
+stop() { printf 'kill $(cat %q) $(cat %q)' "$t/$1.pid" "$t/$1.hold"; }
+
+out=$(MK_DEV_DBUS=1 MK_DEV_WAIT=0.9 "$repo/bin/dev-shot" "$t/shot.png" \
+  "sh $(start a 'Teste A')" "sh $(send a 'track Faixa A|Artista A|Álbum A|200|')" "sh $(send a play)" \
+  "media estado" \
+  "sh $(start b 'Teste B')" "sh $(send b 'track Faixa B|Artista B|Álbum B|180|')" "sh $(send b pause)" \
+  "media estado" \
+  "sh $(send a pause)" "sh $(send b play)" \
+  "media estado" \
+  "media toggle" \
+  "media estado" \
+  "media seek:30" \
+  "media estado" \
+  "sh $(stop b)" \
+  "media estado" \
+  "sh $(send a 'track Outra faixa|Artista A|Álbum A|240|file:///nao/existe/capa.png')" \
+  "media estado" \
+  "sh $(stop a)" \
+  "media estado" 2>&1)
+
+mapfile -t r < <(sed -n 's/^ipc: //p' <<<"$out")
+fails=0
+n=0
+check() { # check <passo> <descrição> <filtro jq que dá true>
+  local i=$1 what=$2 f=$3
+  if jq -e "$f" >/dev/null 2>&1 <<<"${r[$i]:-}"; then
+    n=$((n + 1)); echo "ok    $n. $what"
+  else
+    n=$((n + 1)); echo "FALHA $n. $what"
+    echo "      obtido: ${r[$i]:-(nada)}"
+    fails=$((fails + 1))
+  fi
+}
+# A resposta de uma ação (toggle, seek) é de logo depois de pedir, antes do
+# player responder: quem confere é o "media estado" seguinte.
+check 0 "A tocando é o destaque" '.player == "Teste A" and .playing and .title == "Faixa A" and .artist == "Artista A"'
+check 1 "B pausado aparece, A continua em destaque" '.player == "Teste A" and (.players | length) == 2'
+check 2 "A pausa e B toca: B é o destaque" '.player == "Teste B" and .playing'
+check 4 "pausar pelo Maré: B pausa, e continua em destaque (o último que tocou)" '.player == "Teste B" and (.playing | not)'
+check 6 "avançar 30 s pelo Maré: a posição anda" '.player == "Teste B" and .position >= 29'
+check 7 "B some: o destaque volta para A" '.player == "Teste A" and .players == ["Teste A"]'
+check 8 "A troca de faixa, com capa que não existe" '.title == "Outra faixa" and (.art | endswith("capa.png"))'
+check 9 "A some: nenhum player, o Maré em repouso" '.player == null and (.active | not)'
+
+calls=$(cat "$t/b.out" 2>/dev/null)
+for c in "chamou (Pause|PlayPause)" "chamou Seek 30.0"; do
+  if grep -qxE "$c" <<<"$calls"; then echo "ok    B recebeu: $c"; else echo "FALHA B não recebeu: $c"; fails=$((fails + 1)); fi
+done
+if grep -iE 'TypeError|ReferenceError|has crashed' <<<"$out"; then
+  echo "FALHA erro no log do Maré"
+  fails=$((fails + 1))
+fi
+echo "$((10 - fails)) de 10 passaram"
+((fails == 0))

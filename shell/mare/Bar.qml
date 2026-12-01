@@ -360,6 +360,9 @@ PanelWindow {
                                 readonly property bool active: wsId === spaces.current
                                 // Tem janela (uma folha fixa existe mesmo vazia).
                                 readonly property bool used: spaces.existing.some(w => w.id === wsId && w.toplevels.values.length > 0)
+                                // Um app de lá pediu atenção (issue 24): um ponto de cobre
+                                // embaixo da letra, até você ir até a folha.
+                                readonly property bool urgent: !active && spaces.existing.some(w => w.id === wsId && w.urgent)
 
                                 width: spaces.slot
                                 height: spaces.slot
@@ -390,11 +393,22 @@ PanelWindow {
                                     text: Theme.wsName(space.wsId)
                                     color: space.active ? Theme.ground : space.used ? Theme.textSoft : Theme.textFaint
                                     font.family: Theme.serif
-                                    font.pixelSize: 15
+                                    font.pixelSize: Theme.fsGlyph
 
                                     Behavior on color {
                                         ColorAnimation { duration: Motion.fast }
                                     }
+                                }
+
+                                Rectangle {
+                                    visible: space.urgent
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 1
+                                    width: 4
+                                    height: 4
+                                    radius: Theme.radiusSmall
+                                    color: Theme.copper
                                 }
 
                                 HoverHandler {
@@ -470,7 +484,7 @@ PanelWindow {
                         text: Qt.formatDateTime(clock.date, "hh:mm")
                         color: Theme.text
                         font.family: Theme.sans
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsText
                         font.weight: Font.Medium
                         font.features: ({ "tnum": 1 })
                     }
@@ -483,7 +497,7 @@ PanelWindow {
                         text: Qt.locale("pt_BR").toString(clock.date, "ddd d MMM").replace(/\./g, "")
                         color: Theme.textDim
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.fsLabel
                         font.letterSpacing: 0.6
                     }
 

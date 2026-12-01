@@ -33,6 +33,8 @@ PanelWindow {
     readonly property string subject: Folhas.nameOf(wsId, Settings.get("workspaces.profiles"))
     readonly property string subjectDesc: subject !== "" ? Folhas.folhas[wsId - 1].desc : ""
     readonly property bool hasProject: Projects.current !== null && !Projects.free
+    // A imagem desta tela (Wallpaper.pathFor: a dela, ou a de todas).
+    readonly property string image: Wallpaper.pathFor(screen ? screen.name : "")
 
     // Moldura da folha (a ilha ocupa o topo).
     readonly property real frameL: 28
@@ -60,7 +62,7 @@ PanelWindow {
             const ctx = getContext("2d");
             ctx.reset();
             const L = backdrop.frameL, R = backdrop.frameR, T = backdrop.frameT, B = backdrop.frameB;
-            const bone = (a) => Qt.rgba(205 / 255, 196 / 255, 186 / 255, a);
+            const bone = (a) => Theme.boneA(a);
             const line = (x1, y1, x2, y2, a, w) => {
                 ctx.beginPath();
                 ctx.moveTo(x1, y1);
@@ -133,7 +135,7 @@ PanelWindow {
             ctx.beginPath();
             ctx.moveTo(cx - r1 * 1.45, hy - r1 * 0.9);
             ctx.lineTo(cx - r1 * 0.2, hy - r1 * 0.9);
-            ctx.strokeStyle = Qt.rgba(206 / 255, 94 / 255, 50 / 255, 0.85);
+            ctx.strokeStyle = Theme.copperA(0.85);
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
@@ -144,7 +146,7 @@ PanelWindow {
             ctx.fill();
             ctx.beginPath();
             ctx.arc(cx, hy - r1, 16, 0, Math.PI * 2);
-            ctx.strokeStyle = Qt.rgba(206 / 255, 94 / 255, 50 / 255, 0.35);
+            ctx.strokeStyle = Theme.copperA(0.35);
             ctx.stroke();
 
             // Cotas: uma medida do vão do arco, como num desenho técnico.
@@ -163,7 +165,7 @@ PanelWindow {
         text: "vão " + Math.round(backdrop.archR * 2)
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 10
+        font.pixelSize: Theme.fsMeta
         font.letterSpacing: 2
         font.capitalization: Font.AllUppercase
     }
@@ -175,7 +177,7 @@ PanelWindow {
         text: Weather.ready ? Place.coords(Weather.data.lat, Weather.data.lon) : ""
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 10
+        font.pixelSize: Theme.fsMeta
         font.letterSpacing: 2
         font.capitalization: Font.AllUppercase
     }
@@ -184,13 +186,13 @@ PanelWindow {
     Row {
         x: backdrop.frameL + 36
         y: backdrop.frameT + 30
-        spacing: 14
+        spacing: Theme.spaceXl
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: 7
             height: 7
-            radius: 4
+            radius: Theme.radiusMid
             color: Theme.copper
         }
 
@@ -199,7 +201,7 @@ PanelWindow {
             text: "Mk"
             color: Theme.text
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
             font.capitalization: Font.AllUppercase
             font.letterSpacing: 2.4
         }
@@ -219,7 +221,7 @@ PanelWindow {
                     : backdrop.subject !== "" ? " · " + backdrop.subject.toUpperCase() : "")
             color: Theme.textDim
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
             font.letterSpacing: 2.4
         }
     }
@@ -229,7 +231,7 @@ PanelWindow {
         id: bigLetter
         x: backdrop.frameL + 30
         y: backdrop.frameT + backdrop.height * 0.08
-        spacing: 14
+        spacing: Theme.spaceXl
         visible: Settings.get("backdrop.letter")
         opacity: backdrop.empty ? 1 : 0.4
 
@@ -250,7 +252,7 @@ PanelWindow {
             text: String(backdrop.wsId).padStart(2, "0")
             color: Theme.copper
             font.family: Theme.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.fsBody
             font.letterSpacing: 2
         }
     }
@@ -273,7 +275,7 @@ PanelWindow {
             text: backdrop.subject !== "" && !backdrop.hasProject ? backdrop.subject : "o que vai acontecer aqui?"
             color: Theme.textSoft
             font.family: Theme.serif
-            font.pixelSize: 24
+            font.pixelSize: Theme.fsHero
             font.italic: true
             font.weight: Font.Light
             bottomPadding: backdrop.subject !== "" && !backdrop.hasProject ? 6 : 24
@@ -284,7 +286,7 @@ PanelWindow {
             text: backdrop.subjectDesc
             color: Theme.textDim
             font.family: Theme.sans
-            font.pixelSize: 13
+            font.pixelSize: Theme.fsText
             bottomPadding: 22
         }
 
@@ -317,7 +319,7 @@ PanelWindow {
                     text: hint.modelData.what
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 2
                 }
@@ -337,7 +339,7 @@ PanelWindow {
                     text: hint.modelData.key
                     color: Theme.text
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 2
                 }
@@ -382,13 +384,13 @@ PanelWindow {
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         x: 16
-                        spacing: 4
+                        spacing: Theme.spaceXs
 
                         Text {
                             text: parent.parent.modelData.k
                             color: Theme.textFaint
                             font.family: Theme.mono
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.fsLabel
                             font.capitalization: Font.AllUppercase
                             font.letterSpacing: 1.8
                         }
@@ -397,7 +399,7 @@ PanelWindow {
                             text: parent.parent.modelData.v
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fsSmall
                             font.letterSpacing: 1.4
                         }
                     }
@@ -413,7 +415,7 @@ PanelWindow {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         sourceSize: Qt.size(backdrop.width, backdrop.height)
-        visible: Wallpaper.current !== ""
+        visible: backdrop.image !== ""
     }
 
     // A troca (issue 22): "maré" (de fábrica, Ajustes › Fundo) sobe a imagem
@@ -431,7 +433,7 @@ PanelWindow {
         sourceSize: Qt.size(backdrop.width, backdrop.height)
         // Na maré quem desenha é o shader (com esta imagem como textura).
         opacity: backdrop.tide ? 0 : backdrop.reveal
-        source: Wallpaper.current !== "" ? "file://" + Wallpaper.current : ""
+        source: backdrop.image !== "" ? "file://" + backdrop.image : ""
 
         // A imagem nova carrega por baixo e entra por cima da antiga.
         onStatusChanged: {
@@ -453,7 +455,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        visible: Wallpaper.current !== ""
+        visible: backdrop.image !== ""
         color: Theme.ground
         opacity: Settings.get("backdrop.dim")
     }
@@ -474,7 +476,13 @@ PanelWindow {
         // a de baixo terminou de carregar (ela carrega em segundo plano: se a
         // de cima sumisse já, aparecia o papel de parede antigo).
         ScriptAction {
-            script: shown.source = incoming.source
+            script: {
+                shown.source = incoming.source;
+                // A imagem de todas está no fundo: a cor dela pode valer agora.
+                // (Uma imagem só desta tela não muda a cor.)
+                if (backdrop.image === Wallpaper.current)
+                    Wallpaper.landed = Wallpaper.current;
+            }
         }
     }
 

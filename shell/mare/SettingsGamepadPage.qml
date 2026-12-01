@@ -59,7 +59,7 @@ ColumnLayout {
         Layout.bottomMargin: 6
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.fsLabel
         font.letterSpacing: Theme.labelSpacing
     }
 
@@ -68,7 +68,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: Theme.textSoft
         font.family: Theme.sans
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsText
         lineHeight: 1.3
     }
 
@@ -82,7 +82,7 @@ ColumnLayout {
             : "nenhum controle Xbox no cabo"
         color: page.controllers.length > 0 ? Theme.text : Theme.textDim
         font.family: Theme.serif
-        font.pixelSize: 16
+        font.pixelSize: Theme.fsTitle
         font.italic: page.controllers.length === 0
         wrapMode: Text.WordWrap
     }
@@ -92,11 +92,11 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        spacing: 16
+        spacing: Theme.space2xl
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 4
+            spacing: Theme.spaceXs
 
             Text {
                 text: page.installed
@@ -104,7 +104,7 @@ ColumnLayout {
                     : "driver do kernel (só os botões)"
                 color: page.installed ? Theme.copper : Theme.text
                 font.family: Theme.sans
-                font.pixelSize: 15
+                font.pixelSize: Theme.fsGlyph
             }
             Line {
                 text: page.installed

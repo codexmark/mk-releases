@@ -135,3 +135,7 @@ has "$stats" 'readonly property int slowInterval: 60000'
 
 t "o IPC stats mostra as leituras"
 has "$(<"$REPO/shell/mare/Mare.qml")" 'function stats(): string {'
+
+t "folha que pede atenção ganha um ponto de cobre embaixo da letra, menos a atual (issue 24)"
+has "$bar" 'readonly property bool urgent: !active && spaces.existing.some(w => w.id === wsId && w.urgent)'
+has "$(sed -n '/visible: space.urgent/,/color:/p' <<<"$bar")" 'color: Theme.copper'

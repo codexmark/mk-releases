@@ -37,6 +37,7 @@ qs -p ~/.config/mk/shell ipc call mare <função> [argumentos]
 | `settings` | `page` | abre os Ajustes na página; `""` abre na última |
 | `set` | `key`, `value` | muda um ajuste, como o painel faria; recusa o que o esquema não aceita |
 | `get` | `key` | o valor que vale agora, em JSON |
+| `media` | `action` | o player em destaque: `estado` (JSON), `toggle`, `next`, `previous`, `seek:<s>` |
 | `extension` | `id`, `action` | as extensões locais: `on`, `off` ou `estado` de uma; `extension todas estado` lista as achadas ([[Extensões]]) |
 | `switcher` | `direction` | Alt+Tab: `prev` volta; outro valor avança |
 | `shot` | `mode` | captura sem painel: `copiar`, `area`, `janela`, `tela` |

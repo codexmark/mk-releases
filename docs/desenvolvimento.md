@@ -252,10 +252,24 @@ inventário do código. Lê só o `/proc` e os arquivos; sem root nem rede. O
 protocolo, os números de referência e as metas de regressão estão em
 [`baseline-mare.md`](baseline-mare.md).
 
+### `bin/mare-media-check`
+
+```
+bin/mare-media-check     # o Maré com dois players MPRIS falsos, no aninhado (sai com 0 se tudo passou)
+```
+
+Confere o Maré com players MPRIS de verdade no barramento (issue 20):
+troca de player, pausa e avanço pedidos pelo Maré, a perda de um player e
+de todos, e uma capa que não existe. Os players são o
+`tests/tools/mpris-fake`, num Hyprland aninhado com D-Bus próprio
+(`MK_DEV_DBUS=1` no `dev-shot`): nada aparece na sua sessão. O `dev-shot`
+ganhou `sh <linha>`, que roda algo no ambiente do aninhado.
+
 ### `bin/mare-frames`
 
 ```
 bin/mare-frames medir saida.json [comando]...   # cenário no aninhado: o tempo de quadro (JSON + resumo)
+bin/mare-frames sessao [segundos]               # o mesmo na sua sessão de verdade (reinicia o Maré duas vezes)
 bin/mare-frames resumo <log do qs>              # só o resumo de um log (MK_DEV_LOG do dev-shot)
 ```
 

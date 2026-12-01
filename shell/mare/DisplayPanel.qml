@@ -15,23 +15,23 @@ Item {
         x: 22
         y: 20
         width: parent.width - 44
-        spacing: 16
+        spacing: Theme.space2xl
 
         RowLayout {
             visible: Display.hasBacklight
             Layout.fillWidth: true
-            spacing: 14
+            spacing: Theme.spaceXl
 
             Text {
                 text: "󰃠"
                 color: Projects.accent
                 font.family: Theme.mono
-                font.pixelSize: 18
+                font.pixelSize: Theme.fsHeading
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: Theme.spaceMd
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -40,7 +40,7 @@ Item {
                         text: "Brilho"
                         color: Theme.text
                         font.family: Theme.sans
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsText
                         Layout.fillWidth: true
                     }
 
@@ -48,7 +48,7 @@ Item {
                         text: Math.round(Display.brightness * 100) + "%"
                         color: Theme.textDim
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.fsBody
                     }
                 }
 
@@ -60,13 +60,13 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         height: 4
-                        radius: 2
+                        radius: Theme.radiusSmall
                         color: Theme.line
 
                         Rectangle {
                             width: parent.width * Display.brightness
                             height: parent.height
-                            radius: 2
+                            radius: Theme.radiusSmall
                             color: Projects.accent
                         }
                     }
@@ -89,7 +89,7 @@ Item {
             text: "Esta tela não tem controle de brilho."
             color: Theme.textDim
             font.family: Theme.sans
-            font.pixelSize: 13
+            font.pixelSize: Theme.fsText
         }
 
         Rectangle {
@@ -100,46 +100,46 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 14
+            spacing: Theme.spaceXl
 
             Text {
                 text: "󰖔"
-                color: Display.nightLight ? "#F2B84B" : Theme.textSoft
+                color: Display.nightLight ? Theme.night : Theme.textSoft
                 font.family: Theme.mono
-                font.pixelSize: 18
+                font.pixelSize: Theme.fsHeading
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: Theme.spaceHair
 
                 Text {
                     text: "Luz noturna"
                     color: Theme.text
                     font.family: Theme.sans
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsText
                 }
 
                 Text {
                     text: Display.nightLight ? Display.nightTemperature + " K · tela mais quente" : "desligada"
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                 }
             }
 
             Rectangle {
                 width: 36
                 height: 20
-                radius: 2
-                color: Display.nightLight ? "#F2B84B" : Theme.line
+                radius: Theme.radiusSmall
+                color: Display.nightLight ? Theme.night : Theme.line
 
                 Rectangle {
                     x: Display.nightLight ? parent.width - width - 2 : 2
                     y: 2
                     width: 16
                     height: 16
-                    radius: 2
+                    radius: Theme.radiusSmall
                     color: Theme.ground
 
                     Behavior on x {

@@ -43,3 +43,23 @@ if command -v qsb >/dev/null || [[ -x /usr/lib/qt6/bin/qsb ]]; then
 else
   exists "$REPO/shell/mare/shaders/tide.frag.qsb"
 fi
+
+t "a galeria filtra pelo nome com o motor da busca, e o campo já vem em foco (issue 22)"
+wp=$(<"$REPO/shell/mare/WallpaperPanel.qml")
+has "$wp" 'import "Search.js" as Search'
+has "$wp" 'Search.ranked(query, Wallpaper.files.map(f => ({ title: panel.nameOf(f), path: f })), Wallpaper.files.length)'
+has "$wp" 'filter.forceActiveFocus();'
+has "$wp" 'onQueryChanged: page = 0'
+
+t "papel de parede por tela: cada tela mostra a dela, ou a de todas; a cor segue a de todas (issue 22)"
+wp=$(<"$REPO/shell/mare/Wallpaper.qml")
+has "$wp" 'return perScreen[name] || current;'
+has "$wp" 'store.setText(JSON.stringify({ path: current, primary: primary, telas: perScreen }, null, 2) + "\n");'
+has "$wp" 'else if ((landed === current || everyScreenOwn) && primaryFor === current)'
+has "$wp" 'function setScreen(name: string, path: string): void {'
+bd=$(<"$REPO/shell/mare/Backdrop.qml")
+has "$bd" 'readonly property string image: Wallpaper.pathFor(screen ? screen.name : "")'
+has "$bd" 'if (backdrop.image === Wallpaper.current)'
+pn=$(<"$REPO/shell/mare/WallpaperPanel.qml")
+has "$pn" 'Wallpaper.setFor(panel.screenName, thumb.modelData);'
+has "$pn" 'readonly property string screenName: Mare.at'

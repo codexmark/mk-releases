@@ -118,12 +118,12 @@ Item {
         x: 18
         y: 18
         width: parent.width - 36
-        spacing: 10
+        spacing: Theme.space
 
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 46
-            radius: 2
+            radius: Theme.radiusSmall
             color: Theme.surfaceLow
             border.width: 1
             border.color: Theme.line
@@ -132,13 +132,13 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: 14
                 anchors.rightMargin: 14
-                spacing: 10
+                spacing: Theme.space
 
                 Text {
                     text: "󰅌"
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.fsTitle
                 }
 
                 TextInput {
@@ -147,7 +147,7 @@ Item {
                     color: Theme.text
                     selectionColor: Projects.accent
                     font.family: Theme.sans
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.fsTitle
                     clip: true
                     onTextChanged: panel.query = text
 
@@ -189,7 +189,7 @@ Item {
                 required property int index
                 Layout.fillWidth: true
                 implicitHeight: 40
-                radius: 2
+                radius: Theme.radiusSmall
                 color: index === panel.sel ? Theme.raised : "transparent"
 
                 Behavior on color {
@@ -200,20 +200,20 @@ Item {
                     anchors.fill: parent
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
-                    spacing: 12
+                    spacing: Theme.spaceLg
 
                     Text {
                         text: row.modelData.image ? "󰋩" : "󰦨"
                         color: row.index === panel.sel ? Projects.accent : Theme.textDim
                         font.family: Theme.mono
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsLead
                     }
 
                     Text {
                         text: row.modelData.text
                         color: Theme.text
                         font.family: row.modelData.image ? Theme.sans : Theme.mono
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsText
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -234,7 +234,7 @@ Item {
             text: panel.entries.length === 0 ? "Nada copiado ainda." : "Nada encontrado para \"" + panel.query + "\""
             color: Theme.textDim
             font.family: Theme.sans
-            font.pixelSize: 13
+            font.pixelSize: Theme.fsText
             Layout.leftMargin: 12
             Layout.preferredHeight: 42
             verticalAlignment: Text.AlignVCenter
@@ -247,7 +247,7 @@ Item {
                 text: panel.entries.length + " itens · Enter copia · Del apaga"
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.fsSmall
                 Layout.fillWidth: true
             }
 

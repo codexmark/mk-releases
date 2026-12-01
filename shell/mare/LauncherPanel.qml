@@ -75,7 +75,8 @@ Item {
             icon: "",
             glyph: "→",
             accent: Theme.accentFor(d.name),
-            run: () => panel.goToProject(d, ws)
+            run: () => panel.goToProject(d, ws),
+            alt: { label: "abrir o lazygit no projeto", run: () => Projects.openIn(d.dir, "lazygit") }
         };
     })
 
@@ -124,7 +125,9 @@ Item {
             icon: "",
             glyph: Theme.wsName(f.id),
             accent: Theme.textDim,
-            run: () => Hypr.workspace(f.id)
+            run: () => Hypr.workspace(f.id),
+            // Shift + Enter: leva a janela em foco para lá (se há uma).
+            alt: Hyprland.activeToplevel ? { label: "levar a janela atual para lá", run: () => Hypr.moveWindowTo(f.id) } : null
         })) : []
 
     // Os papéis de parede pelo nome do arquivo ("duna", "madeira"): troca.
@@ -157,17 +160,41 @@ Item {
         }];
     }
 
+    // O histórico (History.qml, opcional): cada item ganha `boost` (o quanto
+    // você o abre) e `prov` (de onde veio, para anotar ao abrir). Sem o
+    // histórico, as listas passam como estão. Refeito quando o histórico ou a
+    // lista mudam, não a cada tecla.
+    function boosted(list, id) {
+        if (!History.on)
+            return list;
+        const now = Date.now();
+        return list.map(i => Object.assign({}, i, { prov: id, boost: History.boostOf(Search.historyKey(id, i), now) }));
+    }
+    readonly property var projectCommandsB: boosted(projectCommands, "projeto")
+    readonly property var shellCommandsB: boosted(shellCommands, "mare")
+    readonly property var projectsB: boosted(projects, "projetos")
+    readonly property var appsB: boosted(apps, "apps")
+    readonly property var settingsItemsB: boosted(settingsItems, "ajustes")
+    // Com a busca vazia, os três que você abriu por último vêm primeiro.
+    readonly property var recentItems: History.on && History.size > 0
+        ? projectCommandsB.concat(shellCommandsB, projectsB, appsB, settingsItemsB)
+            .filter(i => History.lastOf(Search.historyKey(i.prov, i)) > 0)
+            .sort((a, b) => History.lastOf(Search.historyKey(b.prov, b)) - History.lastOf(Search.historyKey(a.prov, a)))
+            .slice(0, 3)
+        : []
+
     // As fontes da busca (contrato no Search.js): só listas prontas, nunca
     // funções que o Search.js chame de volta. Com a busca vazia, as `idle`
     // na ordem; com texto, tudo pontuado junto. Os ajustes valem um pouco
     // menos que um app de nome igual e entram no máximo três de cada vez.
     readonly property var providers: [
         { id: "conta", first: true, items: query.trim() === "" ? [] : calcItems(query) },
-        { id: "projeto", idle: true, items: projectCommands },
-        { id: "mare", idle: true, items: shellCommands },
-        { id: "projetos", idle: true, items: projects },
-        { id: "apps", idle: true, items: apps },
-        { id: "ajustes", weight: 0.85, limit: 3, items: settingsItems },
+        { id: "recentes", idle: true, items: query.trim() === "" ? recentItems : [] },
+        { id: "projeto", idle: true, items: projectCommandsB },
+        { id: "mare", idle: true, items: shellCommandsB },
+        { id: "projetos", idle: true, items: projectsB },
+        { id: "apps", idle: true, items: appsB },
+        { id: "ajustes", weight: 0.85, limit: 3, items: settingsItemsB },
         { id: "folhas", weight: 0.95, items: folhaItems },
         { id: "papeis", weight: 0.8, limit: 3, items: wallpaperItems },
         { id: "extensoes", weight: 0.9, limit: 5, items: extensionItems }
@@ -221,13 +248,18 @@ Item {
         Projects.openIn(d.dir, "");
     }
 
-    function launch(index) {
+    // `secondary`: a ação alternativa do item (Shift + Enter), se ele tem.
+    function launch(index, secondary) {
         const item = results[index];
         if (!item)
             return;
+        const action = secondary && item.alt ? item.alt.run : item.run;
+        // Anota no histórico (se ligado), pelo provedor de onde o item veio.
+        if (item.prov)
+            History.record(Search.historyKey(item.prov, item));
         Mare.close();
         // Um comando que abre outro painel o faz depois de fechar este.
-        Qt.callLater(item.run);
+        Qt.callLater(action);
     }
 
     ColumnLayout {
@@ -256,7 +288,7 @@ Item {
             selectionColor: Theme.copper
             selectedTextColor: Theme.ground
             font.family: Theme.serif
-            font.pixelSize: 30
+            font.pixelSize: Theme.fsIcon
             font.weight: Font.Light
             cursorDelegate: Rectangle {
                 width: 2
@@ -270,7 +302,7 @@ Item {
                 text: "apps, projetos, comandos"
                 color: Theme.textFaint
                 font.family: Theme.serif
-                font.pixelSize: 30
+                font.pixelSize: Theme.fsIcon
                 font.weight: Font.Light
                 font.italic: true
             }
@@ -283,7 +315,7 @@ Item {
                     panel.sel = Math.max(panel.sel - 1, 0);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    panel.launch(panel.sel);
+                    panel.launch(panel.sel, (event.modifiers & Qt.ShiftModifier) !== 0);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Escape) {
                     Mare.close();
@@ -340,13 +372,13 @@ Item {
                     anchors.fill: parent
                     anchors.leftMargin: 14
                     anchors.rightMargin: 10
-                    spacing: 14
+                    spacing: Theme.spaceXl
 
                     Text {
                         text: String(row.index + 1).padStart(2, "0")
                         color: row.current ? Theme.copper : Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fsSmall
                         font.letterSpacing: 1.2
                     }
 
@@ -368,7 +400,7 @@ Item {
                             text: row.modelData.glyph
                             color: row.current ? Theme.copper : Theme.textDim
                             font.family: Theme.icons
-                            font.pixelSize: 15
+                            font.pixelSize: Theme.fsGlyph
                         }
                     }
 
@@ -376,7 +408,7 @@ Item {
                         text: row.modelData.title
                         color: row.current ? Theme.text : Theme.textSoft
                         font.family: Theme.sans
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsLead
                         elide: Text.ElideRight
                         Layout.maximumWidth: 240
                     }
@@ -388,11 +420,14 @@ Item {
                         color: Theme.hairline
                     }
 
+                    // Na linha escolhida, se o item tem ação alternativa, ela
+                    // aparece no lugar do detalhe (Shift + Enter faz).
                     Text {
-                        text: row.modelData.detail
-                        color: Theme.textDim
+                        readonly property bool hint: !!(row.current && row.modelData.alt)
+                        text: hint ? "⇧↵ " + row.modelData.alt.label : row.modelData.detail
+                        color: hint ? Theme.copper : Theme.textDim
                         font.family: Theme.mono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.fsMeta
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 1.2
                         elide: Text.ElideRight
@@ -408,7 +443,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onPositionChanged: panel.sel = row.index
-                    onClicked: panel.launch(row.index)
+                    onClicked: mouse => panel.launch(row.index, (mouse.modifiers & Qt.ShiftModifier) !== 0)
                 }
             }
         }
@@ -420,7 +455,7 @@ Item {
             text: "nada encontrado para “" + panel.query + "”"
             color: Theme.textDim
             font.family: Theme.serif
-            font.pixelSize: 15
+            font.pixelSize: Theme.fsGlyph
             font.italic: true
         }
     }

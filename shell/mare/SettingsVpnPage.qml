@@ -332,7 +332,7 @@ ColumnLayout {
     component Label: Text {
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.fsLabel
         font.capitalization: Font.AllUppercase
         font.letterSpacing: Theme.labelSpacing
     }
@@ -351,7 +351,7 @@ ColumnLayout {
             text: parent.value !== "" ? parent.value : "—"
             color: Theme.text
             font.family: Theme.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.fsBody
             elide: Text.ElideRight
         }
     }
@@ -368,17 +368,17 @@ ColumnLayout {
         visible: page.active.length > 0
         Layout.fillWidth: true
         Layout.topMargin: 18
-        spacing: 12
+        spacing: Theme.spaceLg
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Theme.space
 
             Text {
                 text: "󰦝"
                 color: Theme.copper
                 font.family: Theme.icons
-                font.pixelSize: 16
+                font.pixelSize: Theme.fsTitle
             }
 
             Text {
@@ -386,7 +386,7 @@ ColumnLayout {
                 text: page.active.length > 1 ? page.active.length + " túneis abertos" : "túnel aberto"
                 color: Theme.textSoft
                 font.family: Theme.serif
-                font.pixelSize: 16
+                font.pixelSize: Theme.fsTitle
                 font.italic: true
                 font.weight: Font.Light
             }
@@ -398,7 +398,7 @@ ColumnLayout {
             RowLayout {
                 required property var modelData
                 Layout.fillWidth: true
-                spacing: 16
+                spacing: Theme.space2xl
 
                 InfoPair { label: "vpn"; value: modelData.name }
                 InfoPair { label: "interface"; value: modelData.iface }
@@ -433,13 +433,13 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: 20
         Layout.bottomMargin: 20
-        spacing: 6
+        spacing: Theme.spaceSm
 
         Text {
             text: page.info.nm === false ? "o networkmanager não respondeu." : "nenhuma vpn guardada."
             color: Theme.textSoft
             font.family: Theme.serif
-            font.pixelSize: 18
+            font.pixelSize: Theme.fsHeading
             font.italic: true
             font.weight: Font.Light
         }
@@ -451,7 +451,7 @@ ColumnLayout {
             text: "Traga o arquivo que o provedor ou o seu servidor entrega: .conf para WireGuard, .ovpn para OpenVPN. Ele entra logo abaixo e a conexão fica aqui, desligada, até você ligar."
             color: Theme.textDim
             font.family: Theme.sans
-            font.pixelSize: 12
+            font.pixelSize: Theme.fsBody
             lineHeight: 1.35
         }
     }
@@ -497,7 +497,7 @@ ColumnLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 14
                     anchors.rightMargin: 12
-                    spacing: 14
+                    spacing: Theme.spaceXl
 
                     // Nome e estado: clicar aqui abre os detalhes. A chave fica
                     // fora desta área, para o clique nela não abrir também.
@@ -515,13 +515,13 @@ ColumnLayout {
                                 text: entry.modelData.name
                                 color: entry.on ? Theme.text : Theme.textSoft
                                 font.family: Theme.sans
-                                font.pixelSize: 14
+                                font.pixelSize: Theme.fsLead
                                 elide: Text.ElideRight
                             }
 
                             Row {
                                 width: parent.width
-                                spacing: 8
+                                spacing: Theme.spaceMd
 
                                 Label {
                                     id: kindLabel
@@ -535,7 +535,7 @@ ColumnLayout {
                                         + (entry.on && entry.modelData.ip !== "" ? "  ·  " + entry.modelData.ip : "")
                                     color: entry.on || entry.failed ? Theme.copper : Theme.textDim
                                     font.family: Theme.mono
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fsMeta
                                     elide: Text.ElideRight
                                 }
                             }
@@ -555,7 +555,7 @@ ColumnLayout {
                         text: entry.open ? "󰅃" : "󰅀"
                         color: Theme.textFaint
                         font.family: Theme.icons
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsLead
                     }
 
                     MkToggle {
@@ -574,11 +574,11 @@ ColumnLayout {
                 Layout.rightMargin: 12
                 Layout.topMargin: 6
                 Layout.bottomMargin: 14
-                spacing: 12
+                spacing: Theme.spaceLg
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 16
+                    spacing: Theme.space2xl
 
                     InfoPair { label: "tipo"; value: page.kindName(entry.modelData) }
                     InfoPair { label: "interface"; value: entry.modelData.iface }
@@ -597,7 +597,7 @@ ColumnLayout {
                     text: "Esta conexão pede usuário e senha. O Mk não guarda nem repassa a senha: ao ligar, abre um terminal e o NetworkManager pergunta ali."
                     color: Theme.textDim
                     font.family: Theme.serif
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsText
                     font.italic: true
                     lineHeight: 1.3
                 }
@@ -609,7 +609,7 @@ ColumnLayout {
                     text: page.errors[entry.modelData.uuid] || ""
                     color: Theme.copper
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                 }
 
                 // O NetworkManager só liga sozinho o WireGuard; nas VPNs de
@@ -617,14 +617,14 @@ ColumnLayout {
                 RowLayout {
                     visible: entry.modelData.type === "wireguard"
                     Layout.fillWidth: true
-                    spacing: 12
+                    spacing: Theme.spaceLg
 
                     Text {
                         Layout.fillWidth: true
                         text: "conectar ao iniciar"
                         color: Theme.textSoft
                         font.family: Theme.sans
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsText
                     }
 
                     MkToggle {
@@ -642,14 +642,14 @@ ColumnLayout {
                     text: "O NetworkManager não liga sozinho uma vpn de plugin: esta se liga à mão, aqui."
                     color: Theme.textFaint
                     font.family: Theme.serif
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsText
                     font.italic: true
                     lineHeight: 1.3
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: Theme.spaceMd
 
                     PillButton {
                         visible: entry.modelData.type === "vpn" && !entry.on
@@ -683,7 +683,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: 76
-        radius: 3
+        radius: Theme.radius
         color: dropArea.containsDrag ? Theme.wash : "transparent"
         border.width: 1
         border.color: dropArea.containsDrag ? Theme.copper : Theme.hairline
@@ -701,7 +701,7 @@ ColumnLayout {
                 text: dropArea.containsDrag ? "pode soltar" : "solte o arquivo aqui"
                 color: dropArea.containsDrag ? Theme.copper : Theme.textSoft
                 font.family: Theme.serif
-                font.pixelSize: 15
+                font.pixelSize: Theme.fsGlyph
                 font.italic: true
                 font.weight: Font.Light
             }
@@ -733,54 +733,20 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: 12
-        spacing: 10
+        spacing: Theme.space
 
-        Item {
+        MkField {
+            id: pathInput
             Layout.fillWidth: true
-            implicitHeight: 32
-
-            TextInput {
-                id: pathInput
-                anchors.fill: parent
-                anchors.bottomMargin: 5
-                verticalAlignment: TextInput.AlignVCenter
-                color: Theme.text
-                selectionColor: Theme.copper
-                font.family: Theme.mono
-                font.pixelSize: 12
-                clip: true
-                selectByMouse: true
-                cursorDelegate: Rectangle {
-                    width: 2
-                    color: Theme.copper
-                    visible: pathInput.activeFocus
-                }
-                onTextChanged: {
-                    page.importError = "";
-                    if (text !== "")
-                        page.importNote = "";
-                    checkTimer.restart();
-                }
-                Keys.onReturnPressed: page.doImport()
-                Keys.onEnterPressed: page.doImport()
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: pathInput.text === ""
-                    text: "~/Downloads/minha-vpn.conf"
-                    color: Theme.textFaint
-                    font.family: Theme.mono
-                    font.pixelSize: 12
-                }
+            placeholder: "~/Downloads/minha-vpn.conf"
+            error: page.importError !== "" || (page.check.error !== "" && pathInput.text !== "")
+            onTextChanged: {
+                page.importError = "";
+                if (text !== "")
+                    page.importNote = "";
+                checkTimer.restart();
             }
-
-            Rectangle {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: 1
-                color: page.importError !== "" || (page.check.error !== "" && pathInput.text !== "") ? Theme.copper
-                    : pathInput.activeFocus ? Theme.line : Theme.hairline
-            }
+            onAccepted: page.doImport()
         }
 
         PillButton {
@@ -805,7 +771,7 @@ ColumnLayout {
             : ""
         color: page.importError !== "" || (page.importNote === "" && page.check.error !== "") ? Theme.copper : Theme.textDim
         font.family: Theme.mono
-        font.pixelSize: 11
+        font.pixelSize: Theme.fsSmall
     }
 
     // ── o que o sistema sabe falar ─────────────────────────────────────
@@ -838,13 +804,13 @@ ColumnLayout {
                 Layout.preferredHeight: 42
                 Layout.leftMargin: 14
                 Layout.rightMargin: 12
-                spacing: 12
+                spacing: Theme.spaceLg
 
                 Text {
                     text: proto.modelData.name
                     color: proto.modelData.ok ? Theme.textSoft : Theme.textDim
                     font.family: Theme.sans
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fsText
                 }
 
                 Item { Layout.fillWidth: true }
@@ -853,7 +819,7 @@ ColumnLayout {
                     text: proto.modelData.note
                     color: proto.modelData.ok ? Theme.textDim : Theme.copper
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                 }
 
                 PillButton {
@@ -875,7 +841,7 @@ ColumnLayout {
         text: "As conexões ficam no NetworkManager, não no Mk: o que entra aqui também aparece no nmtui e no nmcli."
         color: Theme.textFaint
         font.family: Theme.serif
-        font.pixelSize: 13
+        font.pixelSize: Theme.fsText
         font.italic: true
     }
 }

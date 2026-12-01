@@ -268,7 +268,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: page.noteError ? Theme.copper : Theme.textSoft
         font.family: Theme.serif
-        font.pixelSize: 14
+        font.pixelSize: Theme.fsLead
         font.italic: true
     }
 
@@ -278,7 +278,7 @@ ColumnLayout {
         Layout.bottomMargin: 6
         color: Theme.textFaint
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.fsLabel
         font.letterSpacing: Theme.labelSpacing
     }
 
@@ -290,7 +290,7 @@ ColumnLayout {
 
         Layout.fillWidth: true
         implicitHeight: 34
-        radius: 2
+        radius: Theme.radiusSmall
         color: Theme.ground
         border.width: 1
         border.color: Theme.hairline
@@ -305,7 +305,7 @@ ColumnLayout {
             elide: Text.ElideRight
             color: Theme.textSoft
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
         }
 
         Text {
@@ -316,7 +316,7 @@ ColumnLayout {
             text: cmd.copied ? "copiado" : "copiar"
             color: cmd.copied || copyHover.hovered ? Theme.copper : Theme.textDim
             font.family: Theme.mono
-            font.pixelSize: 10
+            font.pixelSize: Theme.fsMeta
 
             HoverHandler {
                 id: copyHover
@@ -356,13 +356,13 @@ ColumnLayout {
         Row {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
+            spacing: Theme.space
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 6
                 height: 6
-                radius: 3
+                radius: Theme.radius
                 color: Theme.copper
             }
             Text {
@@ -370,7 +370,7 @@ ColumnLayout {
                 text: "impressão ligada"
                 color: Theme.text
                 font.family: Theme.sans
-                font.pixelSize: 14
+                font.pixelSize: Theme.fsLead
             }
         }
 
@@ -380,7 +380,7 @@ ColumnLayout {
             text: page.running && !page.info.enabled ? "CUPS · SÓ ATÉ DESLIGAR" : "CUPS"
             color: Theme.textFaint
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.fsLabel
             font.letterSpacing: Theme.labelSpacing
         }
     }
@@ -392,7 +392,7 @@ ColumnLayout {
         text: "lendo as impressoras…"
         color: Theme.textDim
         font.family: Theme.serif
-        font.pixelSize: 14
+        font.pixelSize: Theme.fsLead
         font.italic: true
     }
 
@@ -401,7 +401,7 @@ ColumnLayout {
         visible: page.info !== null && !page.running
         Layout.fillWidth: true
         implicitHeight: off.implicitHeight + 44
-        radius: 3
+        radius: Theme.radius
         color: Theme.surfaceLow
         border.width: 1
         border.color: Theme.hairline
@@ -417,7 +417,7 @@ ColumnLayout {
                 text: page.installed ? "PARADO" : "NÃO INSTALADO"
                 color: Theme.copper
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.fsLabel
                 font.letterSpacing: Theme.labelSpacing
             }
 
@@ -428,7 +428,7 @@ ColumnLayout {
                 wrapMode: Text.WordWrap
                 color: Theme.text
                 font.family: Theme.serif
-                font.pixelSize: 21
+                font.pixelSize: Theme.fsDisplay
                 font.weight: Font.Light
             }
 
@@ -441,7 +441,7 @@ ColumnLayout {
                 wrapMode: Text.WordWrap
                 color: Theme.textDim
                 font.family: Theme.sans
-                font.pixelSize: 13
+                font.pixelSize: Theme.fsText
                 lineHeight: 1.25
             }
 
@@ -457,7 +457,7 @@ ColumnLayout {
 
             RowLayout {
                 Layout.topMargin: 16
-                spacing: 8
+                spacing: Theme.spaceMd
 
                 PillButton {
                     visible: page.installed
@@ -494,7 +494,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: Theme.textDim
         font.family: Theme.serif
-        font.pixelSize: 14
+        font.pixelSize: Theme.fsLead
         font.italic: true
     }
 
@@ -525,7 +525,7 @@ ColumnLayout {
                 spacing: 5
 
                 Row {
-                    spacing: 10
+                    spacing: Theme.space
 
                     Text {
                         id: title
@@ -534,7 +534,7 @@ ColumnLayout {
                         elide: Text.ElideRight
                         color: row.modelData.default ? Theme.copper : Theme.text
                         font.family: Theme.sans
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsLead
                     }
                     Text {
                         id: tag
@@ -543,7 +543,7 @@ ColumnLayout {
                         text: "PADRÃO"
                         color: Theme.copper
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.fsLabel
                         font.letterSpacing: Theme.labelSpacing
                     }
                 }
@@ -555,7 +555,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                     color: row.modelData.state === "paused" ? Theme.textSoft : Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                 }
 
                 Item {
@@ -566,7 +566,7 @@ ColumnLayout {
                 Flow {
                     id: actions
                     width: parent.width
-                    spacing: 6
+                    spacing: Theme.spaceSm
 
                     PillButton {
                         visible: !row.modelData.default
@@ -635,7 +635,7 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             color: Theme.textDim
             font.family: Theme.sans
-            font.pixelSize: 13
+            font.pixelSize: Theme.fsText
         }
 
         PillButton {
@@ -679,7 +679,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                     color: Theme.text
                     font.family: Theme.sans
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fsLead
                 }
                 Text {
                     width: parent.width
@@ -689,7 +689,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                 }
             }
 
@@ -708,7 +708,7 @@ ColumnLayout {
                     text: "JÁ ADICIONADA"
                     color: Theme.textFaint
                     font.family: Theme.mono
-                    font.pixelSize: 9
+                    font.pixelSize: Theme.fsLabel
                     font.letterSpacing: Theme.labelSpacing
                 }
                 PillButton {
@@ -758,7 +758,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                     color: Theme.textSoft
                     font.family: Theme.sans
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.fsLead
                 }
                 Text {
                     width: parent.width
@@ -766,7 +766,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.fsMeta
                 }
             }
         }
@@ -781,6 +781,6 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         color: Theme.textFaint
         font.family: Theme.sans
-        font.pixelSize: 12
+        font.pixelSize: Theme.fsBody
     }
 }

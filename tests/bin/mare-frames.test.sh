@@ -61,3 +61,27 @@ t "o dev-shot guarda o log e marca o começo dos comandos"
 dev=$(<"$REPO/bin/dev-shot")
 has "$dev" 'cp "$tmp/qs.log" "$MK_DEV_LOG"'
 has "$dev" 'stat -c %s "$tmp/qs.log" >"$MK_DEV_LOG.inicio"'
+
+t "sessao: reinicia o Maré com o registro, espera, guarda o log e reinicia de novo sem ele"
+mkdir -p "$XDG_CONFIG_HOME/mk/shell/scripts" "$XDG_CACHE_HOME/mk"
+: >"$XDG_CONFIG_HOME/mk/shell/scripts/mare-start"
+quadro e 16 1 1 0 >"$XDG_CACHE_HOME/mk/mare.log"
+stub hyprctl ''
+calls_reset
+out=$(MK_FRAMES_SETTLE=0 MK_FRAMES_OUT=$SBX/sessao.log bash "$mf" sessao 5 2>"$SBX/err")
+eq 0 $?
+has "$out" '"frames":0,'
+c=$(<"$SBX/calls")
+like "$c" 'hyprctl dispatch hl\.dsp\.exec_cmd\("QT_LOGGING_RULES=qt\.scenegraph\.time\.renderloop=true bash .*/mk/shell/scripts/mare-start --restart"\)'
+like "$c" 'hyprctl dispatch hl\.dsp\.exec_cmd\("bash .*/mk/shell/scripts/mare-start --restart"\)'
+eq 2 "$(grep -c 'hyprctl dispatch' <<<"$c")"
+exists "$SBX/sessao.log"
+has "$(cat "$SBX/err")" "o Maré voltou ao normal"
+
+t "sessao: segundos fora de 5 a 3600, ou sem o Maré instalado, recusa sem mexer em nada"
+calls_reset
+fails bash "$mf" sessao 2
+fails bash "$mf" sessao abc
+rm -f "$XDG_CONFIG_HOME/mk/shell/scripts/mare-start"
+fails bash "$mf" sessao 10
+eq "" "$(<"$SBX/calls")"

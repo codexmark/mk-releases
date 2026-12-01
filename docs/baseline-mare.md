@@ -169,8 +169,8 @@ hardware (ou um novo ponto de partida anotado aqui, se a máquina mudar):
 | CPU do `qs` em repouso (60 s, duas telas) | 0,27% | ≤ 0,5% |
 | CPU dos subprocessos em repouso | 0,60% (antes da #20) | ~0 sem som (sem `cava`) |
 | CPU dos processos curtos (`reaped_cpu_pct`) | 0,70% (antes da #19) | ≤ 0,1% |
-| Memória privada ao subir (aninhado, uma tela) | 244 MB (256–269 depois da #26) | ≤ +10% (268 MB) |
-| Memória privada ao subir (aninhado, duas telas) | 331 MB (342–355 depois da #26) | ≤ +10% (364 MB) |
+| Memória privada ao subir (aninhado, uma tela) | 244 MB (246–255 depois da #26) | ≤ +10% (268 MB) |
+| Memória privada ao subir (aninhado, duas telas) | 331 MB (330–333 depois da #26) | ≤ +10% (364 MB) |
 | Maré de pé depois do compositor (aninhado) | 0,42 s | ≤ 0,55 s |
 | Subprocessos em repouso | 3 | ≤ 3 |
 | Timers sempre ligados abaixo de 1 s | 0 | 0 |
@@ -184,10 +184,10 @@ limite, e a próxima coisa que crescer o Maré precisa de medida antes.
 
 ## Limitações (o que esta linha de base ainda não tem)
 
-- **Tempo de quadro na sessão de verdade:** o `mare-frames` mede no
-  aninhado (a tela virtual desenha). Na sessão, seria o mesmo registro do Qt
-  (`QT_LOGGING_RULES=qt.scenegraph.time.renderloop=true`) no `qs` da sessão,
-  que exige reiniciar o Maré; ainda sem roteiro.
+- **Tempo de quadro na sessão de verdade:** o roteiro existe
+  (`bin/mare-frames sessao 60`: reinicia o Maré com o registro do Qt, você usa
+  normalmente, ele volta ao normal e resume), mas ainda não há números: quem
+  roda é a pessoa, na sessão dela.
 - **GPU:** o `idle` amostra a ocupação da placa (`gpu_busy_percent`, a cada
   0,5 s) e a memória de vídeo, em `"gpu"`; só placas que dizem a ocupação
   (amdgpu). Na sessão, em repouso: 0,0% de média e 744 MB de memória de

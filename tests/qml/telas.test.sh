@@ -15,7 +15,8 @@ item=$(<"$REPO/shell/mare/IslandItem.qml")
 t "cada tela sabe se o painel é dela, e o painel, a busca e os Ajustes seguem isso (não o foco)"
 has "$mon" 'readonly property bool here: Quickshell.screens.length === 1 || Mare.at === modelData.name'
 has "$mon" $'id: tide\n        screen: scope.modelData\n        active: scope.here'
-has "$mon" $'id: settings\n        screen: scope.modelData\n        active: scope.here'
+has "$mon" 'active: scope.here && (Mare.sheetMode || (item !== null && item.visible))'
+has "$mon" $'SettingsWindow {\n            screen: scope.modelData\n            active: scope.here'
 has "$mon" 'here: scope.here'
 
 t "a busca fica carregada na tela do painel e na em foco (abrir rápido sem recarregar a cada troca)"
@@ -45,10 +46,24 @@ has "$mare" 'function onScreensChanged() {'
 has "$mare" 'root.screenAmong(root.screen, Quickshell.screens.map(s => s.name)) !== root.screen'
 
 t "as boas-vindas ficam na tela em que apareceram (e voltam ao foco se ela sumir)"
-has "$mon" 'active: Quickshell.screens.length === 1 || Welcome.screen === modelData.name'
+has "$mon" 'readonly property bool welcomeHere: Quickshell.screens.length === 1 || Welcome.screen === modelData.name'
+has "$mon" 'active: scope.welcomeHere && (Welcome.shown || (item !== null && item.visible))'
+
+t "os Ajustes e as boas-vindas só existem enquanto aparecem (memória), e atendem o que foi pedido antes de nascer"
+has "$mon" 'LazyLoader {'
+has "$(<"$REPO/shell/mare/SettingsWindow.qml")" 'if (Mare.settingsFlash !== "" && active) {'
+has "$(<"$REPO/shell/mare/SettingsWindow.qml")" $'Component.onCompleted: {\n        if (open)\n            opened();'
 has "$(<"$REPO/shell/mare/Welcome.qml")" 'screen = Mare.focusedScreen;'
 
 t "o dev-shot reproduz os cenários (foco em outra tela, hotplug)"
 dev=$(<"$REPO/bin/dev-shot")
 has "$dev" 'if [[ $cmd == ctl\ * ]]; then'
 has "$dev" '"ctl output remove HEADLESS-1"'
+
+t "o descanso de tela e a janela de senha (polkit) só existem enquanto aparecem; o agente existe sempre"
+has "$mon" 'active: Mare.saver && !Lock.locked'
+pk=$(<"$REPO/shell/mare/PolkitDialog.qml")
+has "$pk" 'active: agent.isActive && !Lock.locked'
+like "$pk" 'PolkitAgent \{[[:space:]]+id: agent'
+hasnt "$(sed -n '/LazyLoader {/,$p' <<<"$pk")" 'PolkitAgent {'
+has "$(<"$REPO/shell/mare/ScreenSaver.qml")" $'Component.onCompleted: {\n        if (visible)\n            begin();'

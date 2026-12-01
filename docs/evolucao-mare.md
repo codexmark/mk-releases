@@ -61,6 +61,25 @@ outra).
 | Tempo de quadro p99 nos cenários | — | ≤ 8 ms, nenhum acima | ≤ 8 ms | dentro |
 | Uso repetido (72 aberturas e trocas) | — | a memória não cresceu | sem vazamento | dentro |
 
+**Depois do lançamento** (catálogo de design, player MPRIS, histórico da
+busca, Ghostty, a cor junto com a imagem): uma tela 266–272 MB, média ~269,
+em cima do limite de 268. A diferença para antes (~4 MB) está dentro do ruído
+da medição e nenhuma mudança dessa rodada pesa sozinha; mas o orçamento
+acabou: a próxima coisa que entrar no Maré tem de vir com uma economia
+medida do mesmo tamanho.
+
+**Espaço aberto** (issue 26): os Ajustes (1300 linhas de QML) e as
+boas-vindas existiam sempre, uma janela de cada por tela, mesmo fechados.
+Agora só existem abertos (um `LazyLoader` no `Monitor.qml`). Uma tela voltou
+para 262–265 MB (abaixo do limite) e duas ficaram em 347–359 MB. Os Ajustes
+aparecem em menos de 150 ms depois de pedidos.
+
+**Mais espaço:** o descanso de tela (uma janela por tela) e a janela de
+senha do polkit também existiam sempre. Agora só existem enquanto aparecem (o
+agente de polkit continua registrado). Medido no aninhado: **uma tela 246–255
+MB e duas telas 330–333 MB**, de volta aos números da primeira linha de base
+(244 e 331), com todas as funções novas.
+
 **O que pesa na memória:** a subida de ~244 para ~263 MB com uma tela vem
 de várias partes pequenas (cada uma abaixo do ruído da medição); a maior,
 medida sozinha, era a onda em shader (~9 MB por tela), que agora só existe

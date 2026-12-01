@@ -89,10 +89,10 @@ Item {
         x: 22
         y: 18
         width: parent.width - 44
-        spacing: 14
+        spacing: Theme.spaceXl
 
         Row {
-            spacing: 12
+            spacing: Theme.spaceLg
 
             Repeater {
                 model: panel.shown
@@ -111,7 +111,7 @@ Item {
 
                     width: panel.cardWidth
                     height: 150
-                    radius: 2
+                    radius: Theme.radiusSmall
                     color: Theme.surfaceLow
                     border.width: 1.5
                     border.color: selected ? accent : Theme.line
@@ -134,12 +134,12 @@ Item {
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 10
-                        spacing: 8
+                        spacing: Theme.spaceMd
 
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 84
-                            radius: 6
+                            radius: Theme.radiusLarge
                             color: Theme.ground
                             clip: true
 
@@ -167,18 +167,18 @@ Item {
                             text: card.entry && card.appClass !== "org.quickshell" ? card.entry.name : (card.modelData.title || card.appClass)
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsBody
                             elide: Text.ElideRight
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 6
+                            spacing: Theme.spaceSm
 
                             Rectangle {
                                 implicitWidth: 6
                                 implicitHeight: 6
-                                radius: 3
+                                radius: Theme.radius
                                 color: card.accent
                             }
 
@@ -187,7 +187,7 @@ Item {
                                 text: (card.binding ? card.binding.name : "livre") + " · " + (card.modelData.workspace ? card.modelData.workspace.id : "")
                                 color: Theme.textDim
                                 font.family: Theme.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.fsSmall
                                 elide: Text.ElideRight
                             }
                         }
@@ -210,7 +210,7 @@ Item {
                 : "Tab avança · soltar Alt abre · " + (panel.sel + 1) + " de " + panel.count + " janelas"
             color: Theme.textDim
             font.family: Theme.sans
-            font.pixelSize: 12
+            font.pixelSize: Theme.fsBody
         }
     }
 }

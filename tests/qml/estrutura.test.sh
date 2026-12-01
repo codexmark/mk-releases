@@ -6,26 +6,27 @@
 
 mare=$REPO/shell/mare
 
-mapfile -t panels < <(sed -n '/readonly property var panels:/,/\]/p' "$mare/Mare.qml" | grep -oE '"[a-z]+"' | tr -d '"')
+# O registro dos painéis (Panels.js): "id:arquivo" por linha.
+reg=$(sed -nE 's/^\s*\{ id: "([a-z]+)", file: "([A-Za-z]*)".*/\1:\2/p' "$mare/Panels.js")
+mapfile -t panels < <(cut -d: -f1 <<<"$reg")
 
-t "Mare.panels foi lido (a lista não mudou de formato)"
-ok test "${#panels[@]}" -ge 15
+t "o registro dos painéis foi lido (a lista não mudou de formato), e o Mare usa ele"
+ok test "${#panels[@]}" -ge 17
+has "$(<"$mare/Mare.qml")" 'readonly property var panels: Registry.ids(Registry.panels)'
 
-t "todo painel de Mare.panels tem case no Tide e arquivo <Nome>Panel.qml"
-for p in "${panels[@]}"; do
-  [[ $p == settings ]] && continue
-  file=${p^}Panel.qml
-  [[ -f $mare/$file ]] || _fail "falta o arquivo $file (painel $p)"
-  # O launcher tem um Loader próprio (fica carregado); os outros, um case.
-  grep -qE "case \"$p\": return|sourceComponent: ${p}Panel" "$mare/Tide.qml" || _fail "o Tide não carrega o painel $p"
-  grep -qE "Component \{ id: ${p}Panel; ${p^}Panel \{\} \}" "$mare/Tide.qml" || _fail "falta o Component de $p no Tide"
-done
+t "todo painel do registro tem o arquivo, e o Tide carrega pelo registro (sem switch)"
+while IFS=: read -r p file; do
+  [[ -z $file ]] && continue
+  [[ -f $mare/$file.qml ]] || _fail "falta o arquivo $file.qml (painel $p)"
+done <<<"$reg"
+tide=$(<"$mare/Tide.qml")
+has "$tide" 'source: Registry.fileOf(tide.mode) !== "" ? Qt.resolvedUrl(Registry.fileOf(tide.mode) + ".qml") : ""'
+hasnt "$tide" 'switch (tide.mode)'
 
-t "todo *Panel.qml está registrado em Mare.panels (nenhum painel órfão)"
+t "todo *Panel.qml está no registro (nenhum painel órfão)"
 for f in "$mare"/*Panel.qml; do
-  n=$(basename "$f" Panel.qml)
-  n=${n,}
-  [[ " ${panels[*]} " == *" $n "* ]] || _fail "$(basename "$f") não está em Mare.panels"
+  n=$(basename "$f" .qml)
+  grep -q ":$n$" <<<"$reg" || _fail "$n.qml não está no Panels.js"
 done
 
 t "toda página com arquivo próprio (file no SettingsSchema.js) tem o arquivo, e todo Settings*Page.qml é de uma página"

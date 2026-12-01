@@ -159,6 +159,13 @@ PanelWindow {
             sheet.forceActiveFocus();
         }
     }
+    // Ela só existe enquanto aparece (Monitor.qml): pode nascer já aberta.
+    Component.onCompleted: {
+        if (open) {
+            openedAt = Date.now();
+            sheet.forceActiveFocus();
+        }
+    }
 
     Region {
         id: tagRegion
@@ -204,7 +211,7 @@ PanelWindow {
 
         implicitWidth: Math.max(28, capText.implicitWidth + 18)
         implicitHeight: 26
-        radius: 3
+        radius: Theme.radius
         color: Theme.raised
         border.width: 1
         border.color: lit ? Theme.copper : Theme.line
@@ -225,7 +232,7 @@ PanelWindow {
             text: cap.label
             color: cap.lit ? Theme.copper : Theme.text
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.fsSmall
         }
     }
 
@@ -236,7 +243,7 @@ PanelWindow {
 
         color: linkHover.hovered ? Theme.text : Theme.textDim
         font.family: Theme.serif
-        font.pixelSize: 14
+        font.pixelSize: Theme.fsLead
         font.italic: true
         font.underline: linkHover.hovered
 
@@ -330,7 +337,7 @@ PanelWindow {
             Row {
                 x: 26
                 y: 26
-                spacing: 10
+                spacing: Theme.space
 
                 Image {
                     id: brand
@@ -343,7 +350,7 @@ PanelWindow {
                     text: "boas-vindas"
                     color: Theme.textDim
                     font.family: Theme.serif
-                    font.pixelSize: 17
+                    font.pixelSize: Theme.fsSubtitle
                     font.italic: true
                     font.weight: Font.Light
                 }
@@ -370,7 +377,7 @@ PanelWindow {
                         color: "transparent"
                         border.width: 1
                         border.color: Theme.hairline
-                        radius: 2
+                        radius: Theme.radiusSmall
                     }
 
                     // O painel, saindo da borda de baixo da ilha.
@@ -383,7 +390,7 @@ PanelWindow {
                         color: Theme.raised
                         border.width: 1
                         border.color: Theme.line
-                        radius: 2
+                        radius: Theme.radiusSmall
                         clip: true
 
                         Column {
@@ -419,12 +426,12 @@ PanelWindow {
                         color: Theme.raised
                         border.width: 1
                         border.color: Theme.line
-                        radius: 2
+                        radius: Theme.radiusSmall
 
                         Row {
                             x: 8
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 4
+                            spacing: Theme.spaceXs
                             Rectangle { width: 4; height: 4; radius: 2; color: Theme.copper }
                             Rectangle { width: 4; height: 4; radius: 2; color: Theme.textFaint }
                             Rectangle { width: 4; height: 4; radius: 2; color: Theme.textFaint }
@@ -439,7 +446,7 @@ PanelWindow {
                             anchors.right: parent.right
                             anchors.rightMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 4
+                            spacing: Theme.spaceXs
                             Rectangle { width: 6; height: 2; color: Theme.textFaint }
                             Rectangle { width: 6; height: 2; color: Theme.textFaint }
                         }
@@ -474,10 +481,10 @@ PanelWindow {
 
                     Column {
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: Theme.spaceSm
 
                         Row {
-                            spacing: 6
+                            spacing: Theme.spaceSm
                             KeyCap { label: "shift"; implicitWidth: 76; implicitHeight: 34 }
                             KeyCap { label: "z"; implicitWidth: 34; implicitHeight: 34 }
                             KeyCap { label: "x"; implicitWidth: 34; implicitHeight: 34 }
@@ -485,7 +492,7 @@ PanelWindow {
                             KeyCap { label: "v"; implicitWidth: 34; implicitHeight: 34 }
                         }
                         Row {
-                            spacing: 6
+                            spacing: Theme.spaceSm
                             KeyCap { label: "ctrl"; implicitWidth: 46; implicitHeight: 34 }
                             KeyCap { label: "super"; lit: true; implicitWidth: 56; implicitHeight: 34 }
                             KeyCap { label: "alt"; implicitWidth: 46; implicitHeight: 34 }
@@ -542,7 +549,7 @@ PanelWindow {
                                     text: Theme.wsName(tile.modelData.ws)
                                     color: tile.index === 0 ? Theme.copper : Theme.textDim
                                     font.family: Theme.serif
-                                    font.pixelSize: 26
+                                    font.pixelSize: Theme.fsEmoji
                                     font.weight: Font.Light
                                 }
 
@@ -550,19 +557,19 @@ PanelWindow {
                                     anchors.left: letter.right
                                     anchors.leftMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 4
+                                    spacing: Theme.spaceXs
 
                                     Text {
                                         text: tile.modelData.name
                                         color: tile.modelData.dir !== "" ? Theme.text : Theme.textDim
                                         font.family: Theme.sans
-                                        font.pixelSize: 13
+                                        font.pixelSize: Theme.fsText
                                     }
                                     Text {
                                         text: tile.modelData.dir !== "" ? tile.modelData.dir : "sem pasta"
                                         color: Theme.textFaint
                                         font.family: Theme.mono
-                                        font.pixelSize: 9
+                                        font.pixelSize: Theme.fsLabel
                                     }
                                 }
                             }
@@ -597,7 +604,7 @@ PanelWindow {
                         Column {
                             x: 14
                             y: 28
-                            spacing: 6
+                            spacing: Theme.spaceSm
 
                             Repeater {
                                 model: ["mise", "node", "python", "claude", "codex", "gemini"]
@@ -606,19 +613,19 @@ PanelWindow {
                                     id: toolLine
                                     required property string modelData
                                     required property int index
-                                    spacing: 6
+                                    spacing: Theme.spaceSm
 
                                     Text {
                                         text: toolLine.index === 0 ? "$" : "+"
                                         color: toolLine.index === 0 ? Theme.copper : Theme.textFaint
                                         font.family: Theme.mono
-                                        font.pixelSize: 10
+                                        font.pixelSize: Theme.fsMeta
                                     }
                                     Text {
                                         text: toolLine.modelData
                                         color: toolLine.index === 0 ? Theme.text : Theme.textDim
                                         font.family: Theme.mono
-                                        font.pixelSize: 10
+                                        font.pixelSize: Theme.fsMeta
                                     }
                                 }
                             }
@@ -705,7 +712,7 @@ PanelWindow {
                             text: modelData.text
                             color: modelData.text === "agora" ? Theme.copper : Theme.textFaint
                             font.family: Theme.mono
-                            font.pixelSize: 8
+                            font.pixelSize: Theme.fsTiny
                             font.capitalization: Font.AllUppercase
                             font.letterSpacing: 1.2
                         }
@@ -717,7 +724,7 @@ PanelWindow {
                         text: "voltar"
                         color: Theme.textDim
                         font.family: Theme.serif
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fsText
                         font.italic: true
                     }
                 }
@@ -732,7 +739,7 @@ PanelWindow {
                 text: "fig. " + String(win.step + 1).padStart(2, "0") + "  ·  " + win.current.fig
                 color: Theme.textFaint
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.fsLabel
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: Theme.labelSpacing
                 elide: Text.ElideRight
@@ -776,7 +783,7 @@ PanelWindow {
                 wrapMode: Text.WordWrap
                 color: Theme.textSoft
                 font.family: Theme.serif
-                font.pixelSize: 15
+                font.pixelSize: Theme.fsGlyph
                 font.weight: Font.Light
                 lineHeight: 1.25
             }
@@ -800,13 +807,13 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 42
-                        spacing: 10
+                        spacing: Theme.space
 
                         Text {
                             text: line.modelData.what
                             color: Theme.textDim
                             font.family: Theme.mono
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fsMeta
                             font.capitalization: Font.AllUppercase
                             font.letterSpacing: Theme.labelSpacing
                         }
@@ -818,14 +825,14 @@ PanelWindow {
                             text: line.modelData.note || ""
                             color: Theme.textDim
                             font.family: Theme.serif
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsText
                             font.italic: true
                         }
 
                         // As teclas, com um "+" entre elas.
                         Row {
                             visible: line.hasKeys && line.modelData.keys.length > 0
-                            spacing: 6
+                            spacing: Theme.spaceSm
 
                             Repeater {
                                 model: line.hasKeys ? line.modelData.keys : []
@@ -834,7 +841,7 @@ PanelWindow {
                                     id: key
                                     required property var modelData
                                     required property int index
-                                    spacing: 6
+                                    spacing: Theme.spaceSm
 
                                     Text {
                                         visible: key.index > 0
@@ -842,7 +849,7 @@ PanelWindow {
                                         text: "+"
                                         color: Theme.textFaint
                                         font.family: Theme.mono
-                                        font.pixelSize: 11
+                                        font.pixelSize: Theme.fsSmall
                                     }
                                     KeyCap {
                                         label: key.modelData
@@ -857,7 +864,7 @@ PanelWindow {
                             text: "sem atalho"
                             color: Theme.textFaint
                             font.family: Theme.serif
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fsText
                             font.italic: true
                         }
 
@@ -874,7 +881,7 @@ PanelWindow {
                             text: line.modelData.value || ""
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fsBody
                             elide: Text.ElideMiddle
                         }
                     }
@@ -919,7 +926,7 @@ PanelWindow {
             // Um traço por passo; o atual em cobre. Clicar leva até ele.
             Row {
                 anchors.centerIn: parent
-                spacing: 6
+                spacing: Theme.spaceSm
 
                 Repeater {
                     model: win.steps.length
@@ -948,7 +955,7 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.rightMargin: 26
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
+                spacing: Theme.spaceMd
 
                 PillButton {
                     visible: win.step > 0
@@ -977,7 +984,7 @@ PanelWindow {
         color: Theme.surface
         border.width: 1
         border.color: Theme.line
-        radius: 2
+        radius: Theme.radiusSmall
         opacity: win.tagOpen ? 1 : 0
 
         Behavior on opacity {
@@ -1016,14 +1023,14 @@ PanelWindow {
                 Row {
                     id: tagText
                     anchors.centerIn: parent
-                    spacing: 10
+                    spacing: Theme.space
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "continuar as boas-vindas"
                         color: Theme.text
                         font.family: Theme.serif
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.fsLead
                         font.italic: true
                     }
                     Text {
@@ -1031,7 +1038,7 @@ PanelWindow {
                         text: "passo " + (win.step + 1) + " de " + win.steps.length
                         color: Theme.textFaint
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.fsLabel
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: Theme.labelSpacing
                     }
@@ -1068,7 +1075,7 @@ PanelWindow {
                     text: "dispensar"
                     color: dismissHover.hovered ? Theme.text : Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fsSmall
                 }
                 HoverHandler {
                     id: dismissHover

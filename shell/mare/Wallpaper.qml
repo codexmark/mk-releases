@@ -45,14 +45,61 @@ Singleton {
 
     property string current: ""
     property string primary: ""
+    // A cor que vale na tela (issue 22): a da imagem que já está no fundo.
+    // Trocar de imagem não muda a cor antes da hora: ela troca quando as duas
+    // coisas são da mesma imagem, a troca terminou no fundo (`landed`, o
+    // Backdrop avisa) e o matugen respondeu para ela (`primaryFor`). O Theme
+    // e o paleta.json usam esta.
+    property string primaryFor: ""
+    property string landed: ""
+    property string shownPrimary: ""
+    property string pending: ""
+    function syncShown() {
+        if (current === "")
+            shownPrimary = "";
+        else if ((landed === current || everyScreenOwn) && primaryFor === current)
+            shownPrimary = primary;
+    }
+    onLandedChanged: syncShown()
+    onPrimaryForChanged: syncShown()
+    onCurrentChanged: syncShown()
     property var files: []
     // Matiz de 0 a 1, ou -1 sem papel de parede (cores padrão do Maré).
     readonly property real hue: primary !== "" ? Math.max(0, Qt.color(primary).hslHue) : -1
+
+    // Por tela (issue 22): saída -> imagem, só para aquela tela. A cor das
+    // superfícies e do terminal segue o papel de parede de todas (current):
+    // o tom não muda conforme a tela em foco. Guardado no wallpaper.json
+    // (`telas`); um arquivo antigo, sem o campo, vale como antes.
+    property var perScreen: ({})
+    // Toda tela com imagem própria: a de todas não aparece em lugar nenhum, e
+    // a cor dela vale sem esperar (senão ficaria presa).
+    readonly property bool everyScreenOwn: Quickshell.screens.length > 0
+        && Quickshell.screens.every(s => perScreen[s.name] !== undefined)
+    onPerScreenChanged: syncShown()
+
+    // A imagem que a tela `name` mostra: a dela, se há; senão a de todas.
+    function pathFor(name) {
+        return perScreen[name] || current;
+    }
+
+    function setFor(name, path) {
+        if (!name)
+            return;
+        const next = Object.assign({}, perScreen);
+        if (path)
+            next[name] = path;
+        else
+            delete next[name];
+        perScreen = next;
+        save();
+    }
 
     function set(path) {
         if (path === current)
             return;
         current = path;
+        pending = path;
         palette.command = ["bash", Quickshell.shellPath("scripts/mare-palette"), path];
         palette.running = true;
     }
@@ -68,7 +115,7 @@ Singleton {
     }
 
     function save() {
-        store.setText(JSON.stringify({ path: current, primary: primary }, null, 2) + "\n");
+        store.setText(JSON.stringify({ path: current, primary: primary, telas: perScreen }, null, 2) + "\n");
     }
 
     Component.onCompleted: where.running = true
@@ -92,6 +139,8 @@ Singleton {
             onStreamFinished: {
                 const c = text.trim();
                 root.primary = /^#[0-9a-fA-F]{6}$/.test(c) ? c : "";
+                root.primaryFor = root.pending;
+                root.syncShown();
                 root.save();
             }
         }
@@ -119,7 +168,13 @@ Singleton {
             try {
                 const s = JSON.parse(text());
                 root.current = s.path || "";
+                root.perScreen = s.telas && typeof s.telas === "object" && !Array.isArray(s.telas) ? s.telas : {};
                 root.primary = s.primary || "";
+                // A cor guardada é da imagem guardada: vale desde o começo,
+                // sem esperar a primeira troca.
+                root.primaryFor = root.current;
+                root.landed = root.current;
+                root.shownPrimary = root.primary;
             } catch (e) {}
             root.storeChecked = true;
             root.factoryCheck();
@@ -161,6 +216,11 @@ Singleton {
 
     IpcHandler {
         target: "wallpaper"
+
+        // Só numa tela: setScreen DP-1 <imagem>; imagem vazia volta à de todas.
+        function setScreen(name: string, path: string): void {
+            root.setFor(name, path);
+        }
 
         function set(path: string): void {
             root.set(path);

@@ -20,7 +20,7 @@ Rectangle {
 
     implicitWidth: 36
     implicitHeight: 36
-    radius: 2
+    radius: Theme.radiusSmall
     color: Theme.surfaceLow
     border.width: 1
     border.color: Theme.line
@@ -42,7 +42,7 @@ Rectangle {
         text: icon.notification && icon.notification.appName ? icon.notification.appName[0].toUpperCase() : "•"
         color: Projects.accent
         font.family: Theme.sans
-        font.pixelSize: 15
+        font.pixelSize: Theme.fsGlyph
         font.weight: Font.DemiBold
     }
 }

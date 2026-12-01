@@ -27,6 +27,8 @@ Personalizar a área de trabalho sem um programa de papel de parede à parte, e 
 
 ## Como funciona
 
+- **Por tela** (issue 22): com mais de uma tela, o painel tem "só nesta tela": a imagem escolhida assim vale só para aquela saída (`Wallpaper.perScreen`, no `wallpaper.json` em `telas`); tocar de novo volta à de todas. A cor das superfícies e do terminal segue sempre o papel de parede de todas, para o tom não mudar conforme a tela em foco. IPC: `qs -c mare ipc call wallpaper setScreen <saída> <imagem>` (imagem vazia volta à de todas).
+
 - **A troca** (issue 22): "maré", de fábrica, sobe a imagem nova atrás de uma frente ondulada com uma linha fina de cobre na espuma (`shell/mare/shaders/tide.frag`, recortando como o `PreserveAspectCrop`); "suave" esmaece. Ajustes › Fundo › Troca de imagem. Com movimento reduzido esmaece; sem movimento troca na hora; a duração segue a velocidade dos Ajustes. A imagem nova carrega em segundo plano, no tamanho da tela, e só entra quando está pronta; a antiga só sai quando a nova assumiu a camada de baixo. No aninhado, a maré custa o mesmo que esmaecer (nenhum quadro acima de 8 ms).
 
 - **O fundo** (`Backdrop.qml`, camada *Background*): uma folha de desenho (moldura com marcas de corte e régua, grade de pontos, um arco com colunas e linhas de construção, o sol de cobre, a letra grega do workspace em serifa, o carimbo no canto). Num workspace vazio, a folha convida a começar. Com papel de parede escolhido, a imagem entra por cima, escurecida.

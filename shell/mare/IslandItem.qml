@@ -29,7 +29,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 9
+        radius: Theme.radiusPill
         color: item.plate ? Theme.text : hover.hovered ? Theme.wash : "transparent"
 
         Behavior on color {
@@ -56,7 +56,7 @@ Item {
             text: item.icon
             color: item.plate ? Theme.ground : item.iconColor
             font.family: Theme.icons
-            font.pixelSize: 15
+            font.pixelSize: Theme.fsGlyph
         }
 
         Text {
@@ -78,7 +78,7 @@ Item {
         y: 3
         width: 5
         height: 5
-        radius: 3
+        radius: Theme.radius
         color: Theme.copper
     }
 

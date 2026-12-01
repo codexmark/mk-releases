@@ -8,6 +8,11 @@
 #       do Qt (qt.scenegraph.time.renderloop), manda os comandos (os mesmos do
 #       dev-shot: IPC, "tecla ...", "hypr ...", "ctl ...") e resume o log.
 #       MK_DEV_WAIT vale entre os comandos, como no dev-shot.
+#   bin/mare-frames sessao [segundos]
+#       O mesmo, na sua sessão de verdade (padrão 60 s): reinicia o seu Maré
+#       com o registro de quadros ligado, espera você usar normalmente pelo
+#       tempo pedido, guarda o log e reinicia o Maré de novo, sem o registro.
+#       O Maré some e volta duas vezes (meio segundo cada).
 #   bin/mare-frames resumo <log do qs>
 #       Só o resumo de um log já gravado (MK_DEV_LOG no dev-shot). Se houver
 #       <log>.inicio (o dev-shot grava), conta só a partir do primeiro comando.
@@ -33,7 +38,7 @@ set -uo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 
 usage() {
-  echo "uso: mare-frames medir <saida.json> [comando]... | resumo <log>" >&2
+  echo "uso: mare-frames medir <saida.json> [comando]... | sessao [segundos] | resumo <log>" >&2
   exit 2
 }
 
@@ -84,6 +89,27 @@ case ${1:-} in
   resumo)
     [[ $# -eq 2 ]] || usage
     resumo "$2"
+    ;;
+  sessao)
+    secs=${2:-60}
+    [[ $secs =~ ^[0-9]+$ ]] && ((secs >= 5 && secs <= 3600)) || usage
+    start=${XDG_CONFIG_HOME:-$HOME/.config}/mk/shell/scripts/mare-start
+    mlog=${XDG_CACHE_HOME:-$HOME/.cache}/mk/mare.log
+    [[ -f $start ]] || { echo "mare-frames: não achei o Maré instalado ($start)" >&2; exit 1; }
+    # O comando vai numa string do Lua (hyprctl dispatch): o jq escapa.
+    lua() { jq -Rn --arg c "$1" '$c'; }
+    q=$(printf '%q' "$start")
+    out=${MK_FRAMES_OUT:-$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/mare-frames-sessao.XXXXXX")}
+    echo "o Maré vai reiniciar com o registro de quadros; use normalmente por $secs s" >&2
+    hyprctl dispatch "hl.dsp.exec_cmd($(lua "QT_LOGGING_RULES=qt.scenegraph.time.renderloop=true bash $q --restart"))" >/dev/null
+    # A subida não entra: conta a partir de quando ele está de pé.
+    sleep "${MK_FRAMES_SETTLE:-6}"
+    stat -c %s "$mlog" >"$out.inicio" 2>/dev/null || echo 0 >"$out.inicio"
+    sleep "$secs"
+    cp "$mlog" "$out" 2>/dev/null || : >"$out"
+    hyprctl dispatch "hl.dsp.exec_cmd($(lua "bash $q --restart"))" >/dev/null
+    echo "o Maré voltou ao normal; o log ficou em $out" >&2
+    resumo "$out"
     ;;
   medir)
     [[ $# -ge 2 ]] || usage
