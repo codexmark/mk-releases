@@ -189,7 +189,9 @@ PanelWindow {
         // que a onda desenha parada: 1 px de osso, com meia largura além das
         // pontas, como a ponta quadrada do traço).
         Rectangle {
-            visible: waveLoader.status !== Loader.Ready
+            // Também quando o shader não carrega (renderizador por software,
+            // .qsb que o driver recusa): a ilha nunca fica sem a borda de baixo.
+            visible: waveLoader.status !== Loader.Ready || waveLoader.item.status === ShaderEffect.Error
             x: bar.fillet + bar.corner - 0.5
             y: island.height - 1.5
             width: island.width - 2 * (bar.fillet + bar.corner) + 1

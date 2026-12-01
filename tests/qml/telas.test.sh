@@ -39,7 +39,19 @@ has "$mare" 'readonly property string focusedScreen: Hyprland.focusedMonitor ? H
 
 t "toda troca de modo passa pela política, e a dica de tela não fica para a próxima"
 has "$mare" 'screen = screenAfter(mode, lastMode, screenHint, screen, focusedScreen);'
-eq 4 "$(grep -c 'screenHint = "";' <<<"$mare")"
+eq 5 "$(grep -c 'screenHint = "";' <<<"$mare")"
+
+t "o Alt+Tab e o toggleAt abrem na tela em foco, não onde um painel ficou"
+has "$(sed -n '/function switchStep/,/^    }/p' <<<"$mare")" 'screenHint = focusedScreen;'
+has "$mare" 'root.openAt(panel, x, root.focusedScreen);'
+
+t "o fundo de cada tela mostra a folha dela (letra, vazio, projeto), não a em foco"
+bdq=$(<"$REPO/shell/mare/Backdrop.qml")
+has "$bdq" 'readonly property var monitor: Hyprland.monitors.values.find(m => backdrop.screen && m.name === backdrop.screen.name) || null'
+has "$bdq" 'readonly property int wsId: ws ? ws.id : 0'
+has "$bdq" 'readonly property var project: Projects.bindings[String(wsId)] || null'
+hasnt "$bdq" 'Projects.name'
+hasnt "$bdq" 'Projects.windowCount'
 
 t "a tela do painel desligada: ele fecha"
 has "$mare" 'function onScreensChanged() {'

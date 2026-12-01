@@ -406,6 +406,9 @@ Item {
 
                     Text {
                         text: row.modelData.title
+                        // Texto puro: um título vindo de fora (extensão, .desktop)
+                        // não vira negrito, link nem imagem.
+                        textFormat: Text.PlainText
                         color: row.current ? Theme.text : Theme.textSoft
                         font.family: Theme.sans
                         font.pixelSize: Theme.fsLead
@@ -425,6 +428,7 @@ Item {
                     Text {
                         readonly property bool hint: !!(row.current && row.modelData.alt)
                         text: hint ? "⇧↵ " + row.modelData.alt.label : row.modelData.detail
+                        textFormat: Text.PlainText
                         color: hint ? Theme.copper : Theme.textDim
                         font.family: Theme.mono
                         font.pixelSize: Theme.fsMeta

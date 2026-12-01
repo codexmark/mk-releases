@@ -68,7 +68,12 @@ swap_in() {
     rm -rf "${dst:?}.velho"
     mv "$dst" "$dst.velho"
   fi
-  mv "$new" "$dst"
+  # Não entrou (disco cheio, permissão): a pasta de antes volta para o lugar,
+  # em vez de ficar sem nenhuma.
+  if ! mv "$new" "$dst"; then
+    [[ -e $dst.velho && ! -e $dst ]] && mv "$dst.velho" "$dst"
+    return 1
+  fi
   rm -rf "${dst:?}.velho"
 }
 

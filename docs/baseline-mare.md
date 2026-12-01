@@ -99,11 +99,18 @@ verdade nem como outra máquina.
 
 ### Código (`bin/mare-baseline inventory`)
 
-73 arquivos QML (19,4 mil linhas), 10 de JavaScript (3,9 mil), 25 scripts.
-8 superfícies Wayland (`mare-backdrop`, `mare-island`, `mare-outside`,
-`mare-tide`, `mare-settings`, `mare-polkit`, `mare-saver`, `mare-welcome`) mais
-o bloqueio de sessão. 55 timers, 8 deles sempre ligados quando o arquivo está
-carregado; 69 `Process`, 4 `Loader`, 11 `FileView`, 24 singletons.
+Na primeira medição: 73 arquivos QML (19,4 mil linhas), 10 de JavaScript
+(3,9 mil), 25 scripts; 55 timers, 8 deles sempre ligados quando o arquivo
+está carregado; 69 `Process`, 4 `Loader`, 11 `FileView`, 24 singletons.
+
+Depois das etapas #15 a #26 e da revisão (30/11/2026): 77 arquivos QML
+(20,7 mil linhas), 16 de JavaScript (4,8 mil), 26 scripts; 60 timers, 9
+sempre ligados quando o arquivo está carregado (o novo é o segundo do
+`Stats`, de 30 s, que substituiu o processo por leitura); 72 `Process`,
+6 `Loader` e 4 `LazyLoader`, 21 `FileView`, 26 singletons. As 8 superfícies
+Wayland são as mesmas (`mare-backdrop`, `mare-island`, `mare-outside`,
+`mare-tide`, `mare-settings`, `mare-polkit`, `mare-saver`, `mare-welcome`),
+mais o bloqueio de sessão. Rode o `inventory` para os números de agora.
 
 ## O que os números já mostram
 
@@ -176,6 +183,11 @@ hardware (ou um novo ponto de partida anotado aqui, se a máquina mudar):
 | Timers sempre ligados abaixo de 1 s | 0 | 0 |
 | Tempo de quadro p99 nos cenários (aninhado) | ≤ 8 ms | ≤ 8 ms |
 | Quadros acima de 8 ms nos cenários | 0 | 0 |
+
+Para conferir sem ler a tabela: `bin/mare-baseline check <idle.json> [MB]`
+(CPU, processos curtos, subprocessos e, com o limite, a memória privada) e
+`bin/mare-frames conferir <resumo.json>` (p99 e quadros acima de 8 ms). Os
+dois saem com 1 quando alguma meta é passada.
 
 Uma etapa que passe de um limite diz por quê no PR (e se o ganho compensa), ou
 volta. A comparação depois das etapas #14 a #25 está em

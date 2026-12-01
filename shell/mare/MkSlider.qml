@@ -11,7 +11,9 @@ Item {
     property real step: 0.1
     property real value: 0
     property string label: ""
-    readonly property real ratio: (value - from) / (to - from)
+    // Preso entre 0 e 1: um valor fora da faixa (ajuste escrito à mão) ou uma
+    // faixa vazia (from igual a to) não joga o botão para fora do trilho.
+    readonly property real ratio: to > from ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0
     signal moved(real value)
 
     implicitWidth: 260

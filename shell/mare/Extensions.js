@@ -46,12 +46,18 @@ function text(v, max) {
 
 // Um alvo que o item pode abrir, já resolvido, ou "" se não pode: http(s)
 // sem espaços, ou um caminho absoluto (ou com ~/) dentro da pasta pessoal,
-// sem "..". Nada de outros esquemas (file:, javascript:, comandos).
+// sem "..". Nada de outros esquemas (file:, javascript:, comandos), nada de
+// caracteres de controle, e nada de usuário no endereço
+// (https://banco.com@outro.site abre o outro.site). Sem saber a pasta
+// pessoal, nenhum caminho vale.
 function target(t, home) {
-    if (typeof t !== "string" || t.length === 0 || t.length > 2000 || /[\s\0]/.test(t))
+    if (typeof t !== "string" || t.length === 0 || t.length > 2000 || /[\s\x00-\x1f\x7f]/.test(t))
         return "";
-    if (/^https?:\/\/[^/]/.test(t))
-        return t;
+    if (/^https?:\/\//i.test(t))
+        return /^https?:\/\/[^\/?#@\\]+([\/?#]|$)/.test(t) ? t : "";
+    if (typeof home !== "string" || home.charAt(0) !== "/" || home.replace(/\/+$/, "") === "")
+        return "";
+    home = home.replace(/\/+$/, "");
     var p = t.indexOf("~/") === 0 ? home + t.slice(1) : t;
     if (p.charAt(0) !== "/" || p.split("/").indexOf("..") >= 0)
         return "";
@@ -127,14 +133,15 @@ function active(found, enabled, safe) {
 }
 
 // Os itens de busca das extensões ligadas, no formato do Search.js (o run é
-// posto por quem chama, com o alvo).
+// posto por quem chama, com o alvo). O detalhe sempre diz "extensão <nome>":
+// um item chamado "Ajustes" não se passa por coisa do Mk.
 function searchItems(exts) {
     var out = [];
     for (var i = 0; i < exts.length; i++)
         if (exts[i].tipo === "busca")
             for (var j = 0; j < exts[i].itens.length; j++) {
                 var it = exts[i].itens[j];
-                out.push({ title: it.titulo, detail: (it.detalhe ? it.detalhe + " · " : "") + exts[i].nome,
+                out.push({ title: it.titulo, detail: (it.detalhe ? it.detalhe + " · " : "") + "extensão " + exts[i].nome,
                     keywords: it.palavras, target: it.abrir, ext: exts[i].id });
             }
     return out;

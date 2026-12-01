@@ -125,6 +125,11 @@ var rows = [
       ctl: "choice", def: "sutil", options: [ { v: "sutil", label: "sutil" }, { v: "original", label: "original" } ],
       kw: "tema paleta tingir matiz cor adaptativa wallpaper" },
 
+    // Som
+    { page: "som", group: "MÍDIA", key: "media.remoteArt", label: "Capas da internet",
+      desc: "Alguns players (Spotify, navegador) mandam o endereço da capa em vez de um arquivo; ligado, o Maré baixa a capa de lá",
+      ctl: "switch", def: false, kw: "capa álbum rede privacidade mpris player" },
+
     // Movimento
     { page: "movimento", group: "TUDO", key: "motion.speed", label: "Velocidade",
       desc: "Painéis, ilha, janelas e workspaces", ctl: "choice", def: 1,
@@ -417,6 +422,16 @@ function diffInto(pending, before, after) {
     return out;
 }
 
+// Dois pendentes num só: o mais novo (`later`) por cima do mais velho.
+function applyPendingOver(older, later) {
+    var out = {}, k;
+    for (k in older)
+        out[k] = older[k];
+    for (k in later)
+        out[k] = later[k];
+    return out;
+}
+
 function applyPending(disk, pending) {
     var out = {}, k;
     for (k in disk)
@@ -567,12 +582,7 @@ function check(key, v) {
             return v === undefined || (v !== null && typeof v === "object" && !Array.isArray(v)) ? "" : "esperava um objeto";
         if (!Object.prototype.hasOwnProperty.call(hidden, key))
             return "ajuste desconhecido: " + key;
-        var h = hidden[key];
-        if (Array.isArray(h))
-            return Array.isArray(v) ? "" : "esperava uma lista";
-        if (typeof v !== typeof h || (typeof v === "number" && !isFinite(v)))
-            return typeof h === "number" ? "esperava um número" : "esperava um texto";
-        return "";
+        return hiddenWhy(key, v);
     }
     if (valid(row, v))
         return "";
@@ -602,14 +612,41 @@ function valueOf(values, key) {
 // chave escondida com o valor guardado se for do tipo do de fábrica (texto,
 // número finito, lista). O que não é do esquema (as trocas de "keybinds", que
 // o Keybinds.js limpa) passa como está. Não muda os `values` recebidos.
+// Uma chave escondida aceita o valor? "" se sim, ou por que não. O mesmo
+// contrato para o IPC (check) e para a leitura do arquivo (clean): antes só o
+// tipo era conferido, e emoji.tone 99 ou uma lista com números passavam.
+function hiddenWhy(key, v) {
+    var h = hidden[key];
+    if (Array.isArray(h)) {
+        if (!Array.isArray(v))
+            return "esperava uma lista";
+        if (v.length > 500)
+            return "lista grande demais (até 500 itens)";
+        for (var i = 0; i < v.length; i++)
+            if (typeof v[i] !== "string" || v[i].length === 0 || v[i].length > 256)
+                return "esperava uma lista de textos";
+        return "";
+    }
+    if (typeof h === "number") {
+        if (typeof v !== "number" || !isFinite(v))
+            return "esperava um número";
+        // O tom de pele do emoji: 0 (nenhum) a 5.
+        if (key === "emoji.tone" && (v !== Math.floor(v) || v < 0 || v > 5))
+            return "fora da faixa: de 0 a 5";
+        return "";
+    }
+    if (typeof v !== "string" || v.length > 256)
+        return "esperava um texto";
+    return "";
+}
+
 function clean(values) {
     var out = defaults();
     for (var i = 0; i < rows.length; i++)
         out[rows[i].key] = valueOf(values, rows[i].key);
     for (var h in hidden) {
         var v = saved(values, h);
-        if (Array.isArray(hidden[h]) ? Array.isArray(v)
-                : typeof v === typeof hidden[h] && (typeof v !== "number" || isFinite(v)))
+        if (v !== undefined && hiddenWhy(h, v) === "")
             out[h] = Array.isArray(v) ? v.slice() : v;
     }
     if (values !== null && typeof values === "object" && !Array.isArray(values))
@@ -618,6 +655,11 @@ function clean(values) {
             if (Object.prototype.hasOwnProperty.call(values, k) && k !== "__proto__"
                     && !Object.prototype.hasOwnProperty.call(out, k))
                 out[k] = values[k];
+    // As trocas de atalho são um objeto (o Keybinds.js limpa o conteúdo);
+    // qualquer outra coisa ali não vale, como o check já recusa no IPC.
+    if (Object.prototype.hasOwnProperty.call(out, "keybinds")
+            && (out.keybinds === null || typeof out.keybinds !== "object" || Array.isArray(out.keybinds)))
+        delete out.keybinds;
     return out;
 }
 

@@ -78,7 +78,7 @@ Singleton {
         const r = d.erro ? { ok: false, erros: [d.erro], ext: null } : Ext.validate(m, d.dir, home);
         pending.push({ ok: r.ok, erros: r.erros, ext: r.ext, dir: d.dir,
             id: typeof m.id === "string" ? m.id : String(d.dir).split("/").pop(),
-            nome: typeof m.nome === "string" ? m.nome : "" });
+            nome: typeof m.nome === "string" ? m.nome.slice(0, 60) : "" });
     }
 
     Component.onCompleted: rescan()

@@ -52,3 +52,6 @@ has "$lp" 'readonly property bool hint: !!(row.current && row.modelData.alt)'
 has "$lp" 'label: "levar a janela atual para lá", run: () => Hypr.moveWindowTo(f.id)'
 has "$lp" 'alt: { label: "abrir o lazygit no projeto", run: () => Projects.openIn(d.dir, "lazygit") }'
 has "$(<"$REPO/shell/mare/Hypr.qml")" 'function moveWindowTo(id) {'
+
+t "o histórico lido do disco passa pela conferência"
+has "$(<"$REPO/shell/mare/History.qml")" 'root.entries = Search.cleanHistory(JSON.parse(text()), root.maxEntries);'

@@ -13,7 +13,7 @@ const bloco = puro("Stats.qml");
 const chamadas = new Set();
 const M = new Proxy(bloco, { get: (alvo, nome) => { chamadas.add(nome); return alvo[nome]; } });
 
-const FUNCOES = ["cpuOf", "gpuOf", "memOf", "netOf", "pairs", "readings", "tempOf"];
+const FUNCOES = ["cpuOf", "gpuOf", "memOf", "netOf", "pairs", "rates", "readings", "tempOf", "virtualIface"];
 
 t("o bloco puro tem estas funções, e mais nada", () => {
     igual(Object.keys(bloco).sort(), FUNCOES);
@@ -47,6 +47,18 @@ t("netOf: soma as interfaces menos a lo, nome curto ou comprido colado no númer
     igual(M.netOf(""), { net_rx: 0, net_tx: 0 });
 });
 
+t("netOf: VPN, pontes e pares de contêiner não contam (o tráfego delas já passou pela placa)", () => {
+    const cab = NET.split("\n").slice(0, 2).join("\n") + "\n";
+    const lin = (n, rx, tx) => n + ": " + rx + " 1 0 0 0 0 0 0 " + tx + " 1 0 0 0 0 0 0\n";
+    igual(M.netOf(cab + lin("enp3s0", 1000, 200) + lin("tun0", 900, 150) + lin("wg0", 5, 5) + lin("docker0", 7, 7)
+        + lin("br-1a2b3c", 7, 7) + lin("veth9f", 7, 7) + lin("virbr0", 1, 1) + lin("tailscale0", 3, 3) + lin("wwan0", 10, 1)),
+        { net_rx: 1010, net_tx: 201 });
+    for (const n of ["lo", "tun0", "tap1", "wg0", "docker0", "br-abc", "br0", "veth1", "virbr0", "vnet3", "podman0"])
+        eq(M.virtualIface(n), true, n);
+    for (const n of ["eth0", "enp3s0", "wlan0", "wlp0s20f3", "wwan0", "usb0", "enx0011", "brcm0"])
+        eq(M.virtualIface(n), false, n);
+});
+
 t("tempOf: milésimos de grau; vazio ou zero não é leitura", () => {
     igual(M.tempOf("54250\n"), { temp: 54250 });
     igual(M.tempOf(""), {});
@@ -73,6 +85,28 @@ t("readings: a GPU entra quando os textos vêm", () => {
     eq(r.gpu_busy, 12);
     eq(r.vram_total, 200);
     eq(M.readings("", "", "", "", null).gpu_busy, undefined);
+});
+
+t("rates: a CPU pela diferença dos contadores; a rede em bytes por segundo", () => {
+    const a = { cpu_total: 1000, cpu_idle: 800, net_rx: 1000, net_tx: 500 };
+    const b = { cpu_total: 1200, cpu_idle: 950, net_rx: 5000, net_tx: 1500 };
+    igual(M.rates(a, b, 2), { cpu: 0.25, rx: 2000, tx: 500 });
+});
+
+t("rates: sem leitura da CPU (o /proc/stat falhou) a CPU é null, nunca um zero inventado; a rede nunca é NaN", () => {
+    const a = { cpu_total: 1000, cpu_idle: 800, net_rx: 1000, net_tx: 500 };
+    igual(M.rates(a, { net_rx: 1000, net_tx: 500 }, 2), { cpu: null, rx: 0, tx: 0 });
+    igual(M.rates({ net_rx: 0, net_tx: 0 }, a, 2).cpu, null);
+    igual(M.rates(a, {}, 2), { cpu: null, rx: 0, tx: 0 });
+    igual(M.rates(null, a, 2), { cpu: null, rx: 0, tx: 0 });
+    igual(M.rates(a, a, 0), { cpu: null, rx: 0, tx: 0 });
+});
+
+t("rates: contador que andou para trás (interface saiu, contador zerou) dá 0, e a CPU sem diferença dá null", () => {
+    const a = { cpu_total: 1000, cpu_idle: 800, net_rx: 9000, net_tx: 9000 };
+    const b = { cpu_total: 1000, cpu_idle: 800, net_rx: 100, net_tx: 200 };
+    igual(M.rates(a, b, 2), { cpu: null, rx: 0, tx: 0 });
+    eq(M.rates(a, { cpu_total: 900, cpu_idle: 700, net_rx: 9000, net_tx: 9000 }, 2).cpu, null);
 });
 
 t("readings: junta tudo, e o disco vem da leitura lenta", () => {

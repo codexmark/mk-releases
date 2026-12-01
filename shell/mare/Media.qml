@@ -16,9 +16,13 @@ Singleton {
         ?? (lastPlaying && players.indexOf(lastPlaying) >= 0 ? lastPlaying : players[0] ?? null)
     readonly property bool active: player !== null && player.trackTitle !== ""
 
-    onPlayerChanged: {
-        if (player && player.isPlaying)
-            lastPlaying = player;
+    // Quem está tocando agora, seja ou não o em destaque: é ele que fica
+    // como "o último que tocou" (antes só se anotava na troca do destaque, e
+    // um player que tocou sozinho desde o início nunca era anotado).
+    readonly property var playing: players.find(p => p.isPlaying) ?? null
+    onPlayingChanged: {
+        if (playing)
+            lastPlaying = playing;
     }
 
     function format(seconds) {

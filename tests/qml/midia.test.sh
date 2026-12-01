@@ -14,3 +14,9 @@ has "$capa" 'visible: status === Image.Ready'
 t "sem capa, ou com uma que não carrega, a nota fica no lugar (nada de quadrado vazio)"
 has "$mp" 'visible: cover.status !== Image.Ready'
 hasnt "$mp" "panel.p.trackArtUrl === \"\""
+
+t "o último que tocou é anotado mesmo sem trocar o destaque, e dá para soltar o player escolhido"
+md=$(<"$REPO/shell/mare/Media.qml")
+has "$md" 'readonly property var playing: players.find(p => p.isPlaying) ?? null'
+has "$(sed -n '/onPlayingChanged/,/^    }/p' <<<"$md")" 'lastPlaying = playing;'
+has "$(<"$REPO/shell/mare/MediaPanel.qml")" 'onClicked: Media.pinned = Media.pinned === modelData ? null : modelData'

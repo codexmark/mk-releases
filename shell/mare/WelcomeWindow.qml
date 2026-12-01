@@ -432,9 +432,9 @@ PanelWindow {
                             x: 8
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: Theme.spaceXs
-                            Rectangle { width: 4; height: 4; radius: 2; color: Theme.copper }
-                            Rectangle { width: 4; height: 4; radius: 2; color: Theme.textFaint }
-                            Rectangle { width: 4; height: 4; radius: 2; color: Theme.textFaint }
+                            Rectangle { width: 4; height: 4; radius: Theme.radiusSmall; color: Theme.copper }
+                            Rectangle { width: 4; height: 4; radius: Theme.radiusSmall; color: Theme.textFaint }
+                            Rectangle { width: 4; height: 4; radius: Theme.radiusSmall; color: Theme.textFaint }
                         }
                         Rectangle {
                             anchors.centerIn: parent

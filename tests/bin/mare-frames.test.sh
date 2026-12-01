@@ -24,7 +24,7 @@ eq 0 $?
 has "$out" '"frames":20,'
 has "$out" '"cost_p50":1,"cost_p95":10,"cost_p99":10,"cost_max":10,'
 has "$out" '"swap_p50":15,"over_8ms":2,'
-has "$out" '"gap_p50":16,"gap_p95":40,"late":1,"windows":2}'
+has "$out" '"gap_p50":16,"gap_p95":40,"late":1,"gap_100ms":0,"windows":2}'
 has "$(cat "$SBX/err")" "20 quadros em 2 janelas"
 
 t "intervalo de 100 ms ou mais não é animação (não entra nos intervalos nem nos atrasados)"
@@ -85,3 +85,32 @@ fails bash "$mf" sessao abc
 rm -f "$XDG_CONFIG_HOME/mk/shell/scripts/mare-start"
 fails bash "$mf" sessao 10
 eq "" "$(<"$SBX/calls")"
+
+t "intervalos de 100 a 500 ms são contados à parte (gap_100ms)"
+has "$(bash "$mf" resumo "$SBX/sessao.log" 2>/dev/null)" '"gap_100ms":0,'
+
+t "conferir: dentro das metas passa; p99 alto, quadro acima de 8 ms ou nada medido falham"
+echo '{"frames":120,"cost_p99":4,"over_8ms":0}' >"$SBX/bom.json"
+echo '{"frames":120,"cost_p99":11,"over_8ms":3}' >"$SBX/ruim.json"
+echo '{"frames":0,"cost_p99":0,"over_8ms":0}' >"$SBX/zero.json"
+ok bash "$mf" conferir "$SBX/bom.json"
+out=$(bash "$mf" conferir "$SBX/ruim.json" 2>&1)
+eq 1 $?
+has "$out" 'custo p99 de 11 ms'
+has "$out" '3 quadro(s) acima de 8 ms'
+fails bash "$mf" conferir "$SBX/zero.json"
+fails bash "$mf" conferir "$SBX/nao-existe.json"
+
+t "medir: se o aninhado não sobe, ou não desenha nenhum quadro, falha em vez de dar zeros"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$SBX/shot-falha"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$SBX/shot-vazio"
+chmod +x "$SBX/shot-falha" "$SBX/shot-vazio"
+out=$(MK_DEV_SHOT=$SBX/shot-falha bash "$mf" medir "$SBX/m.json" 2>&1)
+eq 1 $?
+has "$out" 'o aninhado não subiu'
+out=$(MK_DEV_SHOT=$SBX/shot-vazio bash "$mf" medir "$SBX/m.json" 2>&1)
+eq 1 $?
+has "$out" 'nenhum quadro desenhado'
+
+t "sessao: interrompida, devolve o Maré sem o registro"
+has "$(<"$mf")" "trap 'volta; echo \"interrompido: o Maré voltou ao normal\" >&2; exit 130' INT TERM HUP"

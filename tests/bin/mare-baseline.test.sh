@@ -100,6 +100,22 @@ has "$out" '| mare.rss_kb | 1000 | 1200 | +200 (+20%) |'
 has "$out" '| mare.cpu_pct | 1 | 0.5 | -0.5 (-50%) |'
 has "$out" '| mare.threads | 10 | 10 | +0 (+0%) |'
 
+t "check confere a medição contra as metas e sai com 1 quando alguma passa"
+echo '{"mare":{"cpu_pct":0.3,"reaped_cpu_pct":0.05,"children":3,"private_kb":250000}}' >"$SBX/bom.json"
+echo '{"mare":{"cpu_pct":0.9,"reaped_cpu_pct":0.05,"children":3,"private_kb":290000}}' >"$SBX/ruim.json"
+out=$(bash "$mb" check "$SBX/bom.json" 268)
+eq 0 $?
+hasnt "$out" 'PASSOU'
+out=$(bash "$mb" check "$SBX/ruim.json" 268)
+eq 1 $?
+has "$out" 'PASSOU CPU do Maré em repouso: 0.9% (limite 0.5%)'
+has "$out" 'PASSOU memória privada: 290000 kB (limite 274432 kB)'
+out=$(bash "$mb" check "$SBX/bom.json")
+hasnt "$out" 'memória privada'
+echo '{"mare":null}' >"$SBX/sem.json"
+fails bash "$mb" check "$SBX/sem.json"
+fails bash "$mb" check "$SBX/bom.json" abc
+
 t "sem subcomando mostra o uso"
 fails bash "$mb"
 fails bash "$mb" compare "$SBX/nao-existe"

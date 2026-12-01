@@ -29,7 +29,9 @@ Item {
                     required property var modelData
                     text: modelData.identity
                     selected: modelData === panel.p
-                    onClicked: Media.pinned = modelData
+                    // Escolher fixa o player; tocar de novo no escolhido solta
+                    // (volta a valer quem está tocando).
+                    onClicked: Media.pinned = Media.pinned === modelData ? null : modelData
                 }
             }
         }
@@ -54,7 +56,10 @@ Item {
                 Image {
                     id: cover
                     anchors.fill: parent
-                    source: panel.p ? panel.p.trackArtUrl : ""
+                    // Só capa em arquivo, a não ser que a pessoa ligue as da
+                    // internet (Ajustes › Som): o Maré não vai à rede sozinho.
+                    readonly property string art: panel.p ? panel.p.trackArtUrl : ""
+                    source: art.startsWith("file://") || art.startsWith("/") || Settings.get("media.remoteArt") ? art : ""
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     sourceSize.width: 192
@@ -197,7 +202,7 @@ Item {
                         text: control.modelData.icon
                         color: control.modelData.big ? Theme.ground : Theme.text
                         font.family: Theme.mono
-                        font.pixelSize: control.modelData.big ? 22 : 17
+                        font.pixelSize: control.modelData.big ? Theme.fsAction : Theme.fsSubtitle
                     }
 
                     HoverHandler {

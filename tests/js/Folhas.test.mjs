@@ -32,15 +32,15 @@ t("firstFree: projetos começam na ζ (6); com as folhas desligadas, na α", () 
     eq(F.firstFree(false), 1);
 });
 
-t("validClass: letras, números e . _ - +; nada que mude o Lua", () => {
-    for (const c of ["firefox", "org.gnome.Nautilus", "jetbrains-idea", "a_b+c"])
+t("validClass: letras, números e . _ - +, espaço simples no meio; nada que mude o Lua", () => {
+    for (const c of ["firefox", "org.gnome.Nautilus", "jetbrains-idea", "a_b+c", "GitHub Desktop", "VirtualBox Manager", "a b c"])
         eq(F.validClass(c), true, c);
-    for (const c of ["", "a b", 'a"', "a\\b", "a\nb", "(x)", 7, null, "x".repeat(129)])
+    for (const c of ["", " a", "a ", "a  b", "a\tb", 'a"', "a\\b", "a\nb", "(x)", 7, null, "x".repeat(129)])
         eq(F.validClass(c), false, String(c));
 });
 
 t("cleanClasses: só as válidas, sem repetir, na ordem; o que não é lista vira lista vazia", () => {
-    igual(F.cleanClasses(["b", "a", "b", "x y", "a"]), ["b", "a"]);
+    igual(F.cleanClasses(["b", "a", "b", 'x"y', "a", "GitHub Desktop"]), ["b", "a", "GitHub Desktop"]);
     igual(F.cleanClasses("firefox"), []);
     igual(F.cleanClasses(null), []);
 });

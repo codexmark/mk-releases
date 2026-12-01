@@ -9,7 +9,7 @@ const TEXT = { text: "#cdc4ba", textSoft: "#b0a9a0", textDim: "#958f87", textFai
 const FONTES = ["#ff0000", "#00ff66", "#2255ff", "#ffcc00", "#c040ff", "#00c8c8", "#ce5e32", "#7a8f3a"];
 
 t("toda função do arquivo tem caso aqui", () => {
-    const cobertas = ["hexOk", "toRgb", "toHex", "toHsl", "fromHsl", "luminance", "contrast", "tint", "palette", "contract", "readContract", "ghostty"];
+    const cobertas = ["hexOk", "toRgb", "toHex", "toHsl", "fromHsl", "luminance", "contrast", "tint", "palette", "contract", "readContract", "ghostty", "chroma"];
     const funcoes = Object.keys(C).filter((k) => typeof C[k] === "function");
     igual(funcoes.filter((f) => !cobertas.includes(f)), [], "função sem teste");
     igual(cobertas.filter((f) => !funcoes.includes(f)), [], "função que sumiu");
@@ -43,15 +43,44 @@ t("tint: o matiz da fonte, a mesma luminosidade, a saturação com teto", () => 
         const out = C.tint("#141211", f);
         const [h, s, l] = C.toHsl(out);
         const [hf] = C.toHsl(f);
-        assert.ok(Math.abs(l - C.toHsl("#141211")[2]) < 0.004, f + ": luminosidade " + l);
+        assert.ok(l <= C.toHsl("#141211")[2] + 0.004 && l > C.toHsl("#141211")[2] - 0.03, f + ": luminosidade " + l);
+        assert.ok(C.luminance(out) <= C.luminance("#141211") * 1.002, f + ": mais luminosa que a original");
         assert.ok(s <= C.MAX_SAT + 0.03, f + ": saturação " + s);
         assert.ok(Math.min(Math.abs(h - hf), 360 - Math.abs(h - hf)) < 25, f + ": matiz " + h + " longe de " + hf);
     }
 });
 
-t("tint: imagem quase sem cor (cinza, preto, branco) não muda nada", () => {
+t("chroma: a distância entre o canal mais forte e o mais fraco, de 0 a 1", () => {
+    eq(C.chroma("#808080"), 0);
+    eq(C.chroma("#ff0000"), 1);
+    perto(C.chroma("#ffb68f"), (255 - 143) / 255);
+});
+
+t("tint: cor quase sem cor (cinza, preto, branco) não muda nada", () => {
     for (const f of ["#808080", "#000000", "#ffffff", "#7a7a80", "#d8d6d4"])
         eq(C.tint("#141211", f), "#141211", f);
+});
+
+t("tint: quase preto e quase branco com saturação HSL de 100% não tingem (o que conta é o croma)", () => {
+    for (const f of ["#020100", "#fffefd", "#050500", "#0a0a00"]) {
+        eq(C.toHsl(f)[1] > 0.9, true, f + " tem HSL s alto");
+        eq(C.tint("#141211", f), "#141211", f);
+    }
+});
+
+t("contraste: em toda a grade de cores de entrada (passo 17), texto e cobre perdem no máximo 1%", () => {
+    let pior = 1;
+    for (let r = 0; r < 256; r += 17)
+        for (let g = 0; g < 256; g += 17)
+            for (let b = 0; b < 256; b += 17) {
+                const f = C.toHex([r, g, b]);
+                for (const s of ["surface", "raised", "ground"]) {
+                    const t = C.tint(C.base[s], f);
+                    for (const cor of Object.values(TEXT))
+                        pior = Math.min(pior, C.contrast(cor, t) / C.contrast(cor, C.base[s]));
+                }
+            }
+    assert.ok(pior >= 0.99, "pior razão de contraste: " + pior.toFixed(4));
 });
 
 t("tint: fonte ou superfície torta devolve a superfície como está", () => {

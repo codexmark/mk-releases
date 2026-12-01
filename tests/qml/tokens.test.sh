@@ -16,6 +16,10 @@ eq "" "$(grep -nE 'Qt\.rgba\((205|206|11) / 255' "$sh"/*.qml | grep -v '/Theme.q
 t "tamanho de fonte e raio só pela escala do Theme (nada de número solto)"
 eq "" "$(grep -nE 'font\.pixelSize: [0-9]+$' "$sh"/*.qml | grep -v '/Theme.qml:' || true)"
 eq "" "$(grep -nE '^\s*radius: [0-9]+$' "$sh"/*.qml | grep -v '/Theme.qml:' || true)"
+# Também no meio da linha (um ternário, um Rectangle numa linha só). Ficam de
+# fora o bloqueio e o descanso, que multiplicam os tamanhos pela tela.
+eq "" "$(grep -nE 'font\.pixelSize: .*[^A-Za-z0-9_.][0-9]+([^0-9.]|$)' "$sh"/*.qml | grep -vE '/(Theme|LockSurface|ScreenSaver)\.qml:' || true)"
+eq "" "$(grep -nE '[;{] *radius: [0-9]' "$sh"/*.qml | grep -v '/Theme.qml:' || true)"
 
 t "a marca não mudou: cobre, osso e as superfícies de fábrica"
 theme=$(<"$sh/Theme.qml")
@@ -32,6 +36,7 @@ done
 has "$(<"$sh/PillButton.qml")" 'color: tap.pressed ? Theme.surfaceLow : hover.hovered ? Theme.raised : "transparent"'
 has "$(<"$sh/PillButton.qml")" 'Keys.onSpacePressed: btn.clicked()'
 has "$(<"$sh/MkSlider.qml")" 'Keys.onRightPressed: nudge(1)'
+has "$(<"$sh/MkSlider.qml")" 'readonly property real ratio: to > from ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0'
 
 t "ninguém mantém uma cópia própria de um componente compartilhado"
 eq "" "$(grep -nE 'component (Toggle|Slider|PillButton|Button)\b' "$sh"/*.qml || true)"
@@ -43,7 +48,7 @@ for k in spaceHair spaceXs spaceSm spaceMd space spaceLg spaceXl space2xl; do ha
 t "o campo sublinhado é o MkField (foco, erro, senha, Enter), e os campos dos Ajustes, da rede e da galeria usam ele"
 mf=$(<"$sh/MkField.qml")
 has "$mf" 'FocusScope {'
-has "$mf" 'color: field.error ? Theme.copper : input.activeFocus ? Theme.line : Theme.hairline'
+has "$mf" 'color: field.error ? Theme.error : input.activeFocus ? Theme.line : Theme.hairline'
 has "$mf" 'echoMode: field.password && !field.reveal ? TextInput.Password : TextInput.Normal'
 has "$mf" 'Keys.onReturnPressed: field.accepted()'
 for f in SettingsVpnPage SettingsDnsPage NetworkPanel WallpaperPanel; do

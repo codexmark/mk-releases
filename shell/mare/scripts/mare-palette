@@ -1,9 +1,24 @@
 #!/usr/bin/env bash
 # Cor principal de uma imagem (o "primary" do Material You, tema escuro),
 # usada pelo Maré para tingir a interface. Uso: mare-palette <imagem>
+# Uma imagem sem cor (cinza, preto e branco) não dá cor nenhuma (sem saída):
+# o matugen, sem croma para escolher, devolve um azul de reserva (#adc6ff), e
+# o Maré tingiria de azul uma foto em preto e branco. Por isso o croma da
+# imagem é medido antes (ImageMagick, numa miniatura de 64 px): se nem o ponto
+# mais colorido passa de 3%, nada. (O máximo, não a média: um papel de parede
+# escuro com um detalhe de cor tem cor.)
 set -uo pipefail
 
 img=${1:-}
 [[ -f $img ]] || exit 0
+if command -v magick >/dev/null; then
+  # "./" na frente de um nome que começa com "-": é arquivo, não opção.
+  alvo=$img
+  [[ $alvo == -* ]] && alvo=./$alvo
+  croma=$(magick "${alvo}[0]" -resize '64x64>' -colorspace HCL -channel G -separate -format '%[fx:maxima]' info: 2>/dev/null)
+  if [[ $croma =~ ^[0-9]*\.?[0-9]+(e-?[0-9]+)?$ ]] && awk -v c="$croma" 'BEGIN { exit !(c < 0.03) }'; then
+    exit 0
+  fi
+fi
 matugen image "$img" --json hex --dry-run -m dark --prefer saturation 2>/dev/null \
   | jq -r '.colors.primary.dark.color // empty'

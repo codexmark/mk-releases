@@ -15,6 +15,12 @@
 #       loaders e scripts. Só lê os arquivos.
 #   bin/mare-baseline compare <antes.json> <depois.json>
 #       A diferença entre duas medições do `idle`, campo a campo.
+#   bin/mare-baseline check <idle.json> [limite de memória privada em MB]
+#       Confere uma medição do `idle` contra as metas de regressão
+#       (docs/baseline-mare.md): CPU do Maré até 0,5%, processos curtos até
+#       0,1%, no máximo 3 subprocessos e, se o limite for dado (268 com uma
+#       tela no aninhado, 364 com duas), a memória privada. Sai com 1 e diz o
+#       que passou.
 #
 # MARE_PID / HYPR_PID escolhem os processos à mão; MARE_PROC troca o /proc e
 # MARE_SYS o /sys
@@ -25,7 +31,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 proc=${MARE_PROC:-/proc}
 
 usage() {
-  echo "uso: mare-baseline idle [segundos] | inventory [pasta] | compare <antes.json> <depois.json>" >&2
+  echo "uso: mare-baseline idle [segundos] | inventory [pasta] | compare <antes.json> <depois.json> | check <idle.json> [MB]" >&2
   exit 2
 }
 
@@ -316,7 +322,32 @@ for proc in ("mare", "hyprland_proc"):
 PY
 }
 
+check() {
+  [[ -r ${1:-} ]] || usage
+  [[ -z ${2:-} || $2 =~ ^[0-9]+$ ]] || usage
+  python3 - "$1" "${2:-}" <<'PY'
+import json, sys
+m = (json.load(open(sys.argv[1])).get("mare") or {})
+if not m:
+    sys.exit("mare-baseline: a medição não tem o Maré")
+metas = [("cpu_pct", 0.5, "CPU do Maré em repouso", "%"), ("reaped_cpu_pct", 0.1, "CPU dos processos curtos", "%"),
+         ("children", 3, "subprocessos em repouso", "")]
+if sys.argv[2]:
+    metas.append(("private_kb", int(sys.argv[2]) * 1024, "memória privada", " kB"))
+fora = 0
+for k, lim, nome, un in metas:
+    if k not in m:
+        print("?      %s: a medição não tem %s" % (nome, k))
+        continue
+    ok = m[k] <= lim
+    fora += not ok
+    print("%s %s: %g%s (limite %g%s)" % ("ok    " if ok else "PASSOU", nome, m[k], un, lim, un))
+sys.exit(1 if fora else 0)
+PY
+}
+
 case ${1:-} in
+  check) shift; check "$@" ;;
   idle)
     shift
     out=$(idle "$@")

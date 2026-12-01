@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import "Folhas.js" as Folhas
 import "Place.js" as Place
 
@@ -26,13 +27,20 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "mare-backdrop"
 
-    readonly property int wsId: Projects.focusedId
-    readonly property bool empty: Projects.windowCount === 0
+    // A folha que ESTA tela mostra (o workspace ativo do monitor dela), não a
+    // que está em foco: com duas telas, cada fundo tem a letra, o vazio e o
+    // projeto da folha dele. Sem achar o monitor, vale a em foco.
+    readonly property var monitor: Hyprland.monitors.values.find(m => backdrop.screen && m.name === backdrop.screen.name) || null
+    readonly property var ws: monitor && monitor.activeWorkspace ? monitor.activeWorkspace : Projects.focusedWs
+    readonly property int wsId: ws ? ws.id : 0
+    readonly property bool empty: ws ? ws.toplevels.values.length === 0 : true
+    readonly property var project: Projects.bindings[String(wsId)] || null
     readonly property string letter: Theme.wsName(wsId)
     // O assunto da folha (α desenvolvimento...), ou "" numa folha de projeto.
     readonly property string subject: Folhas.nameOf(wsId, Settings.get("workspaces.profiles"))
     readonly property string subjectDesc: subject !== "" ? Folhas.folhas[wsId - 1].desc : ""
-    readonly property bool hasProject: Projects.current !== null && !Projects.free
+    readonly property bool hasProject: project !== null && project.dir !== ""
+    readonly property string projectName: project ? project.name : ""
     // A imagem desta tela (Wallpaper.pathFor: a dela, ou a de todas).
     readonly property string image: Wallpaper.pathFor(screen ? screen.name : "")
 
@@ -217,7 +225,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             // Só a parte latina em maiúsculas: a maiúscula de α é Α, que vira "A".
             text: "FOLHA " + backdrop.letter
-                + (backdrop.hasProject ? " · " + Projects.name.toUpperCase()
+                + (backdrop.hasProject ? " · " + backdrop.projectName.toUpperCase()
                     : backdrop.subject !== "" ? " · " + backdrop.subject.toUpperCase() : "")
             color: Theme.textDim
             font.family: Theme.mono
@@ -369,7 +377,7 @@ PanelWindow {
             Repeater {
                 model: [
                     { k: backdrop.hasProject || backdrop.subject === "" ? "projeto" : "assunto",
-                      v: (backdrop.hasProject ? Projects.name : backdrop.subject || "livre").toUpperCase() },
+                      v: (backdrop.hasProject ? backdrop.projectName : backdrop.subject || "livre").toUpperCase() },
                     { k: "folha", v: backdrop.letter + " · " + String(backdrop.wsId).padStart(2, "0") },
                     { k: "Mk", v: (Weather.ready ? Place.label(Weather.data.city, Weather.data.country) : "") || "—" },
                     { k: "data", v: Qt.formatDateTime(clock.date, "dd.MM.yyyy") }
@@ -433,12 +441,15 @@ PanelWindow {
         sourceSize: Qt.size(backdrop.width, backdrop.height)
         // Na maré quem desenha é o shader (com esta imagem como textura).
         opacity: backdrop.tide ? 0 : backdrop.reveal
-        source: backdrop.image !== "" ? "file://" + backdrop.image : ""
+        source: Wallpaper.url(backdrop.image)
 
-        // A imagem nova carrega por baixo e entra por cima da antiga.
+        // A imagem nova carrega por baixo e entra por cima da antiga. Uma
+        // que não carrega (apagada, não é imagem) é largada: volta a anterior.
         onStatusChanged: {
             if (status === Image.Ready)
                 crossfade.restart();
+            else if (status === Image.Error)
+                Wallpaper.reject(backdrop.image, backdrop.screen ? backdrop.screen.name : "");
         }
     }
 

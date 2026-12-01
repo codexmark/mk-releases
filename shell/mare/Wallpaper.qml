@@ -60,7 +60,11 @@ Singleton {
         else if ((landed === current || everyScreenOwn) && primaryFor === current)
             shownPrimary = primary;
     }
-    onLandedChanged: syncShown()
+    onLandedChanged: {
+        if (landed !== "")
+            lastGood = landed;
+        syncShown();
+    }
     onPrimaryForChanged: syncShown()
     onCurrentChanged: syncShown()
     property var files: []
@@ -100,8 +104,41 @@ Singleton {
             return;
         current = path;
         pending = path;
-        palette.command = ["bash", Quickshell.shellPath("scripts/mare-palette"), path];
+        startPalette();
+    }
+
+    // A cor de `pending`. Um pedido de cada vez: se a imagem mudou enquanto o
+    // mare-palette rodava, ele roda de novo no fim (antes, a cor da imagem
+    // anterior era gravada como se fosse da nova).
+    property string paletteFor: ""
+    function startPalette() {
+        if (palette.running)
+            return;
+        paletteFor = pending;
+        palette.command = ["bash", Quickshell.shellPath("scripts/mare-palette"), paletteFor];
         palette.running = true;
+    }
+
+    // Um caminho de arquivo como URL: "#", "%" e "?" no nome não cortam nem
+    // mudam o endereço.
+    function url(path) {
+        return path ? "file://" + String(path).split("/").map(encodeURIComponent).join("/") : "";
+    }
+
+    // A última imagem de todas que carregou de verdade, para voltar a ela.
+    property string lastGood: ""
+
+    // A imagem não carregou (apagada do disco, arquivo que não é imagem): a
+    // tela `name` larga a dela; a de todas volta à última que carregou (ou a
+    // nenhuma). O estado nunca fica apontando para o que não existe.
+    function reject(path, name) {
+        if (!path)
+            return;
+        console.warn("papel de parede: não carregou: " + path);
+        if (name && perScreen[name] === path)
+            setFor(name, "");
+        if (current === path)
+            set(lastGood !== path ? lastGood : "");
     }
 
     function random() {
@@ -133,13 +170,30 @@ Singleton {
         }
     }
 
+    // Espera o mare-palette anterior sair de vez antes de rodar o seguinte.
+    Timer {
+        id: paletteAgain
+        interval: 30
+        onTriggered: {
+            if (palette.running)
+                restart();
+            else
+                root.startPalette();
+        }
+    }
+
     Process {
         id: palette
         stdout: StdioCollector {
             onStreamFinished: {
                 const c = text.trim();
+                // A resposta é da imagem pedida (paletteFor), não da de agora.
+                if (root.pending !== root.paletteFor) {
+                    paletteAgain.restart();
+                    return;
+                }
                 root.primary = /^#[0-9a-fA-F]{6}$/.test(c) ? c : "";
-                root.primaryFor = root.pending;
+                root.primaryFor = root.paletteFor;
                 root.syncShown();
                 root.save();
             }

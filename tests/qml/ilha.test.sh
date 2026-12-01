@@ -139,3 +139,8 @@ has "$(<"$REPO/shell/mare/Mare.qml")" 'function stats(): string {'
 t "folha que pede atenção ganha um ponto de cobre embaixo da letra, menos a atual (issue 24)"
 has "$bar" 'readonly property bool urgent: !active && spaces.existing.some(w => w.id === wsId && w.urgent)'
 has "$(sed -n '/visible: space.urgent/,/color:/p' <<<"$bar")" 'color: Theme.copper'
+
+t "sensor que some: a temperatura volta a indisponível (0), não fica no último valor"
+stats=$(<"$REPO/shell/mare/Stats.qml")
+like "$stats" 'tempHistory = push\(tempHistory, Math\.min\(1, temp / 100\)\);[[:space:]]+\} else \{'
+has "$stats" 'if (r.cpu !== null) {'

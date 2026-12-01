@@ -182,3 +182,15 @@ printf '{"ui.scale": 1.5}' >"$SBX/com espaco/ajustes.json"
 ok bash "$SBX/com espaco/mare/scripts/mare-start"
 eq "escala=1.5" "$(escala)"
 called "qs -p $SBX/com espaco/mare"
+
+t "ui.scale fora de 0,5 a 2 (escrito à mão) cai na de fábrica: o Maré não sobe gigante nem minúsculo"
+for v in 5 0.1 2.01 100 0; do
+  ajustes "{\"ui.scale\": $v}"
+  ok run
+  eq "escala=0.85" "$(escala)" "ui.scale $v"
+done
+for v in 0.5 2 1.15; do
+  ajustes "{\"ui.scale\": $v}"
+  ok run
+  eq "escala=$v" "$(escala)" "ui.scale $v"
+done

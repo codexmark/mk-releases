@@ -25,7 +25,7 @@ const DIR = "/home/ana/.config/mk/hypr";
 t("toda função do arquivo tem caso aqui", () => {
     const cobertas = ["defaults", "shown", "optionShown", "options", "pageRows", "rowOf", "touchesHypr",
         "pageName", "pageFile", "groupOf", "fold", "entries", "search", "kbOptions", "ours", "animationCode", "luaValue", "hyprTable",
-        "valueOf", "saved", "valid", "check", "clean", "diffInto", "applyPending", "folhasCode", "hyprCode", "hyprLua", "shellArg", "sleepMode", "sleepCommand", "sleepStep", "hypridleConf", "orphan"];
+        "valueOf", "saved", "valid", "check", "clean", "hiddenWhy", "diffInto", "applyPending", "applyPendingOver", "folhasCode", "hyprCode", "hyprLua", "shellArg", "sleepMode", "sleepCommand", "sleepStep", "hypridleConf", "orphan"];
     const funcoes = Object.keys(S).filter((k) => typeof S[k] === "function");
     igual(funcoes.filter((f) => !cobertas.includes(f)), [], "função sem teste: acrescente o caso e ponha na lista");
     igual(cobertas.filter((f) => !funcoes.includes(f)), [], "função que sumiu");
@@ -930,6 +930,34 @@ t("animationCode: uma Velocidade que não é opção não emite nada", () => {
         eq(S.animationCode({ "motion.speed": v }), "", String(v));
     // Mexida nesta sessão e torta no arquivo: os números de fábrica.
     eq(S.animationCode({ "motion.speed": "1.4" }, { "motion.speed": true }), S.animationCode({}, { "motion.speed": true }));
+});
+
+t("hiddenWhy: as chaves escondidas valem pelo conteúdo, não só pelo tipo", () => {
+    eq(S.hiddenWhy("emoji.tone", 3), "");
+    for (const v of [99, -1, 2.5, NaN, "3"])
+        assert.ok(S.hiddenWhy("emoji.tone", v) !== "", "tom " + v);
+    eq(S.hiddenWhy("emoji.recent", ["😀", "👍"]), "");
+    eq(S.hiddenWhy("workspaces.custom", []), "");
+    for (const v of [[1], [{}], [null], [""], ["x".repeat(257)], "texto", Array.from({ length: 501 }, () => "a")])
+        assert.ok(S.hiddenWhy("emoji.recent", v) !== "", JSON.stringify(v).slice(0, 30));
+    eq(S.hiddenWhy("apps.terminal", "kitty"), "");
+    assert.ok(S.hiddenWhy("apps.terminal", 7) !== "");
+});
+
+t("check e clean concordam nas chaves escondidas e nos atalhos (o IPC e a leitura do arquivo)", () => {
+    for (const [k, v] of [["emoji.tone", 99], ["emoji.recent", [1, {}, null]], ["extensions.enabled", "x"]]) {
+        assert.ok(S.check(k, v) !== "", "check recusa " + k);
+        igual(S.clean({ [k]: v })[k], S.defaults()[k], "clean volta ao de fábrica: " + k);
+    }
+    assert.ok(S.check("keybinds", "oi") !== "");
+    eq(S.clean({ keybinds: "oi" }).keybinds, undefined);
+    eq(S.clean({ keybinds: ["a"] }).keybinds, undefined);
+    igual(S.clean({ keybinds: { "mare.calendar": "SUPER + C" } }).keybinds, { "mare.calendar": "SUPER + C" });
+});
+
+t("applyPendingOver: o pendente mais novo por cima do que não conseguiu ser gravado", () => {
+    igual(S.applyPendingOver({ a: { v: 1 }, b: { del: true } }, { a: { v: 2 } }), { a: { v: 2 }, b: { del: true } });
+    igual(S.applyPendingOver({}, {}), {});
 });
 
 t("diffInto: anota o que mudou (valor novo ou apagar), somando ao que já estava pendente", () => {

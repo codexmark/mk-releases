@@ -161,6 +161,13 @@ PanelWindow {
         // Velocidade dos Ajustes: mola mais dura = mais rápido.
         readonly property real k: Motion.speed > 0 ? 1 / (Motion.speed * Motion.speed) : 1
 
+        // Com movimento reduzido (Motion.reduced) as molas não passam do ponto
+        // nem balançam: amortecimento alto. O painel ainda desce e sobe,
+        // porque isso é o retorno do que se fez; só não repica.
+        function damp(d) {
+            return Motion.reduced ? 1.6 : d;
+        }
+
         property real neckL: goL
         property real neckR: goR
         property real bodyL: goL
@@ -175,15 +182,15 @@ PanelWindow {
         readonly property real edgeH: Math.min(fastH, slowH)   // os cantos de baixo
         readonly property real midH: Math.max(fastH, slowH)    // o meio do fundo
 
-        Behavior on neckL { enabled: sheet.moving; SpringAnimation { spring: 14 * sheet.k; damping: 0.66; epsilon: 0.2 } }
-        Behavior on neckR { enabled: sheet.moving; SpringAnimation { spring: 14 * sheet.k; damping: 0.66; epsilon: 0.2 } }
+        Behavior on neckL { enabled: sheet.moving; SpringAnimation { spring: 14 * sheet.k; damping: sheet.damp(0.66); epsilon: 0.2 } }
+        Behavior on neckR { enabled: sheet.moving; SpringAnimation { spring: 14 * sheet.k; damping: sheet.damp(0.66); epsilon: 0.2 } }
         // O corpo alarga quase junto com a descida: se ficasse muito atrás,
         // a altura chegava ao fim com a largura ainda no começo, e o painel
         // virava um fio comprido antes de engordar.
-        Behavior on bodyL { enabled: sheet.moving; SpringAnimation { spring: 9 * sheet.k; damping: 0.42; epsilon: 0.2 } }
-        Behavior on bodyR { enabled: sheet.moving; SpringAnimation { spring: 9 * sheet.k; damping: 0.42; epsilon: 0.2 } }
-        Behavior on fastH { enabled: sheet.moving; SpringAnimation { spring: 9 * sheet.k; damping: 0.4; epsilon: 0.2 } }
-        Behavior on slowH { enabled: sheet.moving; SpringAnimation { spring: 6 * sheet.k; damping: 0.46; epsilon: 0.2 } }
+        Behavior on bodyL { enabled: sheet.moving; SpringAnimation { spring: 9 * sheet.k; damping: sheet.damp(0.42); epsilon: 0.2 } }
+        Behavior on bodyR { enabled: sheet.moving; SpringAnimation { spring: 9 * sheet.k; damping: sheet.damp(0.42); epsilon: 0.2 } }
+        Behavior on fastH { enabled: sheet.moving; SpringAnimation { spring: 9 * sheet.k; damping: sheet.damp(0.4); epsilon: 0.2 } }
+        Behavior on slowH { enabled: sheet.moving; SpringAnimation { spring: 6 * sheet.k; damping: sheet.damp(0.46); epsilon: 0.2 } }
 
         // O conteúdo do painel demora um instante para carregar, e até lá a
         // largura-alvo é 0: só há o que desenhar quando ele tem tamanho.

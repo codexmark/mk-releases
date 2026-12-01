@@ -29,7 +29,18 @@
 #   late         quadros seguidos que chegaram mais de 1,5 vez o intervalo
 #                típico (gap_p50, e no mínimo 25 ms) depois do anterior: um
 #                quadro perdido no ritmo daquela animação
+#   gap_100ms    intervalos de 100 a 500 ms, que não entram em gap_* nem em
+#                late: quase sempre a pausa entre duas animações, mas uma
+#                travada longa no meio de uma também cai aqui. Se o cenário é
+#                uma animação só e isto não é zero, olhe o log.
 #   windows      janelas que desenharam
+#
+#   bin/mare-frames conferir <resumo.json>
+#       Confere um resumo contra as metas (docs/baseline-mare.md): p99 do
+#       custo até 8 ms, nenhum quadro acima de 8 ms, e ter medido alguma
+#       coisa. Sai com 1 e diz o que passou do limite.
+# O `medir` falha se o aninhado não subir ou se nenhum quadro for desenhado:
+# um resumo de zeros não passa por medição boa.
 # A resolução do Qt é de 1 ms. É o aninhado (outro compositor por cima do
 # seu), não a sessão: compare números do mesmo jeito de medir, não com a
 # sessão de verdade.
@@ -38,7 +49,7 @@ set -uo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 
 usage() {
-  echo "uso: mare-frames medir <saida.json> [comando]... | sessao [segundos] | resumo <log>" >&2
+  echo "uso: mare-frames medir <saida.json> [comando]... | sessao [segundos] | resumo <log> | conferir <resumo.json>" >&2
   exit 2
 }
 
@@ -63,6 +74,7 @@ resumo() {
         e = $0; sub(/.*elapsed since last call: /, "", e); sub(/ ms.*/, "", e)
         e += 0
         if (e < 100) { ng++; gap[ng] = e }
+        else if (e < 500) long++
         next
       }
       if ($0 ~ /frame rendered in/) {
@@ -78,14 +90,27 @@ resumo() {
       sort(cost, n); sort(swap, n); sort(gap, ng)
       g50 = pct(gap, ng, 0.5); lim = 1.5 * g50; if (lim < 25) lim = 25
       for (i = 1; i <= ng; i++) if (gap[i] > lim) late++
-      printf "{\"frames\":%d,\"cost_p50\":%d,\"cost_p95\":%d,\"cost_p99\":%d,\"cost_max\":%d,\"swap_p50\":%d,\"over_8ms\":%d,\"gap_p50\":%d,\"gap_p95\":%d,\"late\":%d,\"windows\":%d}\n",
-        n, pct(cost, n, 0.5), pct(cost, n, 0.95), pct(cost, n, 0.99), (n ? cost[n] : 0), pct(swap, n, 0.5), over + 0, g50, pct(gap, ng, 0.95), late + 0, nw + 0
+      printf "{\"frames\":%d,\"cost_p50\":%d,\"cost_p95\":%d,\"cost_p99\":%d,\"cost_max\":%d,\"swap_p50\":%d,\"over_8ms\":%d,\"gap_p50\":%d,\"gap_p95\":%d,\"late\":%d,\"gap_100ms\":%d,\"windows\":%d}\n",
+        n, pct(cost, n, 0.5), pct(cost, n, 0.95), pct(cost, n, 0.99), (n ? cost[n] : 0), pct(swap, n, 0.5), over + 0, g50, pct(gap, ng, 0.95), late + 0, long + 0, nw + 0
       printf "%d quadros em %d janelas; custo (sync+render) p50 %d ms, p95 %d ms, p99 %d ms, máx %d ms; acima de 8 ms: %d; intervalo p50 %d ms, p95 %d ms; atrasados: %d\n",
         n, nw + 0, pct(cost, n, 0.5), pct(cost, n, 0.95), pct(cost, n, 0.99), (n ? cost[n] : 0), over + 0, g50, pct(gap, ng, 0.95), late + 0 > "/dev/stderr"
     }'
 }
 
+conferir() {
+  [[ -r $1 ]] || { echo "mare-frames: não achei o resumo: $1" >&2; exit 1; }
+  jq -re '
+    [ (if (.frames // 0) == 0 then "nenhum quadro medido" else empty end),
+      (if (.cost_p99 // 0) > 8 then "custo p99 de \(.cost_p99) ms (meta: até 8 ms)" else empty end),
+      (if (.over_8ms // 0) > 0 then "\(.over_8ms) quadro(s) acima de 8 ms (meta: 0)" else empty end) ]
+    | if length == 0 then "dentro das metas" else ("fora das metas: " + join("; ") | halt_error(1)) end' "$1"
+}
+
 case ${1:-} in
+  conferir)
+    [[ $# -eq 2 ]] || usage
+    conferir "$2"
+    ;;
   resumo)
     [[ $# -eq 2 ]] || usage
     resumo "$2"
@@ -101,13 +126,18 @@ case ${1:-} in
     q=$(printf '%q' "$start")
     out=${MK_FRAMES_OUT:-$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/mare-frames-sessao.XXXXXX")}
     echo "o Maré vai reiniciar com o registro de quadros; use normalmente por $secs s" >&2
+    # Interrompido no meio (Ctrl+C, terminal fechado): o Maré não fica com o
+    # registro de quadros ligado, enchendo o log, até a próxima sessão.
+    volta() { hyprctl dispatch "hl.dsp.exec_cmd($(lua "bash $q --restart"))" >/dev/null; }
+    trap 'volta; echo "interrompido: o Maré voltou ao normal" >&2; exit 130' INT TERM HUP
     hyprctl dispatch "hl.dsp.exec_cmd($(lua "QT_LOGGING_RULES=qt.scenegraph.time.renderloop=true bash $q --restart"))" >/dev/null
     # A subida não entra: conta a partir de quando ele está de pé.
     sleep "${MK_FRAMES_SETTLE:-6}"
     stat -c %s "$mlog" >"$out.inicio" 2>/dev/null || echo 0 >"$out.inicio"
     sleep "$secs"
     cp "$mlog" "$out" 2>/dev/null || : >"$out"
-    hyprctl dispatch "hl.dsp.exec_cmd($(lua "bash $q --restart"))" >/dev/null
+    trap - INT TERM HUP
+    volta
     echo "o Maré voltou ao normal; o log ficou em $out" >&2
     resumo "$out"
     ;;
@@ -121,9 +151,12 @@ case ${1:-} in
     # atalho abre na tela em foco.
     MK_DEV_LOG=$log MK_DEV_HEADLESS=${MK_DEV_HEADLESS:-1920x1080} \
       QT_LOGGING_RULES="qt.scenegraph.time.renderloop=true" \
-      "$repo/bin/dev-shot" "${out%.json}.png" 'hypr hl.dsp.focus({ monitor = "HEADLESS-1" })' "$@" >&2
+      "${MK_DEV_SHOT:-$repo/bin/dev-shot}" "${out%.json}.png" 'hypr hl.dsp.focus({ monitor = "HEADLESS-1" })' "$@" >&2 \
+      || { echo "mare-frames: o aninhado não subiu (dev-shot falhou); nada medido" >&2; exit 1; }
     resumo "$log" >"$out"
     cat "$out"
+    [[ $(jq -r '.frames // 0' "$out") -gt 0 ]] \
+      || { echo "mare-frames: nenhum quadro desenhado (a tela virtual desenhou? o registro do Qt ligou?)" >&2; exit 1; }
     ;;
   *)
     usage

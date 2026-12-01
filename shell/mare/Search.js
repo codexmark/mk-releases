@@ -113,8 +113,9 @@ function itemsOf(p) {
 // O histórico (opcional, Ajustes › Ilha › Lembrar o que eu abro): quanto um
 // item que você abre ganha na nota. Cresce devagar com as vezes (log) e cai
 // pela metade a cada 14 dias sem abrir; no máximo 18, menos que a distância
-// entre um nome igual (120) e um começo de nome (100): o histórico desempata
-// e sobe o que você usa, mas não passa um nome exato na frente.
+// entre um nome igual (120) e um começo de nome (100). Como os provedores têm
+// pesos (um ajuste de nome igual vale 102), o gather ainda segura: o que
+// subiu pelo histórico nunca passa um nome exato na frente.
 var HALF_LIFE_DAYS = 14;
 var MAX_BOOST = 18;
 
@@ -127,6 +128,27 @@ function boost(count, lastMs, nowMs) {
     return Math.min(MAX_BOOST, Math.round(b * 10) / 10);
 }
 
+// O histórico lido do disco, conferido: só { chave: { n, last } } com números
+// que fazem sentido (um arquivo mexido à mão, ou de outra coisa, não vira
+// nota infinita nem quebra a busca), no máximo `max` (os mais recentes).
+function cleanHistory(d, max) {
+    var out = {};
+    if (d === null || typeof d !== "object" || Array.isArray(d))
+        return out;
+    var keys = Object.keys(d).filter(function (k) {
+        var e = d[k];
+        return k.length > 0 && k.length <= 300 && e !== null && typeof e === "object"
+            && typeof e.n === "number" && isFinite(e.n) && e.n >= 1
+            && typeof e.last === "number" && isFinite(e.last) && e.last > 0;
+    });
+    keys.sort(function (a, b) { return d[b].last - d[a].last; });
+    if (max > 0)
+        keys = keys.slice(0, max);
+    for (var i = 0; i < keys.length; i++)
+        out[keys[i]] = { n: Math.min(Math.floor(d[keys[i]].n), 1000000), last: d[keys[i]].last };
+    return out;
+}
+
 // A chave de um item no histórico: o provedor e o título.
 function historyKey(providerId, item) {
     return String(providerId) + ":" + String(item && item.title || "");
@@ -134,15 +156,22 @@ function historyKey(providerId, item) {
 
 // A busca inteira: os provedores `first` (a conta) vão antes; o resto é
 // pontuado junto (nota × peso, até `limit` por provedor) e ordenado. Sem
-// texto, só os provedores `idle`, na ordem. Empate: a ordem dos provedores.
+// texto, só os provedores `idle`, na ordem, e cada item uma vez só (os
+// recentes vêm primeiro e não repetem embaixo). Empate: a ordem dos
+// provedores. O histórico (`boost`) soma na nota, mas um item que não tem o
+// nome exato fica sempre abaixo do pior nome exato da lista.
 function gather(providers, typed, max) {
     var ws = words(typed);
     var head = [], pool = [], n = 0;
     for (var p = 0; p < providers.length; p++) {
         var prov = providers[p];
         if (ws.length === 0) {
-            if (prov.idle)
-                pool = pool.concat(itemsOf(prov));
+            if (prov.idle) {
+                var idle = itemsOf(prov);
+                for (var d = 0; d < idle.length; d++)
+                    if (pool.indexOf(idle[d]) < 0)
+                        pool.push(idle[d]);
+            }
             continue;
         }
         var items = itemsOf(prov);
@@ -155,13 +184,21 @@ function gather(providers, typed, max) {
         for (var i = 0; i < items.length; i++) {
             var s = match(ws, items[i]);
             if (s > 0)
-                mine.push({ item: items[i], score: s * weight + (Number(items[i].boost) || 0), at: n++ });
+                mine.push({ item: items[i], base: s * weight, exact: s === 120,
+                    score: s * weight + (Number(items[i].boost) || 0), at: n++ });
         }
         mine.sort(function (a, b) { return b.score - a.score || a.at - b.at; });
         pool = pool.concat(prov.limit === undefined ? mine : mine.slice(0, prov.limit));
     }
     if (ws.length === 0)
         return pool.slice(0, max);
+    var floor = Infinity;
+    for (var e = 0; e < pool.length; e++)
+        if (pool[e].exact && pool[e].score < floor)
+            floor = pool[e].score;
+    for (var c = 0; c < pool.length; c++)
+        if (!pool[c].exact && pool[c].score >= floor)
+            pool[c].score = Math.max(pool[c].base, floor - 0.01);
     pool.sort(function (a, b) { return b.score - a.score || a.at - b.at; });
     return head.concat(pool.map(function (r) { return r.item; })).slice(0, max);
 }

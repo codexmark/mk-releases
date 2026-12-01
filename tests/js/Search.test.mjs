@@ -9,7 +9,7 @@ const S = load("Search.js");
 const it = (title, detail, keywords) => ({ title, detail, keywords });
 
 t("toda função do arquivo tem caso aqui", () => {
-    const cobertas = ["fold", "words", "foldedOf", "score", "match", "ranked", "itemsOf", "gather", "boost", "historyKey"];
+    const cobertas = ["fold", "words", "foldedOf", "score", "match", "ranked", "itemsOf", "gather", "boost", "historyKey", "cleanHistory"];
     const funcoes = Object.keys(S).filter((k) => typeof S[k] === "function");
     igual(funcoes.filter((f) => !cobertas.includes(f)), [], "função sem teste");
     igual(cobertas.filter((f) => !funcoes.includes(f)), [], "função que sumiu");
@@ -316,4 +316,34 @@ t("gather: o que você abre sobe, mas não passa um nome exato na frente", () =>
     eq(r[0].title, "firefox developer", "entre prefixos iguais, o usado vem primeiro");
     const exato = S.gather([{ id: "apps", items: [Object.assign(it("firefoxes"), { boost: 18 }), it("firefox")] }], "firefox", 9);
     eq(exato[0].title, "firefox", "o nome exato (120) ganha do prefixo com o máximo de histórico (100 + 18)");
+});
+
+t("gather: sem texto, um item que está em dois provedores (recentes e a fonte) aparece uma vez", () => {
+    const a = { title: "firefox" }, b = { title: "ghostty" }, c = { title: "nautilus" };
+    const r = S.gather([{ id: "recentes", idle: true, items: [b] }, { id: "apps", idle: true, items: [a, b, c] }], "", 9);
+    igual(r.map((x) => x.title), ["ghostty", "firefox", "nautilus"]);
+});
+
+t("gather: o histórico não passa um nome exato na frente, nem com o peso do provedor", () => {
+    // O ajuste "rede" (exato, 120 x 0,85 = 102) contra o app "rede social"
+    // (começo, 100) com o histórico no máximo (+18 = 118).
+    const apps = { id: "apps", items: [{ title: "rede social", boost: 18 }, { title: "redes", boost: 0 }] };
+    const ajustes = { id: "ajustes", weight: 0.85, items: [{ title: "rede" }] };
+    igual(S.gather([apps, ajustes], "rede", 9).map((x) => x.title), ["rede", "rede social", "redes"]);
+    // Sem nome exato na lista, o histórico decide.
+    const so = { id: "apps", items: [{ title: "redes", boost: 0 }, { title: "rede social", boost: 18 }] };
+    igual(S.gather([so], "red", 9).map((x) => x.title), ["rede social", "redes"]);
+    // Dois exatos: o histórico desempata entre eles.
+    const dois = [{ id: "a", items: [{ title: "som", boost: 0 }] }, { id: "b", items: [{ title: "som", boost: 5, k: 2 }] }];
+    eq(S.gather(dois, "som", 9)[0].k, 2);
+});
+
+t("cleanHistory: só entradas { n, last } com números que fazem sentido, as mais recentes", () => {
+    igual(S.cleanHistory({ "apps:a": { n: 2, last: 10 }, "apps:b": { n: "9", last: 5 }, "apps:c": { n: Infinity, last: 5 },
+        "apps:d": { n: 1, last: -1 }, "apps:e": null, "apps:f": 3, "": { n: 1, last: 1 }, "apps:g": { n: 2.7, last: 20 } }, 200),
+        { "apps:g": { n: 2, last: 20 }, "apps:a": { n: 2, last: 10 } });
+    for (const ruim of [null, [], "x", 7, undefined])
+        igual(S.cleanHistory(ruim, 200), {});
+    igual(Object.keys(S.cleanHistory({ a: { n: 1, last: 1 }, b: { n: 1, last: 3 }, c: { n: 1, last: 2 } }, 2)), ["b", "c"]);
+    eq(S.cleanHistory({ a: { n: 1e30, last: 1 } }, 5).a.n, 1000000);
 });

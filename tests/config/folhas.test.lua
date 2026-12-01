@@ -121,3 +121,10 @@ T.t("os nomes das folhas batem com o Folhas.js do Maré", function()
 end)
 
 T.finish()
+
+T.t("uma classe com espaço (GitHub Desktop) vale como está na folha personalizada", function()
+    local r = regra(F.regras({ proprias = { "GitHub Desktop" } }), F.folhas[5].regra)
+    T.ok(casa(r.match.class, "GitHub Desktop"))
+    T.ok(casa(r.match.class, "github desktop"))
+    T.ok(not casa(r.match.class, "GitHub"))
+end)

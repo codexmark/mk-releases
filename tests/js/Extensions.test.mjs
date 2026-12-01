@@ -38,8 +38,19 @@ t("target: http(s) ou caminho da pasta pessoal; mais nada", () => {
     eq(E.target(HOME + "/Work", HOME), HOME + "/Work");
     eq(E.target(HOME, HOME), HOME);
     for (const t2 of ["file:///etc/passwd", "javascript:alert(1)", "/etc/passwd", "~/../outro/x", HOME + "/../root",
-        "https://a b", "rm -rf ~", "ftp://x", "", null, HOME + "x/y", "https://"])
+        "https://a b", "rm -rf ~", "ftp://x", "", null, HOME + "x/y", "https://",
+        "https://banco.com@outro.site/x", "https://u:p@x.org", "https://x\u0001y", "~/a\u007fb", "https:///x", "https://?x"])
         eq(E.target(t2, HOME), "", String(t2));
+});
+
+t("target: sem saber a pasta pessoal, nenhum caminho vale (mas o endereço sim)", () => {
+    for (const h of ["", "/", undefined, null, "relativo"]) {
+        eq(E.target("/etc/passwd", h), "", String(h));
+        eq(E.target("~/x", h), "", String(h));
+        eq(E.target("https://exemplo.org", h), "https://exemplo.org");
+    }
+    eq(E.target("~/x", HOME + "/"), HOME + "/x");
+    eq(E.target("https://exemplo.org/a@b", HOME), "https://exemplo.org/a@b");
 });
 
 t("validate: um manifesto de busca bom vira a extensão, com os alvos resolvidos", () => {
@@ -113,7 +124,7 @@ t("active: só as válidas e ligadas; a sessão segura não roda nenhuma", () =>
 
 t("searchItems: os itens das extensões de busca ligadas, no formato da busca", () => {
     const a = E.validate(busca({ busca: { itens: [{ titulo: "Mk", detalhe: "repo", palavras: "git", abrir: "https://github.com/codexmark/mk" }] } }), DIR + "ana.links", HOME).ext;
-    igual(E.searchItems([a]), [{ title: "Mk", detail: "repo · Links", keywords: "git", target: "https://github.com/codexmark/mk", ext: "ana.links" }]);
+    igual(E.searchItems([a]), [{ title: "Mk", detail: "repo · extensão Links", keywords: "git", target: "https://github.com/codexmark/mk", ext: "ana.links" }]);
     igual(E.searchItems([{ tipo: "painel", itens: [] }]), []);
 });
 

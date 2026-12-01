@@ -189,6 +189,10 @@ Singleton {
     function flash(transient, ms) {
         if (mode !== "rest" && !isTransient)
             return;
+        // Um passageiro que nasce do repouso desce no meio da ilha, não
+        // embaixo do item clicado da última vez (talvez em outra tela).
+        if (mode === "rest")
+            originX = -1;
         mode = transient;
         flashTimer.interval = ms;
         flashTimer.restart();
@@ -205,7 +209,12 @@ Singleton {
     function switchStep(step) {
         if (mode !== "switcher") {
             switchIndex = step > 0 ? 1 : -1;
+            // É um atalho: age na tela em foco, mesmo com um painel aberto em
+            // outra, e desce no meio da ilha.
+            originX = -1;
+            screenHint = focusedScreen;
             mode = "switcher";
+            screenHint = "";
         } else {
             switchIndex += step;
         }
@@ -413,7 +422,7 @@ Singleton {
 
         // Abre um painel embaixo da posição x da tela (como um clique na ilha).
         function toggleAt(panel: string, x: real): void {
-            root.openAt(panel, x);
+            root.openAt(panel, x, root.focusedScreen);
         }
 
         // Alt+Tab: next / prev

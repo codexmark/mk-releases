@@ -34,3 +34,8 @@ t "os exemplos do repositório têm manifesto e o painel tem o arquivo dele"
 for f in mk.exemplo-links/manifesto.json mk.exemplo-relogio/manifesto.json mk.exemplo-relogio/Painel.qml; do
   exists "$REPO/examples/extensoes/$f"
 done
+
+t "o texto do manifesto e dos itens é desenhado puro (sem marcação), e o nome tem limite"
+eq 2 "$(sed -n '/model: Extensions.found/,/onClicked: Extensions.setEnabled/p' "$REPO/shell/mare/SettingsWindow.qml" | grep -c 'textFormat: Text.PlainText')"
+eq 2 "$(grep -c 'textFormat: Text.PlainText' "$REPO/shell/mare/LauncherPanel.qml")"
+has "$(<"$REPO/shell/mare/Extensions.qml")" 'm.nome.slice(0, 60)'

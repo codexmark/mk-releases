@@ -55,7 +55,12 @@ swap_in() {
     rm -rf "${dst:?}.velho"
     mv "$dst" "$dst.velho"
   fi
-  mv "$new" "$dst"
+  # Não entrou (disco cheio, permissão): a pasta de antes volta para o lugar,
+  # em vez de ficar sem nenhuma.
+  if ! mv "$new" "$dst"; then
+    [[ -e $dst.velho && ! -e $dst ]] && mv "$dst.velho" "$dst"
+    return 1
+  fi
   rm -rf "${dst:?}.velho"
 }
 
@@ -367,8 +372,15 @@ if [[ $mk_available == true && $mode != --after-mk ]]; then
   [[ -f $share/aur-pendentes.txt ]] && cp "$share/aur-pendentes.txt" "$tmp/mk/"
   sudo rm -rf "${share:?}.novo"
   sudo cp -a "$tmp/mk" "$share.novo"
-  sudo rm -rf "${share:?}"
-  sudo mv "$share.novo" "$share"
+  # A troca do /usr/share/mk também é de uma vez (como a das pastas de
+  # config, no swap_in): as migrações e os scripts do Maré leem daqui, e uma
+  # rodada interrompida entre o rm e o mv deixava o sistema sem a pasta.
+  if [[ -e $share ]] && sudo mv --exchange -T "$share.novo" "$share" 2>/dev/null; then
+    sudo rm -rf "${share:?}.novo"
+  else
+    sudo rm -rf "${share:?}"
+    sudo mv "$share.novo" "$share"
+  fi
   install_bins
   for pair in hypr:config/hypr shell:shell/mare ghostty:config/ghostty fastfetch:config/fastfetch bash:config/bash; do
     dst=$cfg/${pair%%:*}

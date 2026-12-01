@@ -61,6 +61,6 @@ FocusScope {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
-        color: field.error ? Theme.copper : input.activeFocus ? Theme.line : Theme.hairline
+        color: field.error ? Theme.error : input.activeFocus ? Theme.line : Theme.hairline
     }
 }

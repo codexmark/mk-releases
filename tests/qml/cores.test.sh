@@ -37,7 +37,9 @@ has "$chroma" 'var VERSION = 1;'
 t "o terminal do Mk segue o tom: o Maré grava o ghostty-paleta e o config do Ghostty o inclui"
 has "$theme" 'readonly property string ghosttyText: Chroma.ghostty(adapt, Wallpaper.shownPrimary)'
 has "$theme" 'path: Settings.dir + "/ghostty-paleta"'
-has "$theme" 'command: ["pkill", "-USR2", "-x", "ghostty"]'
+has "$theme" 'command: ["pkill", "-USR2", "-f", "--", "ghostty .*--config-file='
+has "$theme" 'Settings.regexQuote(Settings.dir + "/ghostty/config")]'
+hasnt "$theme" '"-x", "ghostty"'
 has "$(<"$REPO/config/ghostty/config")" 'config-file = ?../ghostty-paleta'
 
 t "sem contrato, o MkTunes usa as mesmas superfícies de fábrica do Maré"
@@ -45,3 +47,19 @@ for k in ground surface raised; do
   want=$(grep -oE "$k: \"#[0-9a-f]{6}\"" <<<"$(grep '^var base' <<<"$chroma")" | cut -d'"' -f2)
   has "$app" "readonly property color $k: shared ? shared.$k : \"$want\"" "$k"
 done
+
+t "a cor é sempre da imagem pedida: trocar de imagem com o mare-palette rodando roda de novo no fim"
+wp=$(<"$REPO/shell/mare/Wallpaper.qml")
+has "$wp" 'if (root.pending !== root.paletteFor) {'
+has "$wp" 'root.primaryFor = root.paletteFor;'
+
+t "imagem que não carrega é largada (volta a anterior), e o nome do arquivo vai codificado na URL"
+has "$wp" 'function reject(path, name) {'
+has "$wp" 'return path ? "file://" + String(path).split("/").map(encodeURIComponent).join("/") : "";'
+bd=$(<"$REPO/shell/mare/Backdrop.qml")
+has "$bd" 'Wallpaper.reject(backdrop.image, backdrop.screen ? backdrop.screen.name : "");'
+hasnt "$bd" '"file://" +'
+
+t "a capa do player só vem da rede se a pessoa ligar (Ajustes › Som)"
+has "$(<"$REPO/shell/mare/MediaPanel.qml")" 'source: art.startsWith("file://") || art.startsWith("/") || Settings.get("media.remoteArt") ? art : ""'
+has "$(sed -n '/key: "media.remoteArt"/,/kw:/p' "$REPO/shell/mare/SettingsSchema.js")" 'ctl: "switch", def: false,'

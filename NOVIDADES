@@ -1,8 +1,6 @@
-Ajustes respondem ao teclado: Tab chega nas chaves e nos controles, e as setas mudam o valor
-Busca: histórico opcional (Ajustes › Ilha), e Shift + Enter faz a segunda ação (levar a janela para uma folha, abrir o lazygit no projeto)
-Papel de parede por tela, busca na galeria, e a cor muda junto com a imagem
-O terminal do Mk segue o tom do papel de parede
-A folha que pede atenção ganha um ponto de cobre na ilha
-Uma edição do ajustes.json por fora não perde mais a mudança feita no painel
-Mais leve: os Ajustes, as boas-vindas, o descanso de tela e a janela de senha só existem quando aparecem (a memória voltou à de antes da evolução)
-Correções: sem aviso no log da busca; a atualização troca as pastas sem o Hyprland cair no modo de emergência
+Docs: o commit do lote 5 na matriz (issue 26)
+Revisão adversarial, lote 5: ferramentas, controles e documentação (issues 14, 15, 16, 19, 26)
+Revisão adversarial, lote 4: busca, extensões e mídia (issues 20, 23, 24, 25)
+Revisão adversarial, lote 3: movimento e duas telas (issues 15, 17, 20, 22)
+Revisão adversarial, lote 2: leituras do sistema e gravação dos Ajustes (issues 19, 16)
+Revisão adversarial, lote 1: cores e papel de parede (issues 21, 22, 20)

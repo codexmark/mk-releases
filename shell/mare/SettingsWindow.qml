@@ -1118,6 +1118,8 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     text: (extRow.modelData.nome || extRow.modelData.id)
                                         + (extRow.modelData.ext ? "  ·  " + extRow.modelData.ext.tipo + " " + extRow.modelData.ext.versao : "")
+                                    // O manifesto é texto de fora: puro, sem marcação.
+                                    textFormat: Text.PlainText
                                     color: Theme.text
                                     font.family: Theme.sans
                                     font.pixelSize: Theme.fsText
@@ -1129,6 +1131,7 @@ PanelWindow {
                                     text: !extRow.modelData.ok ? "não carrega: " + extRow.modelData.erros.join("; ")
                                         : extRow.failure !== "" ? "desligada nesta sessão: " + extRow.failure
                                         : extRow.modelData.ext.descricao || extRow.modelData.id
+                                    textFormat: Text.PlainText
                                     color: !extRow.modelData.ok || extRow.failure !== "" ? Theme.copper : Theme.textDim
                                     font.family: Theme.sans
                                     font.pixelSize: Theme.fsSmall

@@ -24,6 +24,8 @@ Singleton {
     // O que o painel mudou e ainda não foi gravado (Schema.diffInto): uma
     // edição do ajustes.json por fora no meio não leva isso embora.
     property var pending: ({})
+    // O pendente que está sendo gravado agora.
+    property var flushing: ({})
     // Troca os valores anotando o que mudou (todo caminho que muda values
     // passa aqui, menos a leitura do arquivo).
     function change(next) {
@@ -287,11 +289,26 @@ Singleton {
             root.syncLua();
             root.syncIdle();
         }
-        onLoadFailed: {
+        // Não existir é o normal de uma instalação nova (vale o de fábrica).
+        // Existir e não abrir (permissão, disco) é outra coisa: avisa, em vez
+        // de parecer que os ajustes sumiram.
+        onLoadFailed: error => {
+            if (error !== FileViewError.FileNotFound)
+                root.lastError = "o ajustes.json existe mas não pôde ser aberto; confira a permissão do arquivo";
             root.loaded = true;
             root.syncIdle();
         }
         onFileChanged: reload()
+        onSaved: root.flushing = ({})
+        // Disco cheio, pasta somente leitura: o que o painel mostra não está
+        // no arquivo. Avisa (o painel mostra o lastError) e guarda a mudança
+        // como pendente, para a próxima gravação tentar de novo.
+        onSaveFailed: {
+            root.pending = Schema.applyPendingOver(root.flushing, root.pending);
+            root.flushing = ({});
+            root.lastError = "não deu para gravar o ajustes.json: o que você mudou vale agora, mas some ao reiniciar";
+            console.warn("ajustes: a gravação do ajustes.json falhou");
+        }
     }
 
     FileView {
@@ -316,6 +333,9 @@ Singleton {
         onTriggered: {
             if (root.broken)
                 return;
+            // O pendente só é esquecido quando o arquivo foi gravado de verdade
+            // (onSaved); se a gravação falha, ele volta (onSaveFailed).
+            root.flushing = root.pending;
             root.pending = ({});
             json.setText(JSON.stringify(root.values, null, 2) + "\n");
             if (root.idleDirty) {

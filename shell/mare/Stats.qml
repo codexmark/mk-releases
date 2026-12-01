@@ -94,13 +94,22 @@ Singleton {
         return out;
     }
 
-    // /proc/net/dev -> net_rx e net_tx, somando as interfaces menos a lo.
+    // Uma interface que só repassa o que já passou (ou vai passar) por outra:
+    // a lo, túneis de VPN, pontes e pares de contêiner e de máquina virtual.
+    // Somá-las contava o mesmo tráfego duas vezes (VPN ligada: o dobro).
+    function virtualIface(name) {
+        return /^(lo|tun|tap|wg|tailscale|zt|ppp|docker|br-|veth|virbr|vnet|vmnet|podman|cni|flannel|dummy|bond|ifb)/.test(name)
+            || /^br\d+$/.test(name);
+    }
+
+    // /proc/net/dev -> net_rx e net_tx, somando só as interfaces de verdade
+    // (cabo, Wi-Fi, modem).
     function netOf(text) {
         let rx = 0, tx = 0;
         const lines = String(text || "").split("\n");
         for (let i = 2; i < lines.length; i++) {
             const colon = lines[i].indexOf(":");
-            if (colon < 0 || lines[i].slice(0, colon).trim() === "lo")
+            if (colon < 0 || virtualIface(lines[i].slice(0, colon).trim()))
                 continue;
             const f = lines[i].slice(colon + 1).trim().split(/\s+/).map(Number);
             if (f.length >= 9) {
@@ -129,6 +138,23 @@ Singleton {
             out.vram_used = u;
         if (String(total || "").trim() !== "" && isFinite(t) && t > 0)
             out.vram_total = t;
+        return out;
+    }
+
+    // De duas leituras para as taxas, sem inventar número: `cpu` é null se
+    // alguma das duas não tem o contador (o /proc/stat não foi lido) ou se o
+    // contador andou para trás (não há como saber); as taxas de rede são 0
+    // se o contador regrediu (a interface saiu, o contador zerou) e nunca NaN.
+    function rates(last, v, dt) {
+        const out = { cpu: null, rx: 0, tx: 0 };
+        if (!last || !v || !(dt > 0))
+            return out;
+        const total = v.cpu_total - last.cpu_total, idle = v.cpu_idle - last.cpu_idle;
+        if (isFinite(total) && isFinite(idle) && total > 0)
+            out.cpu = Math.max(0, Math.min(1, 1 - idle / total));
+        const rx = (v.net_rx - last.net_rx) / dt, tx = (v.net_tx - last.net_tx) / dt;
+        out.rx = isFinite(rx) && rx > 0 ? rx : 0;
+        out.tx = isFinite(tx) && tx > 0 ? tx : 0;
         return out;
     }
 
@@ -173,11 +199,15 @@ Singleton {
 
         if (last) {
             const dt = Math.max(0.5, (now - last.time) / 1000);
-            const total = v.cpu_total - last.cpu_total;
-            cpu = total > 0 ? Math.max(0, Math.min(1, 1 - (v.cpu_idle - last.cpu_idle) / total)) : 0;
-            rxRate = Math.max(0, (v.net_rx - last.net_rx) / dt);
-            txRate = Math.max(0, (v.net_tx - last.net_tx) / dt);
-            cpuHistory = push(cpuHistory, cpu);
+            const r = rates(last, v, dt);
+            // Sem leitura da CPU, fica o último valor (e nada entra no gráfico):
+            // um zero aqui seria um número inventado.
+            if (r.cpu !== null) {
+                cpu = r.cpu;
+                cpuHistory = push(cpuHistory, cpu);
+            }
+            rxRate = r.rx;
+            txRate = r.tx;
             netHistory = push(netHistory, rxRate + txRate);
         }
 
@@ -190,6 +220,11 @@ Singleton {
         if (v.temp > 0) {
             temp = v.temp / 1000;
             tempHistory = push(tempHistory, Math.min(1, temp / 100));
+        } else {
+            // O sensor sumiu ou não respondeu (renumerado depois de dormir,
+            // módulo descarregado): indisponível (0, que o painel mostra como
+            // "—"), não o último valor para sempre.
+            temp = 0;
         }
         if (v.gpu_busy !== undefined) {
             gpu = v.gpu_busy / 100;

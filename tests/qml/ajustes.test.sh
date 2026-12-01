@@ -46,3 +46,11 @@ has "$st" 'pending = Schema.diffInto(pending, values, next);'
 has "$st" 'root.values = Schema.applyPending(parsed, root.pending);'
 has "$st" 'root.pending = ({});'
 eq 5 "$(grep -c "change(" <<<"$st")" "change(...) em set, reset, answered e startFresh, mais a definição"
+
+t "gravação que falha (disco cheio, somente leitura): avisa e guarda a mudança para tentar de novo"
+has "$st" 'onSaveFailed: {'
+has "$st" 'root.pending = Schema.applyPendingOver(root.flushing, root.pending);'
+has "$st" 'onSaved: root.flushing = ({})'
+
+t "o ajustes.json que existe e não abre avisa; faltar é o normal de uma instalação nova"
+has "$(sed -n '/onLoadFailed: error => {/,/^        }/p' "$REPO/shell/mare/Settings.qml")" 'if (error !== FileViewError.FileNotFound)'

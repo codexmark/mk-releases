@@ -169,6 +169,8 @@ Singleton {
     }
     Process {
         id: ghosttyReload
-        command: ["pkill", "-USR2", "-x", "ghostty"]
+        // Só os terminais do Mk (lançados com a config dele): os Ghostty que a
+        // pessoa abre com a config dela não recebem recarga que não pediram.
+        command: ["pkill", "-USR2", "-f", "--", "ghostty .*--config-file=\\??" + Settings.regexQuote(Settings.dir + "/ghostty/config")]
     }
 }

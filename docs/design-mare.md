@@ -59,8 +59,10 @@ rótulos são mono em maiúsculas com `Theme.labelSpacing`.
 
 A escala cobre todos os tamanhos que o Maré usa. Na migração, só um valor
 mudou (21 → 20, uma frase da página Impressoras). A tela de bloqueio
-multiplica os tamanhos pela escala dela (`* root.s`), e por isso fica fora
-da regra do número solto.
+multiplica os tamanhos pela escala dela (`* root.s`) e o descanso de tela
+pelo tamanho da tela, e por isso ficam fora da regra do número solto. O
+teste pega o número sozinho na linha e também no meio dela (um ternário, um
+`Rectangle` numa linha só).
 
 ## Raios e espaço
 
@@ -101,7 +103,7 @@ pensados para ela.
 | `PillButton` | 22 | `text`, `primary`, `selected`; `clicked()` | hover (`raised`), pressionado (`surfaceLow`), foco do teclado (borda cobre; Enter e Espaço clicam), selecionado (cobre), desabilitado (40%, sem clique) |
 | `MkToggle` | 8 | `checked`; `toggled(novo)` | ligado (cobre), foco (anel), Espaço e Enter trocam, desabilitado |
 | `MkSlider` | 2 | `from`, `to`, `step`, `value`, `label`; `moved(novo)` | arrastar, foco (bolinha cobre), setas andam um passo, desabilitado |
-| `MkField` | 4 | `text`, `placeholder`, `error`, `password` (com `reveal`), `size`; `accepted()` (Enter), `edited()` | o exemplo apagado enquanto vazio, foco (a linha acende; cursor cobre), erro (linha cobre), senha. A raiz é um `FocusScope`: `forceActiveFocus()` e `activeFocus` valem nele |
+| `MkField` | 4 | `text`, `placeholder`, `error`, `password` (com `reveal`), `size`; `accepted()` (Enter), `edited()` | o exemplo apagado enquanto vazio, foco (a linha acende; cursor cobre), erro (linha na cor `error`), senha. A raiz é um `FocusScope`: `forceActiveFocus()` e `activeFocus` valem nele |
 | `MkEmpty` | 3 | `text`, `hint` (opcional) | a frase do vazio em sans apagada; a dica do que fazer em mono, mais apagada. O Bluetooth usa as explicações dele em serifa itálica (`Hint`, `Detail`): é mais que um vazio, e fica como está |
 | `PanelHeader` | 8 | `index`, `title`, `meta` | — |
 | `IslandItem` | 1 (na ilha) | `icon`, `text`, `panel`, `plate`, `dot`, `reserve` | hover, placa do item ativo |

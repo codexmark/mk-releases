@@ -58,8 +58,7 @@ Singleton {
         printErrors: false
         onLoaded: {
             try {
-                const d = JSON.parse(text());
-                root.entries = d && typeof d === "object" && !Array.isArray(d) ? d : {};
+                root.entries = Search.cleanHistory(JSON.parse(text()), root.maxEntries);
             } catch (e) {
                 root.entries = {};
             }

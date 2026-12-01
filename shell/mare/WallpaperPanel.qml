@@ -133,7 +133,7 @@ Item {
                     Image {
                         anchors.fill: parent
                         anchors.margins: thumb.current ? 3 : 1
-                        source: "file://" + thumb.modelData
+                        source: Wallpaper.url(thumb.modelData)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         sourceSize.width: 300

@@ -31,9 +31,10 @@ function firstFree(on) {
 }
 
 // Uma classe de janela que dá para pôr no Lua sem virar outra coisa: letras,
-// números e . _ - + (o resto é recusado).
+// números e . _ - +, com espaços simples no meio ("GitHub Desktop",
+// "VirtualBox Manager"); o resto é recusado.
 function validClass(c) {
-    return typeof c === "string" && /^[A-Za-z0-9._+-]{1,128}$/.test(c);
+    return typeof c === "string" && c.length <= 128 && /^[A-Za-z0-9._+-]+( [A-Za-z0-9._+-]+)*$/.test(c);
 }
 
 // As classes da folha personalizada, limpas: só as válidas, sem repetir, na

@@ -41,6 +41,16 @@ notebook e VM não foram testados nesta rodada.**
 | #23 | provedores de folhas e papéis de parede | 5dee777 | aninhado | |
 | #24 | folhas α–ε por assunto, cada app na folha dele | a96fc80 | auto (Lua e node), aninhado com janelas de classe escolhida | |
 | #25 | extensões locais versionadas, opt-in, sessão segura | 2760ab9 | auto, aninhado (exemplos e 3 quebradas) | |
+| #14 | tempo de quadro na sessão de verdade | fd063df | auto, sessão | `mare-frames sessao` |
+| #15 | tokens de espaçamento, `MkField`, `MkEmpty` | 6b1c124, b30b49e, f24f303 | auto (`tokens.test.sh`), aninhado | catálogo em `design-mare.md` |
+| #16 | edição por fora não leva a mudança por gravar | 6a49b30 | auto | |
+| #21 | o terminal do Mk segue o tom | a9a5b16 | auto, sessão | só o Ghostty do Mk recarrega |
+| #22 | a cor troca no fim da maré; papel de parede por tela; busca na galeria | 1bc145a, 4797811, fd48b30 | auto, aninhado (duas telas) | |
+| #23 | histórico opcional; ações com Shift + Enter | d20cac0, c4e160f | auto, aninhado | desligado de fábrica |
+| #24 | a folha que pede atenção ganha um ponto | 6927ad8 | auto, aninhado | |
+| #25 | registro dos painéis num lugar só | b59ef2d | auto | `Panels.js` |
+| #26 | Ajustes, boas-vindas, descanso e senha só existem quando aparecem | 7bf4697, 78f4ba1 | aninhado (3 repetições) | |
+| todas | revisão adversarial (3 revisores independentes), 5 lotes | c89be0a, d44151e, de39bf8, 0b53a66, 76350bc | auto, aninhado | veja "Revisão adversarial" |
 | #26 | memória dentro do orçamento | d3c605a | aninhado (3 repetições) | veja abaixo |
 
 ## Métricas: primeira medição × agora
@@ -145,16 +155,45 @@ escolheu muda.
 **Recuperação:** uma extensão que trave o Maré: suba com `MK_SEM_EXTENSOES=1`
 e desligue-a nos Ajustes. As folhas por assunto: Ajustes › Janelas.
 
+## Revisão adversarial (30/11/2026)
+
+Três revisores independentes leram as issues #14 a #26 contra o código, sem
+ver as conclusões de quem implementou. O que acharam e foi corrigido:
+
+- **Cores (#21):** imagem cinza virava azul (a cor de reserva do `matugen`);
+  a cor de uma imagem podia chegar depois da troca seguinte; o tom agora
+  segue a saturação da imagem e nunca tira contraste do texto; só o Ghostty
+  do Mk recarrega; a capa remota de um player só com o ajuste ligado.
+- **Leituras e Ajustes (#19, #16):** CPU sem leitura não vira 0%; gravação
+  que falha avisa e tenta de novo; `ajustes.json` que existe e não abre
+  avisa; `ui.scale` fora de 0,5–2 não sobe o Maré gigante; a rede não soma
+  VPN, pontes e contêineres (contava em dobro).
+- **Movimento e duas telas (#15, #17, #22):** "Reduzir movimento" tira o
+  repique da folha; sem o shader, a ilha fica com a linha reta; Alt+Tab e
+  `toggleAt` abrem na tela em foco; o fundo de cada tela mostra a folha dela.
+- **Busca, extensões, mídia (#23, #25, #20, #24):** os recentes não repetem;
+  o histórico não passa um nome exato na frente; `busca.json` conferido;
+  texto de extensão desenhado puro e marcado como "extensão"; alvo sem
+  usuário no endereço; o último player que tocou é lembrado; a ε aceita
+  classes com espaço.
+- **Ferramentas (#14, #26):** `mare-frames` falha quando não mede e ganhou
+  `conferir`; `mare-baseline check`; a troca do `/usr/share/mk` é de uma
+  vez e a das pastas devolve a antiga se a nova não entrar.
+
+O que os revisores apontaram e fica como está, por decisão de produto: o tom
+do papel de parede vem ligado ("sutil") e as folhas por assunto também, para
+quem atualiza; um app de desenvolvimento aberto numa folha de projeto vai
+para a α.
+
 ## Pendências (fora desta rodada)
 
-Ficam abertas nas issues, cada uma com o que falta escrito no último
-comentário: frame time na sessão de verdade (#14); catálogo de tokens e
-componentes (#15); ajustes por monitor (#16); OSD e notificações por tela,
-dois monitores físicos (#17); SDF/shader para a forma do painel, sem
-justificativa medida (#18); contrato de métricas com o MkPulso (#19); testes
-com player MPRIS real e letras (#20); adaptadores Ghostty/GTK/Qt (#21);
-outras transições e papel de parede por tela (#22); histórico e ações
-secundárias na busca (#23); indicadores por folha na ilha (#24); registro
-declarativo dos painéis internos (#25); e, para o lançamento (#26), a
-instalação pela ISO, a atualização de uma versão anterior e o hardware que não
-temos.
+Ficam abertas nas issues, cada uma com o que falta no último comentário:
+ajustes por monitor (#16); OSD e notificações escolhendo a tela, e dois
+monitores físicos (#17); SDF/shader para a forma do painel, sem
+justificativa medida (#18); contrato de métricas com o MkPulso (#19); letras
+sincronizadas (#20); adaptadores GTK/Qt (#21); outras transições (#22);
+indicadores de projeto por folha (#24); o IPC `set` responde antes de o
+Hyprland aplicar (#16); os testes de `tests/qml` conferem o texto do código,
+não o comportamento (o que roda de verdade é o aninhado, à mão); e, para o
+lançamento (#26), a instalação pela ISO, a atualização de uma versão
+anterior e o hardware que não temos (Intel, NVIDIA).
