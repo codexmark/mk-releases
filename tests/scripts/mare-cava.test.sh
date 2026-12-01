@@ -4,7 +4,8 @@
 . "$(dirname "$0")/../lib.sh"
 
 cava_sh=$REPO/shell/mare/scripts/mare-cava
-conf=$XDG_RUNTIME_DIR/mare-cava.conf
+# Uma por Maré: o pid de quem chama (aqui, este teste).
+conf=$XDG_RUNTIME_DIR/mare-cava.$$.conf
 
 # Um PATH só com o básico do sistema, os stubs e os guardas: para o ramo em
 # que o cava não está instalado.
@@ -61,13 +62,13 @@ eq "[general] [input] [output] [smoothing]" "$(grep '^\[' "$conf" | tr '\n' ' ' 
 eq 0 "$(grep -vcE '^(\[[a-z]+\]|[a-z_]+ = [A-Za-z0-9/]+|)$' "$conf")"
 
 t "a configuração fica na pasta da sessão (XDG_RUNTIME_DIR)"
-exists "$XDG_RUNTIME_DIR/mare-cava.conf"
+exists "$XDG_RUNTIME_DIR/mare-cava.$$.conf"
 
 t "o cava roda com essa configuração, sob setpriv --pdeathsig (morre junto com o Maré)"
 called "setpriv --pdeathsig TERM cava -p $conf"
 called "cava -p $conf"
 
-t "antes de lançar, mata o cava de um Maré anterior (só o desta configuração)"
+t "antes de lançar, mata um cava anterior deste Maré (só o desta configuração)"
 called "pkill -f cava -p $conf"
 eq "pkill setpriv cava" "$(awk '{ printf "%s%s", (NR > 1 ? " " : ""), $1 }' "$SBX/calls")"
 
@@ -145,3 +146,20 @@ ok run 08 >/dev/null
 eq 8 "$(chave general bars)" "08 é 8, não octal"
 ok run 256 >/dev/null
 eq 256 "$(chave general bars)"
+
+t "dois Marés ao mesmo tempo: cada um com a sua configuração, sem derrubar o cava do outro"
+calls_reset
+sleep 30 & vivo=$!
+echo outro >"$XDG_RUNTIME_DIR/mare-cava.$vivo.conf"
+ok run >/dev/null
+eq outro "$(cat "$XDG_RUNTIME_DIR/mare-cava.$vivo.conf")"
+hasnt "$(<"$SBX/calls")" "mare-cava.$vivo.conf"
+kill $vivo; wait $vivo 2>/dev/null
+
+t "a configuração de um Maré que já morreu é apagada; nomes estranhos ficam"
+echo velha >"$XDG_RUNTIME_DIR/mare-cava.$vivo.conf"
+echo x >"$XDG_RUNTIME_DIR/mare-cava.abc.conf"
+ok run >/dev/null
+absent "$XDG_RUNTIME_DIR/mare-cava.$vivo.conf"
+exists "$XDG_RUNTIME_DIR/mare-cava.abc.conf"
+exists "$conf"

@@ -24,8 +24,8 @@ const DIR = "/home/ana/.config/mk/hypr";
 
 t("toda função do arquivo tem caso aqui", () => {
     const cobertas = ["defaults", "shown", "optionShown", "options", "pageRows", "rowOf", "touchesHypr",
-        "pageName", "groupOf", "fold", "search", "kbOptions", "ours", "animationCode", "luaValue", "hyprTable",
-        "valueOf", "saved", "valid", "clean", "hyprCode", "hyprLua", "sleepMode", "sleepCommand", "sleepStep", "hypridleConf", "orphan"];
+        "pageName", "pageFile", "groupOf", "fold", "entries", "search", "kbOptions", "ours", "animationCode", "luaValue", "hyprTable",
+        "valueOf", "saved", "valid", "check", "clean", "folhasCode", "hyprCode", "hyprLua", "shellArg", "sleepMode", "sleepCommand", "sleepStep", "hypridleConf", "orphan"];
     const funcoes = Object.keys(S).filter((k) => typeof S[k] === "function");
     igual(funcoes.filter((f) => !cobertas.includes(f)), [], "função sem teste: acrescente o caso e ponha na lista");
     igual(cobertas.filter((f) => !funcoes.includes(f)), [], "função que sumiu");
@@ -451,7 +451,7 @@ t("pageName e groupOf: a página pela chave e o grupo dela", () => {
     eq(S.groupOf("sobre"), "SISTEMA");
     eq(S.groupOf("nao.existe"), "");
     for (const p of paginas) {
-        eq(S.pageName(p.key), p);
+        igual(S.pageName(p.key), { key: p.key, name: p.name, num: p.num });
         assert.ok(S.groupOf(p.key) !== "");
     }
 });
@@ -564,6 +564,31 @@ t("fold: minúsculas e sem acento", () => {
     eq(S.fold("α β"), "α β");
     eq(S.fold(42), "42");
     eq(S.fold(""), "");
+});
+
+t("entries: páginas, ajustes que aparecem agora e atalhos, cada um com o texto da busca", () => {
+    const e = S.entries();
+    const paginas = S.groups.reduce((a, g) => a.concat(g.items), []);
+    igual(e.filter((x) => x.where === "página").map((x) => x.page), paginas.map((p) => p.key));
+    const som = e.find((x) => x.key === "island.sound");
+    igual([som.page, som.label, som.where], ["ilha", "Responder ao som", "Ilha › forma"]);
+    for (const w of ["Responder ao som", "ondula", "FORMA", "Ilha", "cava"])
+        assert.ok(som.text.includes(w), w);
+    assert.ok(e.some((x) => x.page === "atalhos" && x.key.startsWith("atalho:") && x.text.includes("atalho tecla")));
+    for (const x of e)
+        igual(Object.keys(x).sort(), ["key", "label", "page", "text", "where"]);
+});
+
+t("search: é a busca sobre as entries (os 9 primeiros que têm todas as palavras)", () => {
+    const tudo = S.entries().filter((x) => S.fold(x.text).includes("ilha"));
+    igual(S.search("ilha"), tudo.slice(0, 9).map(({ page, key, label, where }) => ({ page, key, label, where })));
+});
+
+t("pageFile: o arquivo QML próprio da página, do registro do esquema; sem arquivo, vazio", () => {
+    eq(S.pageFile("dns"), "SettingsDnsPage");
+    eq(S.pageFile("monitores"), "SettingsMonitorsPage");
+    eq(S.pageFile("ilha"), "");
+    eq(S.pageFile("nao-existe"), "");
 });
 
 t("search: busca vazia não acha nada", () => {
@@ -907,6 +932,32 @@ t("animationCode: uma Velocidade que não é opção não emite nada", () => {
     eq(S.animationCode({ "motion.speed": "1.4" }, { "motion.speed": true }), S.animationCode({}, { "motion.speed": true }));
 });
 
+t("folhasCode: de fábrica, nada (o folhas.lua já aplicou sozinho)", () => {
+    eq(S.folhasCode({}), "");
+    eq(S.folhasCode({ "workspaces.profiles": true, "workspaces.follow": true, "workspaces.custom": [] }), "");
+});
+
+const inc = (texto, pedaco) => assert.ok(String(texto).includes(pedaco), "falta " + pedaco + " em " + texto);
+
+t("folhasCode: desligar, não ir junto ou escolher apps para a ε chama o folhas.lua com as escolhas", () => {
+    inc(S.folhasCode({ "workspaces.profiles": false }), "folhas.aplicar({ ligado = false, junto = true, proprias = {  } })");
+    inc(S.folhasCode({ "workspaces.follow": false }), "ligado = true, junto = false,");
+    inc(S.folhasCode({ "workspaces.custom": ["firefox", "org.gnome.Nautilus"] }), 'proprias = { "firefox", "org.gnome.Nautilus" }');
+    inc(S.folhasCode({}, { "workspaces.custom": true }), "folhas.aplicar(");
+});
+
+t("folhasCode: classe que não é classe não entra no Lua", () => {
+    const c = S.folhasCode({ "workspaces.custom": ['a" }) os.execute("x', "ok.app", 7, null, "b\nc"] });
+    inc(c, 'proprias = { "ok.app" }');
+    assert.ok(!c.includes("os.execute"));
+});
+
+t("hyprCode: as folhas vão junto, depois das animações", () => {
+    const c = S.hyprCode({ "workspaces.profiles": false });
+    inc(c, "pcall(require, \"mare.folhas\")");
+    assert.ok(c.indexOf("folhas.aplicar") > c.indexOf("hl.config("));
+});
+
 t("hyprCode: uma escala que não é opção não chega ao hl.monitor", () => {
     for (const v of ["2", 3, 0, -1, null, NaN, '1 }) os.exit(1) --', 1e9])
         eq(S.hyprCode({ "hypr.scale": v }), S.hyprCode({}), String(v));
@@ -1245,4 +1296,87 @@ t("shown e optionShown: seguem o valor limpo, não o torto", () => {
 t("orphan: só vale para linhas de escolha; chave desconhecida ou de outro tipo dá false", () => {
     eq(S.orphan({ "idle.lock": 999 }, "idle.lock"), false);
     eq(S.orphan({}, "nao.existe"), false);
+});
+
+// --- check: o motivo da recusa (issue 16) ---
+
+t("check: o que a linha aceita passa; cada recusa diz por quê", () => {
+    for (const r of S.rows) {
+        eq(S.check(r.key, r.def), "", "o de fábrica de " + r.key);
+        if (r.ctl === "switch") {
+            eq(S.check(r.key, !r.def), "");
+            eq(S.check(r.key, "true"), "esperava true ou false", r.key);
+            eq(S.check(r.key, 1), "esperava true ou false", r.key);
+            eq(S.check(r.key, null), "esperava true ou false", r.key);
+        } else if (r.ctl === "slider") {
+            eq(S.check(r.key, r.min), "", r.key);
+            eq(S.check(r.key, r.max), "", r.key);
+            eq(S.check(r.key, r.max + 1), "fora da faixa: de " + r.min + " a " + r.max, r.key);
+            eq(S.check(r.key, r.min - 1), "fora da faixa: de " + r.min + " a " + r.max, r.key);
+            eq(S.check(r.key, String(r.def)), "esperava um número: de " + r.min + " a " + r.max, r.key);
+            eq(S.check(r.key, NaN), "esperava um número: de " + r.min + " a " + r.max, r.key);
+            eq(S.check(r.key, Infinity), "esperava um número: de " + r.min + " a " + r.max, r.key);
+        } else {
+            for (const o of r.options)
+                eq(S.check(r.key, o.v), "", r.key + " = " + JSON.stringify(o.v));
+            const msg = S.check(r.key, "__nada__");
+            assert.ok(msg.startsWith("opção que não existe; vale "), r.key + ": " + msg);
+            assert.ok(msg.includes(JSON.stringify(r.options[0].v)), msg);
+            if (typeof r.def === "number")
+                eq(S.check(r.key, String(r.def)).startsWith("opção que não existe"), true, "\"1.4\" não é 1.4: " + r.key);
+        }
+    }
+});
+
+t("check: é o mesmo contrato do valid e do clean (o que passa é o que vale)", () => {
+    const tentativas = [true, false, 0, 1, 0.5, -1, 1e9, "", "x", null, [], {}, NaN];
+    for (const r of S.rows)
+        for (const v of tentativas.concat(r.ctl === "choice" ? r.options.map((o) => o.v) : [r.def])) {
+            eq(S.check(r.key, v) === "", S.valid(r, v), r.key + " = " + String(v));
+            if (S.check(r.key, v) === "")
+                igual(S.clean({ [r.key]: v })[r.key], v);
+        }
+});
+
+t("check: chave desconhecida, escondidas pelo tipo e keybinds", () => {
+    eq(S.check("nao.existe", 1), "ajuste desconhecido: nao.existe");
+    eq(S.check("__proto__", {}), "ajuste desconhecido: __proto__");
+    eq(S.check("apps.terminal", "kitty"), "");
+    eq(S.check("apps.terminal", 3), "esperava um texto");
+    eq(S.check("emoji.tone", 2), "");
+    eq(S.check("emoji.tone", "2"), "esperava um número");
+    eq(S.check("emoji.tone", NaN), "esperava um número");
+    eq(S.check("emoji.recent", ["a"]), "");
+    eq(S.check("emoji.recent", "a"), "esperava uma lista");
+    eq(S.check("keybinds", { a: 1 }), "");
+    eq(S.check("keybinds", undefined), "", "undefined apaga a chave");
+    eq(S.check("keybinds", []), "esperava um objeto");
+    eq(S.check("keybinds", null), "esperava um objeto");
+});
+
+// --- o caminho do shell no hypridle.conf (issue 16: nada de fora vira comando) ---
+
+t("shellArg: caminho comum passa como está; o resto vai entre aspas, com # dobrado", () => {
+    eq(S.shellArg("/home/ana/.config/mk/shell"), "/home/ana/.config/mk/shell");
+    eq(S.shellArg("/home/João Silva/x"), "'/home/João Silva/x'");
+    eq(S.shellArg("/home/o'neil/x"), "'/home/o'\\''neil/x'");
+    eq(S.shellArg("/a#b"), "'/a##b'");
+    eq(S.shellArg("/a;rm -rf ~/x"), "'/a;rm -rf ~/x'");
+    eq(S.shellArg("/a$(id)`id`"), "'/a$(id)`id`'");
+});
+
+t("hypridleConf: com uma pasta pessoal estranha, o sh recebe o caminho inteiro", () => {
+    for (const home of ["/home/João Silva", "/home/o'neil", "/home/a#b", "/home/x;touch PWNED", "/home/$(id)"]) {
+        const conf = S.hypridleConf({}, home + "/.config/mk/hypr", null);
+        const linhas = conf.split("\n").filter((l) => / qs -p /.test(l));
+        eq(linhas.length, 3, home);
+        for (const l of linhas) {
+            // O hyprlang lê "##" como "#"; o hypridle passa o resto ao sh.
+            const cmd = l.replace(/^\s*[\w-]+ = /, "").replace(/##/g, "#")
+                .replace("qs -p ", "printf '%s\\n' ").replace(/ ipc call mare .*$/, "");
+            const r = spawnSync("sh", ["-c", cmd], { encoding: "utf8", cwd: "/" });
+            eq(r.stdout, home + "/.config/mk/shell\n", home + ": " + cmd);
+        }
+        assert.ok(conf.includes("hyprlock -c " + S.shellArg(home + "/.config/mk/hypr/hyprlock.conf")), home);
+    }
 });

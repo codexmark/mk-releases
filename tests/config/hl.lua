@@ -10,6 +10,7 @@
 --   log.curves       { nome = { ... } }
 --   log.animations   os argumentos de cada hl.animation
 --   log.rules        os argumentos de cada hl.window_rule
+--   log.workspaces   os argumentos de cada hl.workspace_rule
 --   log.execs        os comandos de hl.exec_cmd
 --   log.events       { ["hyprland.start"] = { fn, ... } }
 --   log.binds        cada hl.bind: { keys, action, opts, removed, enabled }
@@ -59,7 +60,7 @@ end
 function M.new()
     local log = {
         calls = {}, config = {}, env = {}, monitors = {}, curves = {}, animations = {},
-        rules = {}, execs = {}, events = {}, binds = {}, timers = {}, refuse = {},
+        rules = {}, workspaces = {}, execs = {}, events = {}, binds = {}, timers = {}, refuse = {},
     }
     local function note(fn, ...)
         log.calls[#log.calls + 1] = { fn = fn, args = { ... } }
@@ -94,6 +95,13 @@ function M.new()
         note("window_rule", t)
         assert(type(t) == "table", "hl.window_rule espera uma tabela")
         log.rules[#log.rules + 1] = t
+    end
+
+    function hl.workspace_rule(t)
+        note("workspace_rule", t)
+        assert(type(t) == "table", "hl.workspace_rule espera uma tabela")
+        assert(type(t.workspace) == "string", "hl.workspace_rule precisa de workspace (texto)")
+        log.workspaces[#log.workspaces + 1] = t
     end
     function hl.exec_cmd(cmd)
         note("exec_cmd", cmd)

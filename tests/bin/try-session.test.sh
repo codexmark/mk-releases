@@ -101,6 +101,31 @@ eq v2 "$(cat "$cfg/mk/hypr/arquivo")"
 absent "$cfg/mk/hypr/arquivo-antigo"
 echo "v1" >"$falso/config/hypr/arquivo"
 
+t "install de novo: a pasta é trocada de uma vez (sem sobra .novo ou .velho), nunca apagada antes da cópia"
+zera
+sessao install >/dev/null
+echo v2 >"$falso/config/hypr/arquivo"
+sessao install >/dev/null
+eq v2 "$(cat "$cfg/mk/hypr/arquivo")"
+for d in hypr shell ghostty fastfetch bash; do
+  absent "$cfg/mk/$d.novo"
+  absent "$cfg/mk/$d.velho"
+done
+src=$(<"$REPO/bin/try-session")
+has "$src" 'mv --exchange -T "$new" "$dst"'
+hasnt "$(sed -n '/^place() {/,/^}/p' <<<"$src")" 'rm -rf "$dst"'
+echo v1 >"$falso/config/hypr/arquivo"
+
+t "install de novo sem mv --exchange (coreutils antigo): troca com dois mv, e dá no mesmo"
+stub mv 'for a; do [[ $a == --exchange ]] && exit 1; done; exec /usr/bin/mv "$@"'
+echo v3 >"$falso/config/hypr/arquivo"
+sessao install >/dev/null
+eq v3 "$(cat "$cfg/mk/hypr/arquivo")"
+absent "$cfg/mk/hypr.novo"
+absent "$cfg/mk/hypr.velho"
+rm -f "$SBX/bin/mv"
+echo v1 >"$falso/config/hypr/arquivo"
+
 t "install: uma pasta que não foi o Mk que criou é recusada, e fica como estava"
 zera
 mkdir -p "$cfg/mk/ghostty"

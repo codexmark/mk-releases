@@ -2,7 +2,9 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
+import "SettingsSchema.js" as Schema
 
 // Estado da linha: qual painel ela mostra agora.
 // rest é a pílula; os outros são painéis que crescem a partir dela.
@@ -26,7 +28,32 @@ Singleton {
     onModeChanged: {
         if (mode !== "rest" && lastMode !== "rest")
             switchedAt = Date.now();
+        // A tela do painel (issue 17): a do clique, se veio de um clique na
+        // ilha; senão, a que estava em foco quando abriu. Trocar de painel
+        // fica na mesma tela, e o foco ir para outra tela não o leva junto.
+        screen = screenAfter(mode, lastMode, screenHint, screen, focusedScreen);
+        screenHint = "";
         lastMode = mode;
+    }
+
+    // Em que tela está o painel aberto (o nome da saída: "DP-1"). Valem também
+    // para os passageiros (aviso, OSD), a folha dos Ajustes e o Alt+Tab.
+    property string screen: ""
+    // A tela de onde veio o clique que está abrindo um painel (openAt/open).
+    property string screenHint: ""
+    readonly property string focusedScreen: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
+    // A tela do painel entre as que existem; se a guardada não existe (ainda
+    // nada foi aberto), a primeira.
+    readonly property string at: screenAmong(screen, Quickshell.screens.map(s => s.name))
+
+    // A tela do painel aberto foi desligada (hotplug): o painel fecha, em vez
+    // de reaparecer em outra tela sem ninguém pedir.
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            if (root.mode !== "rest" && root.screenAmong(root.screen, Quickshell.screens.map(s => s.name)) !== root.screen)
+                root.close();
+        }
     }
 
     // Onde o painel desce: o centro (em x, na tela) do item da ilha que foi
@@ -65,35 +92,98 @@ Singleton {
     // Os Ajustes são uma folha no meio da tela (SettingsWindow), não descem da ilha.
     readonly property bool sheetMode: mode === "settings"
     property string settingsPage: "ilha"
+    // Um ajuste para piscar quando os Ajustes abrirem (a busca da ilha achou
+    // ele); a folha pisca e limpa.
+    property string settingsFlash: ""
 
-    function toggle(panel) {
-        if (panels.indexOf(panel) < 0)
-            return;
-        if (mode !== panel)
-            originX = -1;
-        mode = mode === panel ? "rest" : panel;
+    // Pelo teclado (os atalhos chamam o IPC toggle): age na tela em foco. O
+    // painel aberto nela fecha; aberto em outra tela, vem para esta.
+    // Um painel do Mk ou de uma extensão ligada (modo "ext:<id>").
+    function known(panel) {
+        return panels.indexOf(panel) >= 0 || Extensions.isPanel(panel);
     }
 
-    // Abre (ou fecha) um painel embaixo do item da ilha em `x`.
-    function openAt(panel, x) {
-        if (panels.indexOf(panel) < 0)
+    function toggle(panel) {
+        if (!known(panel))
             return;
-        if (mode === panel) {
+        const action = shortcutAction(mode, panel, focusedScreen, at);
+        if (action === "close") {
+            mode = "rest";
+            return;
+        }
+        originX = -1;
+        if (action === "move")
+            screen = focusedScreen;
+        else {
+            screenHint = focusedScreen;
+            mode = panel;
+            screenHint = "";
+        }
+    }
+
+    // Abre (ou fecha) um painel embaixo do item da ilha em `x`, na tela
+    // `screenName` (a da ilha clicada; vazio: a em foco).
+    function openAt(panel, x, screenName) {
+        if (!known(panel))
+            return;
+        if (shortcutAction(mode, panel, screenName || "", at) === "close") {
             mode = "rest";
             return;
         }
         originX = x;
-        mode = panel;
+        screenHint = screenName || "";
+        // O mesmo painel, clicado na ilha de outra tela: passa para lá.
+        if (mode === panel)
+            screen = screenHint;
+        else
+            mode = panel;
+        screenHint = "";
     }
 
-    function open(panel) {
-        if (panels.indexOf(panel) >= 0)
-            mode = panel;
+    function open(panel, screenName) {
+        if (!known(panel))
+            return;
+        screenHint = screenName || "";
+        if (mode === panel && screenHint !== "")
+            screen = screenHint;
+        mode = panel;
+        screenHint = "";
     }
 
     function close() {
         mode = "rest";
     }
+
+    // --- puro: início ---
+    // A política das telas (issue 17), sem estado: testada no node
+    // (tests/js/Mare.test.mjs).
+
+    // A tela do painel depois de uma troca de modo: a do clique (`hint`), se
+    // veio de um clique na ilha ou de um atalho; senão, abrindo do repouso, a
+    // em foco; trocando de painel, a mesma. Voltando ao repouso, guarda a
+    // última (o Alt+Tab e a busca ficam prontos lá).
+    function screenAfter(mode, lastMode, hint, current, focused) {
+        if (mode === "rest")
+            return current;
+        if (hint !== "")
+            return hint;
+        return lastMode === "rest" || current === "" ? focused : current;
+    }
+
+    // A tela guardada, se ela existe; senão, a primeira (ou nenhuma).
+    function screenAmong(name, names) {
+        return names.indexOf(name) >= 0 ? name : (names[0] || "");
+    }
+
+    // O que pedir `panel` na tela `where` faz (atalho: a em foco; clique: a
+    // da ilha): "close" se ele está aberto lá (ou não se sabe a tela),
+    // "move" se está aberto em outra tela, "open" se não está aberto.
+    function shortcutAction(mode, panel, where, at) {
+        if (mode !== panel)
+            return "open";
+        return where === "" || where === at ? "close" : "move";
+    }
+    // --- puro: fim ---
 
     // Mostra um estado passageiro por `ms`, sem atropelar um painel aberto.
     function flash(transient, ms) {
@@ -207,19 +297,53 @@ Singleton {
         function settings(page: string): void {
             if (page !== "")
                 root.settingsPage = page;
-            root.mode = "settings";
+            // Como um atalho: na tela em foco.
+            root.open("settings", root.focusedScreen);
         }
 
         // Muda um ajuste, como o painel: set hypr.gapsIn 10 / set island.showWeather false
+        // O valor é lido como JSON (10, false, "texto"); se assim não serve,
+        // como texto puro (set ui.algo escuro). Valor que o esquema não aceita
+        // é recusado sem mudar nada, e a resposta começa com "recusado:".
         function set(key: string, value: string): string {
-            if (Settings.defaults[key] === undefined)
-                return "ajuste desconhecido: " + key;
+            let parsed;
             try {
-                Settings.set(key, JSON.parse(value));
+                parsed = JSON.parse(value);
             } catch (e) {
-                Settings.set(key, value);
+                parsed = value;
             }
+            let why = Settings.set(key, parsed);
+            if (why !== "" && parsed !== value && Schema.check(key, value) === "")
+                why = Settings.set(key, value);
+            if (why !== "")
+                return "recusado: " + key + ": " + why;
             return key + " = " + JSON.stringify(Settings.get(key));
+        }
+
+        // As extensões locais (Extensions.qml): extension <id> on | off | estado.
+        // "extension todas estado" lista o que foi achado.
+        function extension(id: string, action: string): string {
+            if (id === "todas")
+                return Extensions.found.map(f => f.id + ": " + (!f.ok ? "não carrega" : Extensions.enabled.indexOf(f.id) >= 0 ? "ligada" : "desligada")).join("\n");
+            const f = Extensions.found.find(x => x.id === id);
+            if (!f)
+                return "extensão não encontrada: " + id;
+            if (action === "on" || action === "off") {
+                if (!f.ok)
+                    return "não carrega: " + f.erros.join("; ");
+                Extensions.setEnabled(id, action === "on");
+            } else if (action !== "estado")
+                return "uso: extension <id> on | off | estado";
+            const on = Extensions.enabled.indexOf(id) >= 0;
+            return id + ": " + (!f.ok ? "não carrega: " + f.erros.join("; ") : on ? (Extensions.safe ? "ligada (sessão segura: não roda)" : "ligada") : "desligada")
+                + (Extensions.failed[id] ? " (falhou nesta sessão: " + Extensions.failed[id] + ")" : "");
+        }
+
+        // O valor que vale para um ajuste agora: get hypr.gapsIn
+        function get(key: string): string {
+            if (!Object.prototype.hasOwnProperty.call(Settings.effective, key))
+                return "ajuste desconhecido: " + key;
+            return JSON.stringify(Settings.get(key));
         }
 
         // Boas-vindas: welcome abrir | continuar | fechar | fim | seguir | voltar | estado
@@ -245,6 +369,18 @@ Singleton {
 
         function state(): string {
             return root.saver ? "saver" : root.mode;
+        }
+
+        // As leituras do sistema de agora (Stats.qml), em JSON: stats
+        function stats(): string {
+            return JSON.stringify({
+                cpu: Math.round(Stats.cpu * 1000) / 1000, mem: Math.round(Stats.mem * 1000) / 1000,
+                temp: Math.round(Stats.temp * 10) / 10, rx: Math.round(Stats.rxRate), tx: Math.round(Stats.txRate),
+                disk: Math.round(Stats.disk * 1000) / 1000,
+                gpu: Stats.gpu < 0 ? null : Math.round(Stats.gpu * 1000) / 1000,
+                vram: Stats.gpu < 0 ? null : Math.round(Stats.vramUsedGb * 100) / 100,
+                samples: Stats.cpuHistory.length
+            });
         }
 
         // Abre um painel embaixo da posição x da tela (como um clique na ilha).

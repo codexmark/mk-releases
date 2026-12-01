@@ -33,7 +33,10 @@ MK_DEV_HEADLESS=1080x1920 bin/dev-shot <saida.png> "toggle launcher" "tecla -k E
 4. Para cada argumento:
    - texto comum → `qs -p <cópia> ipc call mare <texto>`;
    - `tecla …` → vai para o `wtype` **dentro** do aninhado;
-   - `hypr <lua>` → um *dispatch* ao Hyprland aninhado.
+   - `hypr <lua>` → um *dispatch* ao Hyprland aninhado (`hypr hl.dsp.focus({ monitor = "HEADLESS-1" })` troca o foco de tela);
+   - `ipc <alvo> <função> [args]` → outro alvo de IPC do Maré (`ipc wallpaper set <imagem>`);
+   - `ctl <args>` → o `hyprctl` do aninhado (`ctl output remove HEADLESS-1` desliga a tela virtual: hotplug).
+   - `MK_DEV_LOG=<arquivo>` guarda o log inteiro do Maré (e `<arquivo>.inicio`, onde ele estava quando os comandos começaram); o `bin/mare-frames` usa isso para medir o tempo de quadro de um cenário.
 5. Tenta a captura com o `grim`.
 6. Filtra o log do Maré atrás de erros de QML (`TypeError`, `ReferenceError`, `not defined`…).
 7. Mata o aninhado e apaga a pasta temporária.

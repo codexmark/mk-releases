@@ -1,5 +1,6 @@
 .pragma library
 .import "Keybinds.js" as Keybinds
+.import "Folhas.js" as Folhas
 
 // Os Ajustes do Mk como dados. Cada página é uma lista de linhas; o painel
 // desenha todas do mesmo jeito, e a busca procura em todas. Uma linha:
@@ -22,6 +23,9 @@
 // valid); se não, vale o de fábrica. Quem lê um ajuste aqui dentro usa
 // valueOf (ou clean, para todos de uma vez), nunca values[key].
 
+// As páginas dos Ajustes, num lugar só: a chave, o nome, o número e, para as
+// que têm conteúdo próprio além das linhas do esquema, o arquivo QML
+// (`file`, sem o .qml). O SettingsWindow monta tudo a partir daqui.
 var groups = [
     { name: "APARÊNCIA", items: [
         { key: "ilha", name: "Ilha", num: "01" },
@@ -32,19 +36,19 @@ var groups = [
         { key: "janelas", name: "Janelas", num: "05" } ] },
     { name: "DISPOSITIVOS", items: [
         { key: "tela", name: "Tela", num: "06" },
-        { key: "monitores", name: "Monitores", num: "07" },
+        { key: "monitores", name: "Monitores", num: "07", file: "SettingsMonitorsPage" },
         { key: "som", name: "Som", num: "08" },
         { key: "entrada", name: "Teclado e mouse", num: "09" },
         { key: "energia", name: "Energia", num: "10" },
-        { key: "impressoras", name: "Impressoras", num: "11" },
-        { key: "controle", name: "Controle", num: "12" } ] },
+        { key: "impressoras", name: "Impressoras", num: "11", file: "SettingsPrintersPage" },
+        { key: "controle", name: "Controle", num: "12", file: "SettingsGamepadPage" } ] },
     { name: "REDE", items: [
-        { key: "vpn", name: "VPN", num: "13" },
-        { key: "dns", name: "DNS", num: "14" } ] },
+        { key: "vpn", name: "VPN", num: "13", file: "SettingsVpnPage" },
+        { key: "dns", name: "DNS", num: "14", file: "SettingsDnsPage" } ] },
     { name: "SISTEMA", items: [
-        { key: "apps", name: "Apps padrão", num: "15" },
+        { key: "apps", name: "Apps padrão", num: "15", file: "SettingsAppsPage" },
         { key: "atualizacoes", name: "Atualizações", num: "16" },
-        { key: "atalhos", name: "Atalhos", num: "17" },
+        { key: "atalhos", name: "Atalhos", num: "17", file: "SettingsKeybindsPage" },
         { key: "sobre", name: "Sobre o Mk", num: "18" } ] }
 ];
 
@@ -56,7 +60,7 @@ var blurbs = {
     "tela": "Tamanho das coisas na tela e a luz noturna, que esquenta as cores para descansar a vista.",
     "som": "Por onde o som sai e por onde o microfone entra. O volume fica na ilha.",
     "energia": "O que acontece quando você se afasta, e como o computador dorme. Zero quer dizer nunca.",
-    "janelas": "Espaços, bordas e cantos das janelas. Muda na hora, sem reiniciar.",
+    "janelas": "Espaços, bordas e cantos das janelas, e as folhas por assunto. Muda na hora, sem reiniciar.",
     "entrada": "Layout do teclado, repetição de teclas, mouse e touchpad.",
     "atualizacoes": "O Mk, os pacotes do Arch e os do AUR. Cada atualização cria um snapshot antes: se algo quebrar, dá para voltar pelo menu do boot.",
     "monitores": "Cada tela ligada: resolução, taxa, escala, posição e rotação.",
@@ -109,11 +113,23 @@ var rows = [
       desc: "O ruído fino que faz o preto nunca ser preto", ctl: "slider",
       min: 0, max: 0.16, step: 0.01, def: 0.06, unit: "%", kw: "ruído textura filme" },
 
+    { page: "fundo", group: "PAPEL DE PAREDE", key: "backdrop.transition", label: "Troca de imagem",
+      desc: "Maré: a imagem nova sobe atrás de uma onda; suave: esmaece. Com movimento reduzido, sempre esmaece",
+      ctl: "choice", def: "mare", options: [ { v: "mare", label: "maré" }, { v: "suave", label: "suave" } ],
+      kw: "transição wallpaper animação trocar onda" },
+    { page: "fundo", group: "CORES", key: "theme.adapt", label: "Cor do papel de parede",
+      desc: "As superfícies pegam um pouco do tom da imagem; o cobre e o texto não mudam",
+      ctl: "choice", def: "sutil", options: [ { v: "sutil", label: "sutil" }, { v: "original", label: "original" } ],
+      kw: "tema paleta tingir matiz cor adaptativa wallpaper" },
+
     // Movimento
     { page: "movimento", group: "TUDO", key: "motion.speed", label: "Velocidade",
       desc: "Painéis, ilha, janelas e workspaces", ctl: "choice", def: 1,
       options: [ { v: 0.7, label: "rápido" }, { v: 1, label: "normal" }, { v: 1.4, label: "calmo" }, { v: 0, label: "sem" } ],
       hypr: "@animations", kw: "animação rapidez animar janelas hyprland" },
+    { page: "movimento", group: "TUDO", key: "motion.reduce", label: "Reduzir movimento",
+      desc: "Sem enfeites que se mexem sozinhos (a onda do som, pulsos, o cursor piscando) e sem passar do ponto; as transições continuam",
+      ctl: "switch", def: false, kw: "acessibilidade enjoo tontura vestibular animação parado" },
 
     // Notificações
     { page: "notificacoes", group: "AVISOS", key: "notify.duration", label: "Tempo na tela",
@@ -173,6 +189,12 @@ var rows = [
       kw: "suspender suspensão inatividade ocioso sleep" },
 
     // Janelas
+    { page: "janelas", group: "FOLHAS", key: "workspaces.profiles", label: "Folhas por assunto",
+      desc: "α desenvolvimento, β infraestrutura, γ mídia, δ livre e ε personalizado ficam sempre na ilha, e cada app abre na folha do assunto dele",
+      ctl: "switch", def: true, kw: "workspace área de trabalho ambiente perfil desenvolvimento infraestrutura mídia livre personalizado" },
+    { page: "janelas", group: "FOLHAS", key: "workspaces.follow", label: "Ir junto com o app",
+      desc: "Abrir um app de outra folha leva você até lá; desligado, ele abre lá e você fica onde está",
+      ctl: "switch", def: true, quando: { "workspaces.profiles": true }, kw: "workspace seguir foco silencioso" },
     { page: "janelas", group: "ESPAÇOS", key: "hypr.gapsIn", label: "Entre janelas",
       desc: "O espaço que separa uma janela da outra", ctl: "slider",
       min: 0, max: 24, step: 1, def: 6, unit: "px", hypr: "general.gaps_in", kw: "gaps espaçamento" },
@@ -227,6 +249,10 @@ var rows = [
 // Chaves com página própria (sem linha desenhada pelo painel): só o valor de fábrica.
 var hidden = {
     "apps.terminal": "ghostty",
+    // As classes de janela que vão para a folha ε (Ajustes › Janelas).
+    "workspaces.custom": [],
+    // As extensões ligadas (ids), em Ajustes › Sobre o Mk (Extensions.qml).
+    "extensions.enabled": [],
     "emoji.recent": [],
     "emoji.tone": 0
 };
@@ -270,6 +296,15 @@ function options(row, values, caps) {
 }
 
 // Sem values e caps: todas as linhas da página, as escondidas também.
+// O arquivo QML próprio de uma página ("" se ela só tem as linhas).
+function pageFile(key) {
+    for (var g = 0; g < groups.length; g++)
+        for (var i = 0; i < groups[g].items.length; i++)
+            if (groups[g].items[i].key === key)
+                return groups[g].items[i].file || "";
+    return "";
+}
+
 function pageRows(page, values, caps) {
     return rows.filter(function (r) { return r.page === page && shown(r, values, caps); });
 }
@@ -282,7 +317,11 @@ function rowOf(key) {
 }
 
 // Mudar esta chave muda o Lua do Hyprland?
+// As folhas (workspaces.*) também vão ao Hyprland: pelo folhas.lua, não por
+// um campo `hypr` (veja folhasCode).
 function touchesHypr(key) {
+    if (String(key).indexOf("workspaces.") === 0)
+        return true;
     var r = rowOf(key);
     return r !== null && r.hypr !== undefined;
 }
@@ -290,8 +329,10 @@ function touchesHypr(key) {
 function pageName(key) {
     for (var g = 0; g < groups.length; g++)
         for (var i = 0; i < groups[g].items.length; i++)
-            if (groups[g].items[i].key === key)
-                return groups[g].items[i];
+            if (groups[g].items[i].key === key) {
+                var it = groups[g].items[i];
+                return { key: it.key, name: it.name, num: it.num };
+            }
     return null;
 }
 
@@ -308,35 +349,45 @@ function fold(s) {
     return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
-function search(query, binds, values, caps) {
-    var words = fold(query).split(/\s+/).filter(function (w) { return w.length > 0; });
-    if (words.length === 0)
-        return [];
+// Tudo o que dá para achar nos Ajustes: as páginas, os ajustes que aparecem
+// agora e os atalhos (Keybinds.js, com o combo que vale agora). Cada um com
+// `text`, onde a busca procura. A busca dos Ajustes e a da ilha (o provedor
+// de ajustes do LauncherPanel) usam esta mesma lista.
+function entries(binds, values, caps) {
     var out = [];
-    var test = function (text) {
-        var t = fold(text);
-        return words.every(function (w) { return t.indexOf(w) >= 0; });
-    };
     for (var g = 0; g < groups.length; g++)
         for (var i = 0; i < groups[g].items.length; i++) {
             var p = groups[g].items[i];
-            if (test(p.name + " " + groups[g].name + " " + (blurbs[p.key] || "")))
-                out.push({ page: p.key, key: "", label: p.name, where: "página" });
+            out.push({ page: p.key, key: "", label: p.name, where: "página",
+                text: p.name + " " + groups[g].name + " " + (blurbs[p.key] || "") });
         }
     for (var r = 0; r < rows.length; r++) {
         var row = rows[r];
         if (!shown(row, values, caps))
             continue;
         var page = pageName(row.page);
-        if (test(row.label + " " + row.desc + " " + row.group + " " + page.name + " " + (row.kw || "")))
-            out.push({ page: row.page, key: row.key, label: row.label, where: page.name + " › " + row.group.toLowerCase() });
+        out.push({ page: row.page, key: row.key, label: row.label, where: page.name + " › " + row.group.toLowerCase(),
+            text: row.label + " " + row.desc + " " + row.group + " " + page.name + " " + (row.kw || "") });
     }
-    // Os atalhos (Keybinds.js), com o combo que vale agora.
     var keybinds = Keybinds.entries(binds);
     for (var s = 0; s < keybinds.length; s++)
-        if (test(keybinds[s].label + " " + keybinds[s].combo + " " + keybinds[s].group + " atalho tecla"))
-            out.push({ page: "atalhos", key: "atalho:" + keybinds[s].id, label: keybinds[s].label, where: "Atalhos › " + keybinds[s].combo });
-    return out.slice(0, 9);
+        out.push({ page: "atalhos", key: "atalho:" + keybinds[s].id, label: keybinds[s].label, where: "Atalhos › " + keybinds[s].combo,
+            text: keybinds[s].label + " " + keybinds[s].combo + " " + keybinds[s].group + " atalho tecla" });
+    return out;
+}
+
+function search(query, binds, values, caps) {
+    var words = fold(query).split(/\s+/).filter(function (w) { return w.length > 0; });
+    if (words.length === 0)
+        return [];
+    var out = [];
+    var all = entries(binds, values, caps);
+    for (var i = 0; i < all.length && out.length < 9; i++) {
+        var t = fold(all[i].text);
+        if (words.every(function (w) { return t.indexOf(w) >= 0; }))
+            out.push({ page: all[i].page, key: all[i].key, label: all[i].label, where: all[i].where });
+    }
+    return out;
 }
 
 // As opções do xkb, montadas dos Ajustes: Alt+Shift só existe com dois
@@ -464,6 +515,38 @@ function valid(row, v) {
     return false;
 }
 
+// Por que `v` não serve para `key` ("" = serve): o mesmo contrato de valid e
+// clean, dito em palavras, para quem muda um ajuste (o painel, o IPC) recusar
+// antes de gravar e dizer o motivo (issue 16). Chave escondida: do tipo do
+// valor de fábrica. "keybinds" é do Keybinds.js, que limpa cada troca: aqui
+// só se exige um objeto (ou undefined, que apaga a chave).
+function check(key, v) {
+    var row = rowOf(key);
+    if (row === null) {
+        if (key === "keybinds")
+            return v === undefined || (v !== null && typeof v === "object" && !Array.isArray(v)) ? "" : "esperava um objeto";
+        if (!Object.prototype.hasOwnProperty.call(hidden, key))
+            return "ajuste desconhecido: " + key;
+        var h = hidden[key];
+        if (Array.isArray(h))
+            return Array.isArray(v) ? "" : "esperava uma lista";
+        if (typeof v !== typeof h || (typeof v === "number" && !isFinite(v)))
+            return typeof h === "number" ? "esperava um número" : "esperava um texto";
+        return "";
+    }
+    if (valid(row, v))
+        return "";
+    if (row.ctl === "switch")
+        return "esperava true ou false";
+    if (row.ctl === "slider")
+        return (typeof v === "number" && isFinite(v) ? "fora da faixa" : "esperava um número")
+            + ": de " + row.min + " a " + row.max;
+    var vale = [];
+    for (var i = 0; i < (row.options || []).length; i++)
+        vale.push(JSON.stringify(row.options[i].v));
+    return "opção que não existe; vale " + vale.join(", ");
+}
+
 // O valor que vale para a chave: o guardado, se a linha o aceita (valid); se
 // não (não há, é de outro tipo, está fora da faixa ou das opções), o de
 // fábrica. Chave que não é de nenhuma linha dá undefined.
@@ -501,9 +584,20 @@ function clean(values) {
 // O Lua que aplica tudo: hl.config, as animações e a escala dos monitores.
 // `changed` (as chaves mexidas nesta sessão) só entra no eval; o ajustes.lua
 // é gerado sem ele.
+// As folhas (config/hypr/mare/folhas.lua): só quando algo saiu da fábrica ou
+// mudou nesta sessão. De fábrica, o folhas.lua já aplicou sozinho.
+function folhasCode(values, changed) {
+    var custom = Folhas.cleanClasses(saved(values, "workspaces.custom"));
+    if (!ours(values, changed, ["workspaces.profiles", "workspaces.follow"]) && custom.length === 0
+            && !(changed && changed["workspaces.custom"]))
+        return "";
+    return Folhas.luaCall(valueOf(values, "workspaces.profiles"), valueOf(values, "workspaces.follow"), custom);
+}
+
 function hyprCode(values, changed) {
     return "hl.config(" + hyprTable(values, changed) + ")\n"
         + animationCode(values, changed)
+        + folhasCode(values, changed)
         + "hl.monitor({ output = \"\", mode = \"preferred\", position = \"auto\", scale = "
         + luaValue(valueOf(values, "hypr.scale")) + " })\n";
 }
@@ -553,19 +647,32 @@ function sleepStep(text) {
     return m ? m[1] : "";
 }
 
+// Um caminho como argumento de um comando do hypridle.conf, que o hypridle
+// passa ao sh: entre aspas simples se tiver algo além de letras ASCII,
+// números e ./_-+,:@%= (uma pasta pessoal "/home/João Silva" quebraria o
+// bloqueio). E "#" vira "##": no hyprlang, "#" sozinho começa um comentário
+// e cortaria a linha.
+function shellArg(path) {
+    var p = String(path);
+    if (!/^[A-Za-z0-9_.\/+,:@%=-]+$/.test(p))
+        p = "'" + p.replace(/'/g, "'\\''") + "'";
+    return p.replace(/#/g, "##");
+}
+
 // O hypridle.conf dos Ajustes (Energia). Minutos 0 = aquele passo não acontece.
 // Sem brilho para mexer (caps), o passo de escurecer também não; o de dormir
 // segue power.sleep. Os minutos vêm do valueOf (um número da faixa da linha),
 // e o timeout é sempre um inteiro de pelo menos um segundo: "0" dispararia
 // na hora.
 function hypridleConf(values, hyprDir, caps) {
+    var shell = shellArg(hyprDir.replace(/\/hypr$/, "/shell"));
     var out = "# Gerado pelos Ajustes do Mk (Super + ,), página Energia. Não edite.\n\n"
         + "general {\n"
-        + "    lock_cmd = qs -p " + hyprDir.replace(/\/hypr$/, "/shell") + " ipc call mare lock || pidof hyprlock || hyprlock -c " + hyprDir + "/hyprlock.conf\n"
+        + "    lock_cmd = qs -p " + shell + " ipc call mare lock || pidof hyprlock || hyprlock -c " + shellArg(hyprDir + "/hyprlock.conf") + "\n"
         + "    before_sleep_cmd = loginctl lock-session\n"
         + "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'\n"
         + "}\n";
-    var qs = "qs -p " + hyprDir.replace(/\/hypr$/, "/shell") + " ipc call mare ";
+    var qs = "qs -p " + shell + " ipc call mare ";
     var steps = [
         ["idle.dim", "brightnessctl -s set 15%", "brightnessctl -r"],
         ["idle.saver", qs + "saver on", qs + "saver off"],

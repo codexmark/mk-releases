@@ -7,6 +7,8 @@ tags:
   - launcher
 fontes:
   - "tests/js/Calc.test.mjs"
+  - "tests/js/Search.test.mjs"
+  - "shell/mare/Search.js"
   - "shell/mare/LauncherPanel.qml"
   - "shell/mare/Calc.js"
   - "shell/mare/Tide.qml"
@@ -15,7 +17,7 @@ fontes:
 
 # Busca e calculadora
 
-A busca é o launcher do Mk: um toque no `Super` abre um campo que procura, numa lista só, comandos do projeto, painéis do Maré, projetos de `~/Work` e aplicativos. Uma conta digitada ali mostra o resultado na primeira linha.
+A busca é o launcher do Mk: um toque no `Super` abre um campo que procura, numa lista só, comandos do projeto, painéis do Maré, projetos de `~/Work`, aplicativos e ajustes. Uma conta digitada ali mostra o resultado na primeira linha.
 
 ## Para quê
 
@@ -23,15 +25,25 @@ Um ponto de entrada só para "abrir alguma coisa", sem precisar lembrar se é um
 
 ## Como funciona
 
-Fontes da lista, concatenadas nesta ordem:
+Cada fonte é um **provedor** (issue 23; contrato no cabeçalho do `Search.js`): `id`, `items(texto)`, peso, limite por busca, se aparece com a busca vazia (`idle`) e se vai antes do resto (`first`, a conta). Um provedor que falha fica de fora sem derrubar a busca. A tela (`LauncherPanel.qml`) só desenha o que o `Search.gather` devolve; um provedor novo é mais uma linha na lista `providers`.
 
+Fontes, nesta ordem (com a busca vazia, as quatro primeiras depois da conta):
+
+0. **Conta** (`first`): veja abaixo.
 1. **Comandos do projeto**: `lazygit`, `lazydocker`, `terminal`, no projeto em foco (ou em `~`).
 2. **Painéis do Maré que não têm botão na ilha**: ajustes, capturar a tela, papel de parede, área de transferência, emoji, sistema, tela, rede, bluetooth, sessão, boas-vindas.
 3. **Projetos**: os repositórios de `~/Work`; Enter vai ao workspace dele ou abre num novo.
 4. **Aplicativos**: `DesktopEntries.applications`, menos os `noDisplay`.
+5. **Folhas** (só com texto): "mídia", "folha γ" levam à folha do assunto ([[Folhas por assunto]]).
+6. **Papéis de parede** (só com texto; no máximo 3): o nome do arquivo ("duna") troca a imagem.
+7. **Extensões** ligadas ([[Extensões]]): os itens de busca delas e os painéis.
+8. **Ajustes** (só com texto; peso 0,85, no máximo 3): as páginas dos Ajustes, cada ajuste que aparece agora e os atalhos, a mesma lista da busca dos Ajustes (`SettingsSchema.entries`). Enter abre os Ajustes na página e a linha pisca (`Mare.settingsFlash`).
 
 - 7 linhas visíveis; `↑/↓` escolhe, `Enter` abre, `Esc` fecha.
-- A pontuação favorece, nesta ordem: prefixo, início de palavra, trecho, letras na ordem. O detalhe (`detail`) vale metade do título.
+- **Sem acento e sem caixa**: "area" acha "Área de transferência", "configuracoes" acha "Configurações".
+- **Cada palavra precisa casar** em algum lugar (título, detalhe ou palavras-chave): "papel parede" acha "papel de parede". A nota é a média das palavras.
+- A pontuação favorece, nesta ordem: o texto inteiro igual ao título, igual, prefixo, início de palavra, trecho, letras na ordem. O detalhe e as palavras-chave valem metade do título, e neles letras salteadas não contam (antes, "onda" achava "o passeio pelo Mk, de novo"). Empate fica na ordem das fontes.
+- O texto dobrado de cada item é guardado (`WeakMap`): ~0,1 ms por tecla com 330 itens no node, contra ~0,5 ms dobrando tudo a cada tecla.
 - **Calculadora** (`Calc.js`): se o texto é uma conta, a primeira linha vira `= resultado` e Enter copia (`wl-copy`). Aceita números com vírgula ou ponto, `+ - * x / ^ %`, parênteses, `raiz`/`sqrt` e `pi`. Exemplos do próprio arquivo: `12,5 * 3`, `2^10`, `(1200 - 15%) / 4`, `raiz(81)`.
   - **Só responde quando o texto é claramente uma conta**; na dúvida, `null`. As regras estão no cabeçalho do `Calc.js`: a potência prende mais que o sinal e associa à direita (`-2^2` = −4, `2^3^2` = 2^9); espaços valem só entre um termo e outro e nunca juntam nada (`1 2 + 3` não é conta); zero à esquerda (`007`) não é número de conta; o texto precisa fazer alguma operação (`42`, `-5` e `pi` não são conta; `15%` é); uma data inteira (`2024-11-15`, `15/11/2024`) e um hexadecimal (`0x10`) não são conta; resultado que não é número finito (`1/0`) é `null`.
   - Limite conhecido: `1.000 + 500` dá 501, porque o ponto é lido como decimal.
@@ -47,7 +59,7 @@ Fontes da lista, concatenadas nesta ordem:
 
 ## Onde está no código
 
-`shell/mare/LauncherPanel.qml` (351 linhas), `shell/mare/Calc.js` (92 linhas), o `Loader` `kept` em `Tide.qml`.
+`shell/mare/LauncherPanel.qml` (os provedores), `shell/mare/Search.js` (a nota, a ordem e o contrato de provedor), `shell/mare/Calc.js`, `SettingsSchema.entries`, o `Loader` `kept` em `Tide.qml`.
 
 ## Ligações
 

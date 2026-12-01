@@ -38,6 +38,27 @@
 # pgrep, uname, hyprctl, flock) vêm do PATH. MK_UPDATE_SUDO_CADA troca o
 # intervalo (segundos) em que a senha do sudo é renovada.
 set -euo pipefail
+
+# Põe a pasta <novo> no lugar de <dst> sem nenhum instante em que <dst> falte:
+# o Hyprland e o Maré vigiam esses arquivos, e uma recarga que pegue a pasta
+# faltando cai no modo de emergência do Hyprland (sem nenhum atalho, só os de
+# emergência). mv --exchange troca as duas de uma vez (renameat2); sem ele
+# (coreutils antigo, sistema de arquivos que não troca), dois mv seguidos: a
+# falta dura microssegundos em vez do tempo de uma cópia.
+swap_in() {
+  local new=$1 dst=$2
+  if [[ -e $dst ]] && mv --exchange -T "$new" "$dst" 2>/dev/null; then
+    rm -rf "${new:?}"
+    return 0
+  fi
+  if [[ -e $dst ]]; then
+    rm -rf "${dst:?}.velho"
+    mv "$dst" "$dst.velho"
+  fi
+  mv "$new" "$dst"
+  rm -rf "${dst:?}.velho"
+}
+
 # A rodada troca /usr/share/mk inteiro: quem a chama de dentro de uma pasta de
 # lá ficaria numa pasta que não existe mais, e cada comando reclamaria.
 cd / 2>/dev/null || true
@@ -358,9 +379,7 @@ if [[ $mk_available == true && $mode != --after-mk ]]; then
       rm -rf "${dst:?}.novo" "${dst:?}.velho"
       cp -r "$share/${pair#*:}" "$dst.novo"
       touch "$dst.novo/$marker"
-      [[ -e $dst ]] && mv "$dst" "$dst.velho"
-      mv "$dst.novo" "$dst"
-      rm -rf "${dst:?}.velho"
+      swap_in "$dst.novo" "$dst"
     else
       note "mantido (não é do Mk): $dst"
     fi

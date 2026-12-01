@@ -401,7 +401,7 @@ PanelWindow {
 
                         // Desce e recolhe, devagar, enquanto o passo está à vista.
                         SequentialAnimation on height {
-                            running: win.open && win.step === 0 && Motion.speed > 0
+                            running: win.open && win.step === 0 && Motion.decorative
                             loops: Animation.Infinite
                             NumberAnimation { from: 0; to: 74; duration: 700; easing.type: Easing.OutCubic }
                             PauseAnimation { duration: 2200 }

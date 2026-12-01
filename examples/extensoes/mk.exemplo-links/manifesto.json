@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "id": "mk.exemplo-links",
+  "nome": "Links do Mk",
+  "versao": "1.0.0",
+  "descricao": "Exemplo de extensão de busca: só dados, sem código. Cada item abre um endereço ou um arquivo da pasta pessoal.",
+  "tipo": "busca",
+  "busca": {
+    "itens": [
+      { "titulo": "Mk no GitHub", "detalhe": "o código do Mk", "palavras": "repositório código fonte", "abrir": "https://github.com/codexmark/mk" },
+      { "titulo": "Issues do Mk", "detalhe": "o que está em andamento", "palavras": "tarefas bugs pedidos", "abrir": "https://github.com/codexmark/mk/issues" },
+      { "titulo": "Pasta de trabalho", "detalhe": "~/Work", "palavras": "projetos repositórios", "abrir": "~/Work" }
+    ]
+  }
+}

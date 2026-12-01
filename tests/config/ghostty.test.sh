@@ -38,4 +38,4 @@ eq "false" "$(valor confirm-close-surface)"
 
 t "é o arquivo que o terminal de emergência do Hyprland carrega"
 has "$(cat "$REPO/config/hypr/mare/paths.lua")" 'ghostty = root .. "ghostty/config"'
-has "$(cat "$REPO/config/hypr/mare/binds.lua")" "--config-file='?\" .. paths.ghostty"
+has "$(cat "$REPO/config/hypr/mare/binds.lua")" '--config-file=" .. paths.sh("?" .. paths.ghostty)'

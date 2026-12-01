@@ -1,0 +1,1 @@
+{"when":"2026-11-30T13:52:12Z","seconds":60.0,"kernel":"6.18.65-1-lts","hyprland":"v0.57.2","mare":{"pid":2414,"cpu_pct":0.27,"rss_kb":582028,"peak_rss_kb":596552,"pss_kb":416515,"private_kb":376348,"threads":62,"children":3,"children_by_name":"bash:1,cava:1,nmcli:1","ctx_per_s":41.5},"hyprland_proc":{"pid":930,"cpu_pct":0.80,"rss_kb":167980,"pss_kb":119012,"ctx_per_s":116.8}}

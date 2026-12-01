@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Tempo de quadro do Maré (issue 14): quanto cada quadro custa e quantos
+# atrasam, num Hyprland aninhado (bin/dev-shot), sem mexer na sua tela.
+#
+#   bin/mare-frames medir <saida.json> [comando]...
+#       Sobe o aninhado com uma tela virtual que desenha de verdade (a janela
+#       do aninhado fica escondida e não desenha), liga o registro de quadros
+#       do Qt (qt.scenegraph.time.renderloop), manda os comandos (os mesmos do
+#       dev-shot: IPC, "tecla ...", "hypr ...", "ctl ...") e resume o log.
+#       MK_DEV_WAIT vale entre os comandos, como no dev-shot.
+#   bin/mare-frames resumo <log do qs>
+#       Só o resumo de um log já gravado (MK_DEV_LOG no dev-shot). Se houver
+#       <log>.inicio (o dev-shot grava), conta só a partir do primeiro comando.
+#
+# O resumo, uma linha JSON e um texto legível na saída de erro:
+#   frames       quadros desenhados (todas as janelas do Maré somadas)
+#   cost_*       sync + render em ms: o trabalho do quadro, sem a espera do
+#                vsync que o swap inclui. p50, p95, p99, max.
+#   swap_p50     a espera típica no swap (vsync), para referência
+#   over_8ms     quadros que custaram mais de 8 ms (metade de 60 Hz)
+#   gap_p50/p95  o intervalo entre quadros seguidos (< 100 ms, ou seja,
+#                animando), em ms: ~16 numa animação a 60 Hz, ~33 na onda do
+#                som (o cava manda 30 por segundo)
+#   late         quadros seguidos que chegaram mais de 1,5 vez o intervalo
+#                típico (gap_p50, e no mínimo 25 ms) depois do anterior: um
+#                quadro perdido no ritmo daquela animação
+#   windows      janelas que desenharam
+# A resolução do Qt é de 1 ms. É o aninhado (outro compositor por cima do
+# seu), não a sessão: compare números do mesmo jeito de medir, não com a
+# sessão de verdade.
+set -uo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+
+usage() {
+  echo "uso: mare-frames medir <saida.json> [comando]... | resumo <log>" >&2
+  exit 2
+}
+
+resumo() {
+  local log=$1
+  [[ -r $log ]] || { echo "mare-frames: não achei o log: $log" >&2; exit 1; }
+  # Só o que veio depois do primeiro comando (o dev-shot anota em <log>.inicio).
+  local skip=0
+  [[ -r $log.inicio ]] && skip=$(<"$log.inicio")
+  tail -c +"$((skip + 1))" "$log" | sed 's/\x1b\[[0-9;]*m//g' | awk '
+    function pct(arr, n, p,   k) {
+      if (n == 0) return 0
+      k = int(p * n + 0.999999); if (k < 1) k = 1; if (k > n) k = n
+      return arr[k]
+    }
+    function sort(arr, n,   i, j, v) {
+      for (i = 2; i <= n; i++) { v = arr[i]; for (j = i - 1; j >= 1 && arr[j] > v; j--) arr[j + 1] = arr[j]; arr[j + 1] = v }
+    }
+    /qt\.scenegraph\.time\.renderloop/ && /render thread/ {
+      match($0, /\[window [^]]+\]/); w = substr($0, RSTART, RLENGTH)
+      if ($0 ~ /syncAndRender: start, elapsed since last call: /) {
+        e = $0; sub(/.*elapsed since last call: /, "", e); sub(/ ms.*/, "", e)
+        e += 0
+        if (e < 100) { ng++; gap[ng] = e }
+        next
+      }
+      if ($0 ~ /frame rendered in/) {
+        s = $0; sub(/.*sync=/, "", s); sub(/,.*/, "", s)
+        r = $0; sub(/.*render=/, "", r); sub(/,.*/, "", r)
+        p = $0; sub(/.*swap=/, "", p); sub(/[^0-9].*/, "", p)
+        n++; cost[n] = s + r; swap[n] = p + 0
+        if (s + r > 8) over++
+        if (!(w in seen)) { seen[w] = 1; nw++ }
+      }
+    }
+    END {
+      sort(cost, n); sort(swap, n); sort(gap, ng)
+      g50 = pct(gap, ng, 0.5); lim = 1.5 * g50; if (lim < 25) lim = 25
+      for (i = 1; i <= ng; i++) if (gap[i] > lim) late++
+      printf "{\"frames\":%d,\"cost_p50\":%d,\"cost_p95\":%d,\"cost_p99\":%d,\"cost_max\":%d,\"swap_p50\":%d,\"over_8ms\":%d,\"gap_p50\":%d,\"gap_p95\":%d,\"late\":%d,\"windows\":%d}\n",
+        n, pct(cost, n, 0.5), pct(cost, n, 0.95), pct(cost, n, 0.99), (n ? cost[n] : 0), pct(swap, n, 0.5), over + 0, g50, pct(gap, ng, 0.95), late + 0, nw + 0
+      printf "%d quadros em %d janelas; custo (sync+render) p50 %d ms, p95 %d ms, p99 %d ms, máx %d ms; acima de 8 ms: %d; intervalo p50 %d ms, p95 %d ms; atrasados: %d\n",
+        n, nw + 0, pct(cost, n, 0.5), pct(cost, n, 0.95), pct(cost, n, 0.99), (n ? cost[n] : 0), over + 0, g50, pct(gap, ng, 0.95), late + 0 > "/dev/stderr"
+    }'
+}
+
+case ${1:-} in
+  resumo)
+    [[ $# -eq 2 ]] || usage
+    resumo "$2"
+    ;;
+  medir)
+    [[ $# -ge 2 ]] || usage
+    out=$2
+    shift 2
+    log=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/mare-frames.XXXXXX")
+    trap 'rm -f "$log" "$log.inicio"' EXIT
+    # O foco na tela virtual: é ela que desenha, e um painel aberto por
+    # atalho abre na tela em foco.
+    MK_DEV_LOG=$log MK_DEV_HEADLESS=${MK_DEV_HEADLESS:-1920x1080} \
+      QT_LOGGING_RULES="qt.scenegraph.time.renderloop=true" \
+      "$repo/bin/dev-shot" "${out%.json}.png" 'hypr hl.dsp.focus({ monitor = "HEADLESS-1" })' "$@" >&2
+    resumo "$log" >"$out"
+    cat "$out"
+    ;;
+  *)
+    usage
+    ;;
+esac

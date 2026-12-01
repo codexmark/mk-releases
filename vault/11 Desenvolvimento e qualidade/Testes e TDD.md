@@ -53,7 +53,7 @@ Um defeito achado em uso vira primeiro um caso que o reproduz, e só então a co
 | Pasta | O que testa | Apoio |
 |---|---|---|
 | `tests/lint.test.sh` | sintaxe e lint de tudo: `bash -n`, shellcheck, QML, JavaScript, Lua, JSON, Python; bit de execução; `rm -rf` sempre com `${VAR:?}`; nenhum teste com `/usr/bin` no `PATH` | |
-| `tests/js/` | o JavaScript do shell (`Calc`, `Emoji`, `Keybinds`, `SettingsSchema`, `Place`) e a lógica pura tirada de arquivos QML (`Monitors`, `Projects`, `Updates`, `BatteryWatch`, `NetworkPanel`, `LauncherPanel`, `CalendarPanel` e outros painéis e páginas), no node | `load.mjs`, `harness.mjs`, `qml-puro.mjs` |
+| `tests/js/` | o JavaScript do shell (`Calc`, `Emoji`, `Keybinds`, `SettingsSchema`, `Search`, `Place`) e a lógica pura tirada de arquivos QML (`Monitors`, `Projects`, `Updates`, `BatteryWatch`, `NetworkPanel`, `LauncherPanel`, `CalendarPanel` e outros painéis e páginas), no node | `load.mjs`, `harness.mjs`, `qml-puro.mjs` |
 | `tests/scripts/` | os 24 `shell/mare/scripts/mare-*` | |
 | `tests/bin/` | `bin/*` (`mk-update`, `mk-release`, `mk-hibernate`, `try-session`…) | |
 | `tests/installer/` | `installer/mk-install`: respostas, disco, sistema, boot, modo desassistido | `carrega.sh` |

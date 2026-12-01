@@ -99,3 +99,28 @@ out=$(SYS=$sys PROC=$SBX/nao-existe bash "$stats_sh" 2>/dev/null)
 has "$out" "disk_total 500000000000"
 has "$out" "temp 51000"
 hasnt "$out" "cpu_total"
+
+t "lento: só o disco e o caminho do sensor (o resto o Stats.qml lê do /proc)"
+out=$(PROC=$proc SYS=$sys bash "$stats_sh" lento)
+hasnt "$out" "cpu_total"
+hasnt "$out" "net_rx"
+hasnt "$out" "temp "
+has "$out" "disk_total 500000000000"
+like "$out" "sensor $sys/class/hwmon/hwmon[0-9]+/temp1_input"
+
+t "sem placa que diga a ocupação, nenhuma linha de GPU"
+hasnt "$(PROC=$proc SYS=$sys bash "$stats_sh")" "gpu_busy"
+hasnt "$(PROC=$proc SYS=$sys bash "$stats_sh" lento)" "gpu "
+
+t "com a placa (amdgpu): ocupação e memória de vídeo; no lento, só a pasta"
+mkdir -p "$sys/class/drm/card1/device"
+echo 37 >"$sys/class/drm/card1/device/gpu_busy_percent"
+echo 811474944 >"$sys/class/drm/card1/device/mem_info_vram_used"
+echo 8573157376 >"$sys/class/drm/card1/device/mem_info_vram_total"
+out=$(PROC=$proc SYS=$sys bash "$stats_sh")
+has "$out" "gpu_busy 37"
+has "$out" "vram_used 811474944"
+has "$out" "vram_total 8573157376"
+out=$(PROC=$proc SYS=$sys bash "$stats_sh" lento)
+has "$out" "gpu $sys/class/drm/card1/device"
+hasnt "$out" "gpu_busy"

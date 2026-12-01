@@ -1917,6 +1917,29 @@ t("adopt: sem descrição que desempate, a tela guardada é a da mesma porta", (
     igual(M.adopt([null, {}, { name: 5 }, "x", duas[0]], [{ name: "DP-1", description: DELL }]), [duas[0]]);
 });
 
+t("adopt: o mesmo monitor (com número de série) gravado em duas portas vira um só", () => {
+    // Arquivo de antes das regras pelo monitor: o HP estava na DP-2 (girado) e
+    // passou para a DP-1, e as duas entradas ficaram. Ligado, ele diz marca e
+    // modelo, e a descrição vai além deles: tem número de série.
+    const hpSerie = "Hewlett Packard HP E221 CNC4490299";
+    const guardadas = [tela("DP-1", 1920, 1080, { description: hpSerie, refresh: 76 }),
+        tela("HDMI-A-1", 1920, 1080, { description: DELL, x: 1920 }),
+        tela("DP-2", 1920, 1080, { description: hpSerie, x: 3840, transform: 1 })];
+    const agora = [{ name: "DP-1", description: hpSerie, make: "Hewlett Packard", model: "HP E221" },
+        { name: "HDMI-A-1", description: DELL }];
+    const out = M.adopt(guardadas, agora);
+    igual(out.map((m) => [m.name, m.transform]), [["DP-1", 0], ["HDMI-A-1", 0]]);
+    eq(M.selector(out[0], out), "desc:" + hpSerie, "e a regra dele passa a ir pelo monitor");
+    // Ligado numa porta que nenhuma entrada tinha: fica a primeira.
+    const outra = M.adopt(guardadas, [{ name: "DP-3", description: hpSerie, make: "Hewlett Packard", model: "HP E221" }]);
+    igual(outra.filter((m) => m.description === hpSerie).map((m) => [m.name, m.refresh]), [["DP-3", 76]]);
+    // Sem número de série (descrição = marca + modelo), podem ser dois iguais: nada some.
+    const iguais = [tela("DP-1", 1920, 1080, { description: "ACME X" }), tela("DP-2", 1920, 1080, { description: "ACME X" })];
+    igual(M.adopt(iguais, [{ name: "DP-1", description: "ACME X", make: "ACME", model: "X" }]), iguais);
+    // Sem marca e modelo na tela ligada, não dá para saber: nada some.
+    igual(M.adopt(guardadas, [{ name: "DP-1", description: hpSerie }]).length, 3);
+});
+
 t("adopt: duas guardadas nunca ficam com o mesmo nome", () => {
     // O HP foi para a DP-1, onde o arquivo tinha uma tela sem descrição: fica a do HP.
     const out = M.adopt([tela("DP-1", 1280, 720), tela("DP-2", 1920, 1080, { description: HP })], [{ name: "DP-1", description: HP }]);

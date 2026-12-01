@@ -10,6 +10,15 @@ Singleton {
     // O mesmo número escala as animações do Hyprland (SettingsSchema.js).
     readonly property real speed: Settings.get("motion.speed")
 
+    // Os perfis (issue 15). Reduzido: o ajuste "Reduzir movimento", ou a
+    // velocidade "sem". Nele nada se mexe sozinho e nada passa do ponto, mas
+    // as transições (abrir, fechar, trocar) continuam: são o retorno do que
+    // se fez. `decorative`: pode haver enfeite que se mexe sozinho (a onda
+    // do som, um pulso, o cursor piscando); não no reduzido nem no modo jogo
+    // (Modes.qml), que quer a máquina para o jogo.
+    readonly property bool reduced: Settings.get("motion.reduce") === true || speed === 0
+    readonly property bool decorative: !reduced && !Modes.game
+
     readonly property int fast: Math.round(120 * speed)
     readonly property int base: Math.round(260 * speed)
     readonly property int slow: Math.round(420 * speed)
@@ -26,6 +35,7 @@ Singleton {
     readonly property var exitCurve: [0.3, 0, 0.8, 0.15, 1, 1]
 
     // Painel indo de um item da ilha a outro (passa um pouco do ponto e volta).
+    // Reduzido: chega sem passar do ponto.
     readonly property int spatial: Math.round(500 * speed)
-    readonly property var spatialCurve: [0.38, 1.21, 0.22, 1, 1, 1]
+    readonly property var spatialCurve: reduced ? [0.2, 0, 0, 1, 1, 1] : [0.38, 1.21, 0.22, 1, 1, 1]
 }

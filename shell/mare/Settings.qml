@@ -49,17 +49,30 @@ Singleton {
     // mexido no meio. Não vai para o ajustes.lua.
     property string overlay: ""
 
+    // Os valores que valem, já pelo esquema (Schema.clean): um ajustes.json
+    // mexido à mão com um valor que a linha não aceita dá o de fábrica, aqui
+    // e no Lua do Hyprland igual.
+    readonly property var effective: Schema.clean(values)
+
     function get(key) {
-        return values[key] !== undefined ? values[key] : defaults[key];
+        return effective[key];
     }
 
     function isDefault(key) {
-        return values[key] === undefined || values[key] === defaults[key];
+        return values[key] === undefined || effective[key] === defaults[key];
     }
 
+    // Muda um ajuste. Devolve "" se mudou (ou já era esse), ou por que não:
+    // valor que o esquema não aceita (Schema.check) ou ajustes.json ilegível.
+    // Recusado, nada muda: nem o arquivo nem o que está na tela.
     function set(key, value) {
-        if (broken || get(key) === value)
-            return;
+        if (broken)
+            return "o ajustes.json está ilegível; escolha começar do zero nos Ajustes";
+        const why = Schema.check(key, value);
+        if (why !== "")
+            return why;
+        if (get(key) === value && (values[key] !== undefined) === (value !== defaults[key]))
+            return "";
         lastError = "";
         if (Schema.touchesHypr(key))
             remember(key);
@@ -77,6 +90,7 @@ Singleton {
         // O tamanho da interface é a escala do Qt: só vale num Maré novo.
         if (key === "ui.scale")
             restartTimer.restart();
+        return "";
     }
 
     function reset(page) {
@@ -240,7 +254,12 @@ Singleton {
                 if (!root.broken)
                     Quickshell.execDetached(["cp", "--", root.jsonPath, root.jsonPath + ".quebrado"]);
                 root.broken = true;
-                root.values = {};
+                // Quebrou com o Maré rodando (uma edição à mão pela metade): o
+                // que valia continua valendo até a pessoa consertar o arquivo
+                // ou começar do zero. Só na subida, sem nada lido antes, vale
+                // o de fábrica.
+                if (!root.loaded)
+                    root.values = {};
                 root.lastError = "o ajustes.json não pôde ser lido; uma cópia ficou em ajustes.json.quebrado";
             } else {
                 if (root.broken)
@@ -317,11 +336,18 @@ Singleton {
     }
 
     // Reinicia só o hypridle que o Mk iniciou (com uma das duas configs dele),
-    // e só se ele estava rodando: numa sessão de teste não há nenhum.
+    // e só se ele estava rodando: numa sessão de teste não há nenhum. Os
+    // caminhos vão como argumentos do sh, não dentro do texto do comando, e
+    // com os caracteres de regex escapados para o pkill: uma pasta pessoal com
+    // espaço, aspa ou parêntese não muda o comando (issue 16).
+    function regexQuote(text) {
+        return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
     Process {
         id: idleRestart
-        command: ["sh", "-c", "pkill -x -f \"hypridle -c (" + root.dir + "/hypridle.conf|" + root.dir
-            + "/hypr/hypridle.conf)\" && sleep 0.3 && setsid -f hypridle -c '" + root.idlePath + "' >/dev/null 2>&1"]
+        command: ["sh", "-c", "pkill -x -f \"hypridle -c ($1|$2)\" && sleep 0.3 && setsid -f hypridle -c \"$3\" >/dev/null 2>&1",
+            "sh", root.regexQuote(root.dir + "/hypridle.conf"), root.regexQuote(root.dir + "/hypr/hypridle.conf"), root.idlePath]
     }
 
     Process {

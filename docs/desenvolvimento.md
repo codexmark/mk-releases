@@ -234,6 +234,40 @@ uma cópia, o seu `ajustes.json` não é tocado. Precisa de `Hyprland`, `qs`,
 `jq` e `grim`, e de rodar dentro de uma sessão Hyprland (usa `hyprctl
 instances` para achar o aninhado).
 
+Imprime também uma linha `tempos:` com quanto o compositor e o Maré levaram
+para ficar de pé (o Maré conta quando o Quickshell diz "Configuration Loaded"),
+com resolução de 50 ms: é o tempo de subida da linha de base.
+
+### `bin/mare-baseline`
+
+```
+bin/mare-baseline idle [segundos]              # o Maré e o Hyprland em repouso (JSON + resumo)
+bin/mare-baseline compare antes.json depois.json
+bin/mare-baseline inventory [pasta do shell]   # superfícies, timers, processos... em Markdown
+```
+
+A linha de base de desempenho do Maré: memória (RSS, PSS, privada), CPU média
+do `qs`, dos subprocessos dele e do Hyprland, threads e trocas de contexto, e o
+inventário do código. Lê só o `/proc` e os arquivos; sem root nem rede. O
+protocolo, os números de referência e as metas de regressão estão em
+[`baseline-mare.md`](baseline-mare.md).
+
+### `bin/mare-frames`
+
+```
+bin/mare-frames medir saida.json [comando]...   # cenário no aninhado: o tempo de quadro (JSON + resumo)
+bin/mare-frames resumo <log do qs>              # só o resumo de um log (MK_DEV_LOG do dev-shot)
+```
+
+O tempo de quadro do Maré, no Hyprland aninhado: sobe o `dev-shot` com uma
+tela virtual (que desenha de verdade, mesmo com a janela escondida), liga o
+registro de quadros do Qt (`qt.scenegraph.time.renderloop`), manda os comandos
+(os mesmos do `dev-shot`) e resume só o que veio depois do primeiro: custo de
+cada quadro (`sync + render`, sem a espera do vsync) em p50/p95/p99/máx,
+quadros acima de 8 ms, intervalo entre quadros e os atrasados no ritmo da
+animação. O `dev-shot` ganhou `MK_DEV_LOG=<arquivo>`, que guarda o log inteiro
+do Maré.
+
 ### `bin/check-keybinds`
 
 A lista de atalhos existe duas vezes: em `config/hypr/mare/binds.lua` (o que o
@@ -609,6 +643,9 @@ Só o que o código de hoje segue de fato.
 - **`pkill -f` com padrão que não casa com quem chama.** Há dois no
   repositório. Em `shell/mare/scripts/mare-cava` o padrão é `cava -p
   <arquivo de config>`, que a linha de comando do próprio script não contém.
+  O arquivo é um por Maré (`mare-cava.<pid do qs>.conf`): com um só para
+  todos, o Maré da sessão e um aninhado do `bin/dev-shot` derrubavam o `cava`
+  um do outro a cada 4 s.
   Em `shell/mare/Settings.qml` é `pkill -x -f "hypridle -c <config do Mk>"`,
   rodado por `sh -c`: o `-x` exige que a linha de comando inteira case, e a do
   `sh` não casa. Onde dá, o código prefere o nome exato (`pgrep -x` no

@@ -45,15 +45,93 @@ has "$som" 'property var trail: []'
 has "$som" 'levels = Wave.smooth(levels, raw, bands)'
 has "$som" 'trail = Wave.trail(trail, levels, bands)'
 
-t "ao desligar o som (ou o cava cair) o rastro some junto"
-eq 2 "$(grep -c 'trail = \[\]' <<<"$som")"
+t "o Sound prepara as faixas para o shader uma vez por quadro, para todas as telas"
+has "$som" 'levelVecs = vecs(levels)'
+has "$som" 'trailVecs = vecs(trail)'
+has "$som" 'levelContrast = vec(Wave.contrast(levels, bands))'
+has "$som" 'trailContrast = vec(Wave.contrast(trail, bands))'
+has "$som" 'readonly property int bands: 28'
 
-t "a ilha desenha duas linhas: a onda e o rastro dela, mais fraco, pela mesma curva"
-has "$bar" 'import "Wave.js" as Wave'
-has "$bar" 'Wave.curve(Sound.levels, Sound.bands, wave.width, wave.amp)'
-has "$bar" 'Wave.curve(Sound.trail, Sound.bands, wave.width, wave.amp)'
-eq 2 "$(grep -c 'PathPolyline { path: wave.curve }' <<<"$bar")"
-eq 1 "$(grep -c 'PathPolyline { path: wave.ghost }' <<<"$bar")"
+t "ao desligar o som (ou o cava cair) tudo zera junto, num lugar só"
+eq 2 "$(grep -c 'clear();' <<<"$som")"
+clear=$(sed -n '/function clear()/,/^    }/p' <<<"$som")
+for k in 'levels = [];' 'trail = [];' 'levelVecs = vecs([]);' 'trailVecs = vecs([]);' 'energy = 0;'; do
+  has "$clear" "$k"
+done
 
-t "o rastro é só traço (sem preenchimento) e vem antes da onda, que fica por cima"
-like "$bar" 'ShapePath \{[^}]*fillColor: "transparent"[^}]*PathPolyline \{ path: wave\.ghost \}'
+frag=$(<"$REPO/shell/mare/shaders/wave.frag")
+onda=$(sed -n '/^            ShaderEffect {$/,/^            }$/p' <<<"$bar")
+
+t "a ilha desenha a onda na GPU (shaders/wave.frag), não num Shape refeito a cada quadro"
+has "$onda" 'fragmentShader: Qt.resolvedUrl("shaders/wave.frag.qsb")'
+hasnt "$bar" 'ShapePath'
+hasnt "$bar" 'import QtQuick.Shapes'
+
+t "a onda só existe com som (Loader); em silêncio, a linha reta de 1 px no lugar"
+has "$bar" 'readonly property bool waving: Sound.enabled && (Sound.audible || Sound.presence > 0.001)'
+has "$bar" 'active: island.waving'
+has "$bar" 'visible: waveLoader.status !== Loader.Ready'
+
+t "cada uniforme do shader tem a propriedade de mesmo nome na ilha"
+uniformes=$(sed -n '/uniform buf {/,/^};/p' <<<"$frag" | grep -oE '(float|vec[234]) [a-zA-Z0-9_]+' | awk '{print $2}' | grep -v '^qt_')
+eq 24 "$(wc -l <<<"$uniformes")"
+for u in $uniformes; do
+  like "$onda" "property (real|vector[234]d) $u:" "uniforme $u"
+done
+
+t "as 28 faixas cabem nos sete vec4 do shader"
+for i in 0 1 2 3 4 5 6; do has "$frag" "vec4 l$i;"; has "$frag" "vec4 t$i;"; done
+
+t "com painel aberto ou em silêncio as faixas nem são lidas (nada redesenha a cada quadro)"
+has "$onda" 'readonly property bool live: amp > 0.05'
+has "$onda" 'readonly property var lv: live ? Sound.levelVecs : []'
+has "$onda" 'readonly property var tv: live ? Sound.trailVecs : []'
+
+t "o .qsb compilado é o do wave.frag de agora (recompile com o comando do cabeçalho)"
+if command -v qsb >/dev/null || [[ -x /usr/lib/qt6/bin/qsb ]]; then
+  q=$(command -v qsb || echo /usr/lib/qt6/bin/qsb)
+  ok "$q" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$SBX/wave.qsb" "$REPO/shell/mare/shaders/wave.frag"
+  ok cmp -s "$SBX/wave.qsb" "$REPO/shell/mare/shaders/wave.frag.qsb"
+else
+  exists "$REPO/shell/mare/shaders/wave.frag.qsb"
+fi
+has "$frag" 'qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o wave.frag.qsb wave.frag'
+
+# ------------------------------------------------- o cava só com som tocando
+
+t "o cava só roda com a onda ligada e algum programa tocando (issue 20)"
+has "$som" 'import Quickshell.Services.Pipewire'
+has "$som" 'running: root.enabled && root.audible && !retry.running'
+has "$som" 'readonly property bool audible: playing || lingering.running'
+
+t "tocando é link ativo saindo de stream de reprodução; pausado não conta"
+has "$som" 'Pipewire.linkGroups.values.filter(g => g.source && g.source.isStream)'
+has "$som" 'streams.some(g => g.state === PwLinkState.Active)'
+like "$som" 'PwObjectTracker \{[^}]*objects: root\.streams'
+
+t "quando o som para, o cava fica um pouco (a onda desce, a troca de faixa não reinicia)"
+has "$som" 'readonly property int linger: 4000'
+like "$som" 'onPlayingChanged: \{[^}]*if \(!playing\)[^}]*lingering\.restart\(\)'
+
+t "o cava parado de propósito não é tratado como queda"
+has "$som" 'if (root.enabled && root.audible)'
+hasnt "$som" $'if (root.enabled)\n                retry.restart()'
+
+# ------------------------------------------- leituras sem processo (issue 19)
+
+stats=$(<"$REPO/shell/mare/Stats.qml")
+
+t "o Stats lê o /proc direto a cada 2 s, sem processo"
+has "$stats" 'path: "/proc/stat"'
+has "$stats" 'path: "/proc/meminfo"'
+has "$stats" 'path: "/proc/net/dev"'
+like "$stats" 'Timer \{[^}]*interval: root\.interval[^}]*onTriggered: root\.tick\(\)'
+eq 1 "$(grep -c 'Process {' <<<"$stats")"
+
+t "o mare-stats só roda devagar, para o disco e o sensor"
+has "$stats" 'command: ["bash", Quickshell.shellPath("scripts/mare-stats"), "lento"]'
+like "$stats" 'Timer \{[^}]*interval: root\.slowInterval[^}]*onTriggered: slowReader\.running = true'
+has "$stats" 'readonly property int slowInterval: 60000'
+
+t "o IPC stats mostra as leituras"
+has "$(<"$REPO/shell/mare/Mare.qml")" 'function stats(): string {'

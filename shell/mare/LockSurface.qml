@@ -453,9 +453,12 @@ Item {
                         color: root.copper
                         visible: input.activeFocus && !Lock.busy
 
-                        SequentialAnimation on opacity {
+                        // Pisca; com movimento reduzido, fica aceso e parado.
+                        property real blink: 1
+                        opacity: Motion.decorative ? blink : 1
+                        SequentialAnimation on blink {
                             loops: Animation.Infinite
-                            running: needle.visible
+                            running: needle.visible && Motion.decorative
                             NumberAnimation { from: 1; to: 0.1; duration: 450 }
                             NumberAnimation { from: 0.1; to: 1; duration: 450 }
                         }

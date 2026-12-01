@@ -5,7 +5,16 @@
 local hypr = debug.getinfo(1, "S").source:match("^@(.*/)mare/") or "./"
 local root = hypr:match("^(.*/)hypr/$") or (hypr .. "../")
 
+-- Um caminho como argumento de um comando do sh (o hl.exec_cmd passa a linha
+-- ao sh): entre aspas simples, e a aspa simples de dentro escrita '\''. Uma
+-- pasta pessoal como "/home/o'neil" quebraria o Maré, os atalhos e o
+-- hypridle; com o resto ($, ;, espaço) as aspas simples já bastam.
+local function sh(path)
+    return "'" .. (tostring(path):gsub("'", "'\\''")) .. "'"
+end
+
 return {
+    sh = sh,
     root = root,
     hypr = hypr,
     shell = root .. "shell",

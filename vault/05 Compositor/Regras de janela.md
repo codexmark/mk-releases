@@ -33,6 +33,9 @@ São chamadas a `hl.window_rule({ name, match, … })`.
 - Diálogos de arquivo são reconhecidos **pelo título**, em inglês e em português; os utilitários, pela classe.
 - `suppress_event = "maximize"` para todas as janelas: o efeito é ignorar o pedido de um app para se maximizar. O arquivo não comenta além do nome da regra (`no-maximize-requests`); **motivo não registrado**.
 
+> [!note] As folhas por assunto
+> As regras que mandam cada app para a folha do assunto dele (α desenvolvimento, β infraestrutura, γ mídia, ε personalizado) ficam em `folhas.lua`: veja [[Folhas por assunto]].
+
 > [!note] O que não está aqui
 > As camadas do Maré (ilha, painéis, bloqueio) não são janelas: são *layer surfaces* e não passam por estas regras. Veja [[Maré]].
 

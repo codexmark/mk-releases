@@ -12,6 +12,7 @@ require("mare.motion")
 require("mare.input")
 require("mare.binds")
 require("mare.rules")
+require("mare.folhas")
 require("mare.autostart")
 
 -- O que foi escolhido nos Ajustes (Super + ,), em arquivos gerados pelo Maré

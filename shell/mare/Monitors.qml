@@ -871,10 +871,26 @@ Singleton {
     // o "desc:" dela, para não se confundir com quem chegou. Os espelhos
     // acompanham os nomes novos. Sem descrição que desempate (vazia, ou
     // repetida no arquivo ou no cabo), vale o nome da porta, como sempre.
+    //
+    // Repetida no arquivo mas com número de série (a descrição da tela ligada
+    // vai além de marca e modelo) é um monitor só, gravado em duas portas por
+    // um arquivo de antes das regras pelo monitor: fica o registro da porta
+    // em que ele está agora (ou o primeiro) e os outros saem.
     function adopt(saved, connected) {
-        const old = copy((saved || []).filter(m => m && typeof m.name === "string"));
+        let old = copy((saved || []).filter(m => m && typeof m.name === "string"));
         const now = connected || [];
         const only = (list, d) => d !== "" && list.filter(m => String(m.description || "") === d).length === 1;
+        for (const c of now) {
+            const d = String(c.description || "");
+            const brand = (String(c.make || "") + " " + String(c.model || "")).trim();
+            if (brand === "" || d === brand || !d.startsWith(brand) || !only(now, d))
+                continue;
+            const same = old.filter(m => String(m.description || "") === d);
+            if (same.length < 2)
+                continue;
+            const keep = same.find(m => m.name === String(c.name)) || same[0];
+            old = old.filter(m => same.indexOf(m) < 0 || m === keep);
+        }
         const renamed = {};
         const moved = [];
         for (const m of old) {

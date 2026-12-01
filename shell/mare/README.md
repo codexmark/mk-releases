@@ -50,8 +50,8 @@ Instalado, o shell fica em `~/.config/mk/shell`, e não em
 
 | Arquivo | Camada (namespace) | O que é |
 |---|---|---|
-| `Backdrop.qml` | Background (`mare-backdrop`) | O fundo: a folha de desenho, a letra do workspace e, por cima, o papel de parede escurecido. |
-| `Bar.qml` | padrão (`mare-island`) | A ilha. Reserva 34 px (`barH`) para as janelas; a janela é mais alta para caber a onda do som. Expõe `islandX`/`islandW` (para onde ela vai) e recebe `sheetW`; abre painéis com `Mare.openAt(painel, x)`. |
+| `Backdrop.qml` | Background (`mare-backdrop`) | O fundo: a folha de desenho, a letra do workspace e, por cima, o papel de parede escurecido. A troca de imagem é a "maré" (`shaders/tide.frag`: a imagem nova sobe atrás de uma frente ondulada com espuma de cobre) ou "suave" (esmaece), em Ajustes › Fundo; com movimento reduzido esmaece, sem movimento troca na hora. Numa folha de assunto vazia mostra o assunto (`Folhas.js`). |
+| `Bar.qml` | padrão (`mare-island`) | A ilha. Reserva 34 px (`barH`) para as janelas; a janela é mais alta para caber a onda do som, desenhada na GPU por `shaders/wave.frag` (um `ShaderEffect`; a conta da altura é o `Wave.at`, testado no node). O `.qsb` compilado vai no repositório; para recompilar (pacote `qt6-shadertools`), o comando está no cabeçalho do `.frag`, e `tests/qml/ilha.test.sh` confere que o `.qsb` é o do `.frag` atual. Expõe `islandX`/`islandW` (para onde ela vai) e recebe `sheetW`; abre painéis com `Mare.openAt(painel, x)`. |
 | `Tide.qml` | Overlay (`mare-tide`) | O painel líquido que desce da ilha. Carrega o conteúdo do painel em `Mare.mode`. |
 | `SettingsWindow.qml` | Overlay (`mare-settings`) | Os Ajustes: uma folha no meio da tela, não um painel da ilha. Aberta quando `Mare.mode === "settings"`. |
 | `PolkitDialog.qml` | Overlay (`mare-polkit`) | O pedido de senha de administrador: o Maré é o agente de polkit da sessão (só um registra; o `hyprpolkitagent` fica instalado, de reserva). Cancela o pedido se a tela estiver bloqueada. |
@@ -99,7 +99,7 @@ Cada nome de `Mare.panels` é um arquivo, carregado pelo `Tide` quando o
 | `network` | `NetworkPanel.qml` | Rede: o que está conectado, as redes Wi-Fi, detalhes da conexão e o DNS em vigor (a troca fica em Ajustes › DNS). |
 | `calendar` | `CalendarPanel.qml` | O mês, com a semana começando no domingo. |
 | `picker` | `PickerPanel.qml` | Escolher um projeto de `~/Work` para o workspace. Só abre quando chamado (`toggle picker`); fecha sozinho se o workspace ganhar janela. |
-| `launcher` | `LauncherPanel.qml` | A busca: comandos do projeto, projetos, aplicativos, ajustes e a calculadora (`Calc.js`). |
+| `launcher` | `LauncherPanel.qml` | A busca: comandos do projeto, projetos, aplicativos, ajustes (cada ajuste, página e atalho) e a calculadora (`Calc.js`). Cada fonte é um provedor; a nota, a ordem (sem acento, cada palavra precisa casar) e o contrato de provedor estão no `Search.js`. |
 | `switcher` | `SwitcherPanel.qml` | Alt+Tab: cartões com miniatura ao vivo, na ordem de uso. |
 | `notifications` | `NotificationsPanel.qml` | Histórico de notificações e o não perturbe. |
 | `session` | `SessionPanel.qml` | Bloquear, suspender (se Ajustes › Energia deixar), sair, reiniciar, desligar. |
@@ -155,11 +155,14 @@ Cada arquivo com `pragma Singleton` é dono de um pedaço do estado.
 
 | Singleton | Estado que guarda |
 |---|---|
-| `Mare` | O modo da ilha (`mode`), a posição de onde o painel desce (`originX`), o índice do Alt+Tab, o OSD, a página dos Ajustes, `uiScale`/`ignoreZone`. Tem o IPC. |
+| `Mare` | O modo da ilha (`mode`), a tela do painel aberto (`screen`, e `at` já resolvido entre as que existem), a posição de onde o painel desce (`originX`), o índice do Alt+Tab, o OSD, a página dos Ajustes, `uiScale`/`ignoreZone`. Tem o IPC. O painel fica numa tela só: a da ilha clicada, ou a em foco para os atalhos; o foco ir para outra tela não o leva junto, e a tela dele desligada o fecha (política no trecho puro, `tests/js/Mare.test.mjs`). |
 | `Settings` | Os ajustes (`values` sobre `defaults`), o que a máquina tem (`caps`), o último erro (`lastError`) e os arquivos gerados. Veja "Ajustes". |
-| `Theme` | Cores, famílias de fonte e a letra grega de cada workspace. Só leitura. |
-| `Motion` | Durações e curvas, multiplicadas por `motion.speed`. Só leitura. |
+| `Theme` | Cores, famílias de fonte e a letra grega de cada workspace. Só leitura. As quatro superfícies vêm do `Chroma.js` (Ajustes › Fundo › Cor do papel de parede: "sutil" pega um pouco do tom da imagem, com a mesma luminosidade; "original" é a de sempre); o cobre, o texto e as linhas são a marca e não mudam. Grava o contrato `$XDG_STATE_HOME/mk/paleta.json` (versão 1), que o MkTunes lê. |
+| `Motion` | Durações e curvas, multiplicadas por `motion.speed`, e os perfis: `reduced` ("Reduzir movimento" ou velocidade "sem") e `decorative` (nem reduzido nem modo jogo). Só leitura. |
 | `Hypr` | Nenhum estado: é o único ponto que manda `dispatch` ao Hyprland (`exec`, `workspace`, `focusWindow`), no formato Lua ou no antigo conforme a sessão. |
+| `Extensions` / `Extensions.js` | As extensões locais (`~/.config/mk/extensoes`, [docs/extensoes.md](../../docs/extensoes.md)): acha e valida os manifestos (API 1), guarda as ligadas (`extensions.enabled`) e diz o que roda; nada roda sem ser ligado, e `MK_SEM_EXTENSOES=1` não roda nenhuma. Os itens de busca entram na busca; um painel abre como `ext:<id>` por um `Loader` próprio do `Tide`. |
+| `Liquid.js` | A geometria líquida, a mesma primitiva para a ilha (`Bar`, o contorno com os ombros côncavos) e para o painel que escorre dela (`Tide`, que também mostra o OSD e os avisos): `place` (onde o painel pousa, dentro da borda da ilha), `body` (o corpo desenhável a partir das molas: os lados não se cruzam, nada negativo, raios que cabem, gota curta quando estreito), `sheet`/`island` (os contornos) e `paint`. Testada no node. |
+| `Folhas.js` | As folhas por assunto (α desenvolvimento, β infraestrutura, γ mídia, δ livre, ε personalizado): os nomes, o Lua que os Ajustes mandam (`require("mare.folhas").aplicar`) e a primeira folha de projeto (ζ). As classes de cada folha estão em `config/hypr/mare/folhas.lua`. |
 | `Projects` | A ligação workspace → projeto (`bindings`, gravada no `workspaces.json` do estado do Quickshell), os repositórios em `~/Work` e o estado do projeto em foco (`info`). |
 | `Notifs` | O servidor de notificações: a lista, o não perturbe (`dnd`) e o aviso na tela (`toastItem`). |
 | `Caffeine` | A cafeína (`on`): enquanto ligada, um `systemd-inhibit --what=idle` segura o descanso de tela, o bloqueio e a tela apagada. Não é guardada. |
@@ -171,8 +174,8 @@ Cada arquivo com `pragma Singleton` é dono de um pedaço do estado.
 | `Monitors` | As telas para a página Monitores: o que o Hyprland tem (`live`), o rascunho (`draft`) e a contagem de 15 s depois de aplicar. Gera o texto do `<raiz>/monitores.lua`; quem grava é o `scripts/mare-monitors trial`. |
 | `Keyboard` | Os layouts do teclado principal e qual está ativo. |
 | `Media` | O player MPRIS em destaque. |
-| `Sound` | O espectro do som que está tocando (`levels`, `energy`) e o rastro dele (`trail`), para as duas linhas da onda da ilha; as contas estão no `Wave.js`. |
-| `Stats` | CPU, memória, temperatura, rede e disco a cada 2 s, com o histórico dos gráficos e o `alert`. |
+| `Sound` | O espectro do som que está tocando (`levels`, `energy`) e o rastro dele (`trail`), para as duas linhas da onda da ilha; as contas estão no `Wave.js`. A cada quadro prepara, uma vez para todas as telas, o que o shader da onda recebe: as 28 faixas em sete `vec4` (`levelVecs`, `trailVecs`) e o contraste do quadro (`levelContrast`, `trailContrast`). O `cava` só roda enquanto algum programa toca (um link ativo saindo de um stream de reprodução no PipeWire; player pausado não conta) e mais 4 s depois. |
+| `Stats` | CPU, memória, temperatura, rede e disco a cada 2 s, com o histórico dos gráficos e o `alert`. Lê `/proc/stat`, `/proc/meminfo`, `/proc/net/dev` e o sensor direto (`FileView`), sem processo; o disco e qual é o sensor vêm do `mare-stats lento`, a cada minuto. A GPU (ocupação e memória de vídeo) vem do `gpu_busy_percent` da placa, quando ela diz (hoje, amdgpu); nas outras fica −1 ("indisponível") e o painel Sistema não mostra o bloco. O IPC `stats` mostra as leituras em JSON. |
 | `Weather` | O clima (`data`), renovado a cada 30 min. |
 | `Updates` | O resultado da última procura por atualizações (`info`) e se a ilha deve acender (`badge`). |
 | `Vpn` | Há túnel aberto e qual (`status`). |
@@ -187,7 +190,8 @@ aqui. O alvo é `mare`, declarado no `IpcHandler` do `Mare.qml`.
 
 | Função | Argumentos | O que faz |
 |---|---|---|
-| `toggle` | `panel` | Abre o painel; se já é ele que está aberto, fecha. |
+| `extension` | `id`, `action` | As extensões locais: `on`, `off` ou `estado` de uma; `extension todas estado` lista as achadas. Veja `docs/extensoes.md`. |
+| `toggle` | `panel` | Abre o painel na tela em foco; se já é ele que está aberto nessa tela, fecha; aberto em outra tela, vem para esta. |
 | `toggleAt` | `panel`, `x` | O mesmo, descendo embaixo da posição `x` da tela, como um clique na ilha. |
 | `close` | | Volta para `rest`. |
 | `state` | | Devolve o modo atual. |
@@ -226,6 +230,10 @@ qs -p ~/.config/mk/shell ipc call mare close
 
 ```
 qs -p ~/.config/mk/shell ipc call mare state
+```
+
+```
+qs -p ~/.config/mk/shell ipc call mare stats
 ```
 
 ```
@@ -284,12 +292,18 @@ qs -p ~/.config/mk/shell ipc call mare present
 qs -p ~/.config/mk/shell ipc call mare game
 ```
 
-Sobre o `set`: o valor passa por `JSON.parse` (`10`, `false`, `0.85`); o que
-não for JSON entra como texto (`set hypr.kbLayout us`). Só aceita chaves que
-têm valor de fábrica no `SettingsSchema.js`. Não confere faixa nem opções: um
-valor fora do `min`/`max` da linha é gravado como veio. Com o `ajustes.json`
-ilegível (`Settings.broken`), o `set` não muda nada e ainda assim devolve
-`chave = valor`, com o valor antigo.
+Sobre o `set`: o valor passa por `JSON.parse` (`10`, `false`, `0.85`); se
+assim não serve, vale como texto (`set hypr.kbLayout us`). Ele valida pelo
+mesmo contrato do painel e do carregamento (`Schema.check`, a mesma regra do
+`valid`/`clean`): chave que não existe, tipo errado (`"0.5"` não é `0.5`),
+fora do `min`/`max` ou opção que a linha não tem são recusados sem mudar nada,
+nem o arquivo nem a tela, e a resposta começa com `recusado:` e diz o motivo.
+Com o `ajustes.json` ilegível (`Settings.broken`) também é recusado. `get
+<chave>` devolve o valor que vale agora, em JSON.
+
+O que se lê dentro do Maré (`Settings.get`) também já passou pelo esquema: um
+valor mexido à mão no `ajustes.json` que a linha não aceita vale o de fábrica,
+no Maré e no Lua do Hyprland igual.
 
 Há um segundo alvo, `wallpaper`, no `Wallpaper.qml`: `set <caminho>`, `random`
 e `get`.
@@ -347,10 +361,11 @@ pelo `pkexec`: o `mare-printers`, quando o CUPS recusa uma ação, e o
 | `mare-env` | Leva o tema GTK e as outras variáveis do `env.lua` ao systemd e ao D-Bus, pelo `uwsm finalize`, para os apps que não nascem do Hyprland (o seletor de arquivos, o Nautilus chamado por outro programa); reinicia o portal GTK. Só age no Hyprland da sessão. | `autostart.lua` |
 | `mare-caps` | Imprime `{"touchpad", "bateria", "brilho"}`: o que a máquina tem. | `Settings.qml`, uma vez ao subir |
 | `mare-about` | JSON com os detalhes da máquina. | `SettingsWindow.qml` (página Sobre) |
-| `mare-stats` | Leituras cruas de CPU, memória, rede, temperatura e disco da raiz, uma por linha. | `Stats.qml`, a cada 2 s |
+| `mare-stats` | Leituras cruas de CPU, memória, rede, temperatura e disco da raiz, uma por linha; `lento` dá só o disco e o caminho do sensor. | `Stats.qml` (`lento`), a cada minuto |
 | `mare-project` | JSON do projeto: branch, arquivos mexidos, runtime, containers, portas. | `Projects.qml`, a cada 5 s |
 | `mare-weather` | JSON do clima, via Open-Meteo, com o lugar (`city`, `country`, `lat`, `lon`). A cidade vem de `~/.config/mare/city` ou do fuso horário. Um portal cativo respondendo no lugar vira `{"error": "resposta inesperada"}`. | `Weather.qml`, a cada 30 min; o `Backdrop.qml` escreve o lugar na folha (`Place.js`) |
-| `mare-cava` | Roda o `cava` e imprime uma linha de faixas (0 a 100) por quadro. | `Sound.qml` |
+| `mare-extensions` | Lista as extensões de uma pasta: uma linha JSON por manifesto (`{"dir", "manifesto"}` ou `{"dir", "erro"}`), sem rodar nada delas. | `Extensions.qml` |
+| `mare-cava` | Roda o `cava` e imprime uma linha de faixas (0 a 100) por quadro. A configuração é uma por Maré (`$XDG_RUNTIME_DIR/mare-cava.<pid do qs>.conf`), e as de um Maré que já morreu são apagadas. | `Sound.qml` |
 | `mare-palette` | Imprime a cor principal de uma imagem. | `Wallpaper.qml` |
 | `mare-battery` | JSON com ciclos, saúde e limite de carga da bateria. | `PowerPanel.qml` |
 | `mare-net` | JSON da conexão em uso: interface, IP, gateway, DNS. | `NetworkPanel.qml` |
@@ -437,7 +452,11 @@ valor volta ao que era e o motivo aparece em `Settings.lastError`.
 Um `ajustes.json` ilegível não é sobrescrito: fica onde está, uma cópia vai
 para `ajustes.json.quebrado`, `Settings.broken` fica verdadeiro e nada é
 gravado até a pessoa escolher começar do zero (aí o `ajustes.json` é regravado
-e a cópia fica).
+e a cópia fica). Se ele quebra com o Maré já rodando (uma edição à mão pela
+metade), os valores que valiam continuam valendo, na tela e no Hyprland, até o
+arquivo voltar a ser lido ou a pessoa começar do zero; só na subida, sem nada
+lido antes, vale o de fábrica. A gravação é atômica (o `FileView` grava num
+temporário e troca), então uma queda no meio não deixa o arquivo pela metade.
 
 ### Uma linha
 
@@ -501,14 +520,11 @@ Uma página só de linhas:
 
 Uma página com conteúdo próprio (uma lista, um editor, um mapa das telas):
 
-1. Os passos 1 e 2 acima.
+1. Os passos 1 e 2 acima, com o arquivo na própria página do registro:
+   `{ key: "minha", name: "Minha página", num: "19", file: "SettingsMinhaPage" }`.
+   O `SettingsWindow` não tem lista à parte: lê `Schema.pageFile(page)`.
 2. Crie `SettingsMinhaPage.qml`. A raiz recebe a largura da folha e pede a
    altura que o conteúdo precisar (as que existem são `ColumnLayout`).
-3. Em `SettingsWindow.qml`, acrescente a página a `pageFiles`:
-
-   ```qml
-   "minha": "SettingsMinhaPage",
-   ```
 
 O `Loader` `pageLoader` carrega `<nome>.qml` só enquanto a página está aberta.
 Se a raiz declarar `property string flashKey`, ela recebe a chave que a busca
@@ -566,6 +582,17 @@ Não escreva cor nem nome de fonte direto num painel.
 `spatialCurve`). Todas as durações são multiplicadas por `motion.speed` dos
 Ajustes; com "sem" (0), viram zero. Use-as em vez de números soltos, senão a
 escolha de velocidade não vale para o que você fez.
+
+Os perfis (issue 15): `Motion.reduced` vale com "Reduzir movimento" (Ajustes ›
+Movimento, `motion.reduce`) ou com a velocidade "sem"; nele a `spatialCurve`
+chega sem passar do ponto, e as transições continuam (são o retorno do que se
+fez). `Motion.decorative` é falso no reduzido e no modo jogo: **todo enfeite
+que se mexe sozinho** (loop infinito, a onda do som) roda só com ele, e,
+parado, fica no estado de repouso (aceso, não congelado no meio do pulso):
+anime uma propriedade à parte e use `opacity: Motion.decorative ? pulso : 1`.
+O `tests/qml/movimento.test.sh` reprova um `loops: Animation.Infinite` novo
+que não siga isso. Com música, no aninhado: normal 2,5% de CPU mais o `cava`;
+reduzido 0,13% e modo jogo 0,07%, sem `cava`.
 
 ## Testar sem mexer na sua tela
 

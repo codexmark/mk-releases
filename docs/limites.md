@@ -30,6 +30,10 @@ conferidos:
 | Placa NVIDIA | `installer/mk-install` (drivers, parâmetros do kernel) | uma máquina com NVIDIA |
 | Impressoras de verdade | `shell/mare/scripts/mare-printers`, Ajustes › Impressoras | achar, instalar e imprimir numa impressora de rede e numa USB |
 | VPN de verdade | `shell/mare/scripts/mare-vpn`, Ajustes › VPN | importar um `.ovpn` e um WireGuard e conectar |
+| Painel preso à tela de origem em dois monitores físicos (issue 17) | `shell/mare/Mare.qml`, `Monitor.qml` | conferido só com a tela virtual do aninhado; falta com duas telas de verdade ([evolucao-mare.md](evolucao-mare.md)) |
+| Folhas por assunto com os apps de verdade (issue 24) | `config/hypr/mare/folhas.lua` | conferido com janelas de classe escolhida; falta abrir os apps instalados (VS Code, mpv, Spotify...) |
+| A GPU no painel Sistema em Intel e NVIDIA (issue 19) | `shell/mare/Stats.qml` | só a AMD foi lida; nas outras o bloco não aparece (a placa não diz a ocupação pelo mesmo arquivo) |
+| Atualizar de uma versão anterior para a evolução do Maré (issue 26) | `bin/mk-update` | rodar o `mk-update` de uma versão de antes da #14 e conferir os ajustes e as folhas |
 | Troca de DNS pela página | Ajustes › DNS | clicar numa opção da página (a troca em si foi vista na VM, pelo `mare-dns`: a janela de senha, o arquivo, o `resolv.conf` trocando para o Quad9 e voltando), a folha reabrindo depois da senha, e o que acontece com uma VPN ligada |
 | Modo jogo com perfil de energia | `shell/mare/Modes.qml` | uma máquina que ofereça o perfil "desempenho" (a VM não oferece): pôr e devolver o perfil |
 | MkSom com som de verdade | `apps/mksom` | ouvir o equalizador (na VM foi visto o sink, as ligações e os ganhos no nó, não o som), trocar de fone com ele ligado, e o mouse nos controles |

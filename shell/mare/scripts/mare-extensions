@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# As extensões achadas numa pasta (padrão ~/.config/mk/extensoes): uma linha
+# JSON por subpasta que tem manifesto.json:
+#   {"dir": "<pasta>", "manifesto": {...}}   ou   {"dir": "<pasta>", "erro": "..."}
+# Só lê o manifesto: não roda nada da extensão. Quem valida é o
+# Extensions.js; quem decide se roda é a pessoa, nos Ajustes.
+#   mare-extensions [pasta]
+set -uo pipefail
+
+dir=${1:-${XDG_CONFIG_HOME:-$HOME/.config}/mk/extensoes}
+[[ -d $dir ]] || exit 0
+for d in "$dir"/*/; do
+  d=${d%/}
+  f=$d/manifesto.json
+  [[ -f $f ]] || continue
+  if (($(stat -c %s "$f") > 65536)); then
+    jq -nc --arg dir "$d" '{dir: $dir, erro: "manifesto grande demais (mais de 64 KiB)"}'
+    continue
+  fi
+  jq -c --arg dir "$d" '{dir: $dir, manifesto: .}' "$f" 2>/dev/null \
+    || jq -nc --arg dir "$d" '{dir: $dir, erro: "o manifesto não é JSON válido"}'
+done

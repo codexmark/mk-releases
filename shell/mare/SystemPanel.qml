@@ -133,6 +133,17 @@ Item {
                 history: Stats.netHistory
                 normalize: true
             }
+
+            // Só com uma placa que diz quanto está ocupada (hoje, amdgpu):
+            // nas outras não há número, e o Mk não inventa um.
+            Tile {
+                visible: Stats.gpu >= 0
+                label: "GPU"
+                value: Math.round(Math.max(0, Stats.gpu) * 100) + "%"
+                detail: Stats.vramTotalGb > 0 ? Stats.vramUsedGb.toFixed(1).replace(".", ",") + " / " + Math.round(Stats.vramTotalGb) + " GB" : ""
+                history: Stats.gpuHistory
+                hot: Stats.gpu > 0.95
+            }
         }
 
         RowLayout {

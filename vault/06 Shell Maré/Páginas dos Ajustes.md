@@ -51,7 +51,7 @@ Referência do que se configura onde, e de quais páginas são só linhas do esq
 | 17 | Sistema | Atalhos | `atalhos` | `SettingsKeybindsPage.qml` | [[Atalhos do usuário]] |
 | 18 | Sistema | Sobre o Mk | `sobre` | conteúdo da `SettingsWindow` | a máquina (`mare-about`) e onde os ajustes ficam |
 
-**Página com arquivo próprio**: `SettingsWindow.pageFiles` mapeia a chave para o arquivo; o `Loader` `pageLoader` carrega `<nome>.qml` só enquanto a página está aberta. Linhas do esquema com a mesma `page` são desenhadas antes do conteúdo do arquivo. Se a raiz declarar `property string flashKey`, recebe a chave que a busca pediu, para destacar a linha.
+**Página com arquivo próprio**: o registro das páginas em `SettingsSchema.js` (`groups`) diz o arquivo (`file`), lido por `Schema.pageFile` (issue 16: um lugar só para página, nome, número e arquivo); o `Loader` `pageLoader` carrega `<nome>.qml` só enquanto a página está aberta. Linhas do esquema com a mesma `page` são desenhadas antes do conteúdo do arquivo. Se a raiz declarar `property string flashKey`, recebe a chave que a busca pediu, para destacar a linha.
 
 **A busca** (`search()` no esquema) procura sem acento e sem caixa em páginas, linhas (incluindo `kw`) e atalhos; devolve até 9 resultados.
 

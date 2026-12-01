@@ -10,7 +10,16 @@
 set -euo pipefail
 
 command -v cava >/dev/null || exit 127
-conf=${XDG_RUNTIME_DIR:-/tmp}/mare-cava.conf
+# Uma configuração por Maré (o pid do qs que chamou): dois Marés ao mesmo
+# tempo (o da sessão e um aninhado do bin/dev-shot) não derrubam o cava um
+# do outro. As de um Maré que já morreu são apagadas.
+dir=${XDG_RUNTIME_DIR:-/tmp}
+conf=$dir/mare-cava.$PPID.conf
+for velha in "$dir"/mare-cava.*.conf; do
+  pid=${velha##*/mare-cava.}
+  pid=${pid%.conf}
+  if [[ $pid =~ ^[0-9]+$ && ! -d /proc/$pid ]]; then rm -f "$velha"; fi
+done
 # O valor entra no arquivo do cava: só número, para não virar outras linhas.
 # Até 6 dígitos, para a conta abaixo não estourar; "10#" porque 08 não é octal.
 bars=${1:-28}
@@ -45,7 +54,7 @@ channels = mono
 [smoothing]
 noise_reduction = 55
 EOF2
-# Um cava de um Maré anterior (que reiniciou ou caiu) não pode ficar para trás.
+# Um cava anterior deste mesmo Maré (que caiu e voltou) não pode ficar para trás.
 pkill -f "cava -p $conf" 2>/dev/null || true
 # --pdeathsig: se o Maré morrer, o cava morre junto.
 exec setpriv --pdeathsig TERM cava -p "$conf"

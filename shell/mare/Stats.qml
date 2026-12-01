@@ -5,10 +5,17 @@ import Quickshell.Io
 
 // CPU, memória, temperatura, rede e disco, a cada 2 s, com o último minuto
 // guardado para os gráficos. `alert` acende quando algo passa do limite.
+//
+// A cada 2 s o Maré lê o /proc e o sensor direto (FileView), sem abrir
+// processo nenhum (issue 19): o scripts/mare-stats por leitura abria bash,
+// quatro awk, cat e df, 240 processos por minuto e ~0,7% de um núcleo só
+// nisso. O script fica para o que muda devagar: o disco e qual é o sensor da
+// CPU, a cada `slowInterval`.
 Singleton {
     id: root
 
     readonly property int interval: 2000
+    readonly property int slowInterval: 60000
     readonly property int keep: 30
 
     property real cpu: 0
@@ -49,13 +56,119 @@ Singleton {
         return (bps / 1024 / 1024).toFixed(1).replace(".", ",") + " M/s";
     }
 
-    function parse(text) {
+    // --- puro: início ---
+    // Daqui até "puro: fim" só texto entra e só número sai: as leituras do
+    // /proc, no mesmo formato "chave valor" do scripts/mare-stats.
+
+    // "chave valor" por linha (a saída do mare-stats) -> { chave: número }.
+    function pairs(text) {
         const v = {};
-        text.split("\n").forEach(line => {
+        String(text || "").split("\n").forEach(line => {
             const parts = line.trim().split(/\s+/);
-            if (parts.length === 2)
+            if (parts.length === 2 && parts[1] !== "" && isFinite(Number(parts[1])))
                 v[parts[0]] = Number(parts[1]);
         });
+        return v;
+    }
+
+    // /proc/stat -> cpu_total e cpu_idle (idle + iowait), desde o boot.
+    function cpuOf(text) {
+        // A linha agregada é "cpu " ou "cpu\t"; as dos núcleos são cpu0, cpu1...
+        const line = String(text || "").split("\n").find(l => l.slice(0, 4) === "cpu " || l.slice(0, 4) === "cpu\t");
+        if (!line)
+            return {};
+        const f = line.trim().split(/\s+/).slice(1).map(Number);
+        if (f.length < 5 || f.some(n => !isFinite(n)))
+            return {};
+        return { cpu_total: f.reduce((a, b) => a + b, 0), cpu_idle: f[3] + f[4] };
+    }
+
+    // /proc/meminfo -> mem_total e mem_avail, em kB.
+    function memOf(text) {
+        const out = {};
+        for (const line of String(text || "").split("\n")) {
+            const m = /^(MemTotal|MemAvailable):\s+(\d+)/.exec(line);
+            if (m)
+                out[m[1] === "MemTotal" ? "mem_total" : "mem_avail"] = Number(m[2]);
+        }
+        return out;
+    }
+
+    // /proc/net/dev -> net_rx e net_tx, somando as interfaces menos a lo.
+    function netOf(text) {
+        let rx = 0, tx = 0;
+        const lines = String(text || "").split("\n");
+        for (let i = 2; i < lines.length; i++) {
+            const colon = lines[i].indexOf(":");
+            if (colon < 0 || lines[i].slice(0, colon).trim() === "lo")
+                continue;
+            const f = lines[i].slice(colon + 1).trim().split(/\s+/).map(Number);
+            if (f.length >= 9) {
+                rx += f[0] || 0;
+                tx += f[8] || 0;
+            }
+        }
+        return { net_rx: rx, net_tx: tx };
+    }
+
+    // O temp1_input do sensor: milésimos de grau.
+    function tempOf(text) {
+        const n = parseInt(String(text || "").trim());
+        return isFinite(n) && n > 0 ? { temp: n } : {};
+    }
+
+    // A GPU (amdgpu): ocupação em % (gpu_busy_percent) e memória de vídeo
+    // em bytes. Sem leitura de ocupação, nada (a placa não diz).
+    function gpuOf(busy, used, total) {
+        const b = parseInt(String(busy || "").trim());
+        if (!isFinite(b) || b < 0 || b > 100)
+            return {};
+        const out = { gpu_busy: b };
+        const u = Number(String(used || "").trim()), t = Number(String(total || "").trim());
+        if (String(used || "").trim() !== "" && isFinite(u) && u >= 0)
+            out.vram_used = u;
+        if (String(total || "").trim() !== "" && isFinite(t) && t > 0)
+            out.vram_total = t;
+        return out;
+    }
+
+    // As leituras de agora num objeto só: o que cada arquivo deu, mais o
+    // disco da última leitura lenta. `gpu`: os textos { busy, used, total }.
+    function readings(stat, meminfo, netdev, temp, slow, gpu) {
+        const g = gpu || {};
+        return Object.assign({}, slow || {}, cpuOf(stat), memOf(meminfo), netOf(netdev), tempOf(temp),
+            gpuOf(g.busy, g.used, g.total));
+    }
+    // --- puro: fim ---
+
+    // As leituras do disco e os caminhos do sensor e da placa (scripts/mare-stats lento).
+    property var slow: ({})
+    property string sensor: ""
+    property string gpuDir: ""
+
+    // A GPU, de 0 a 1; -1 = a placa não diz (Intel, NVIDIA, sem placa).
+    property real gpu: -1
+    property real vramUsedGb: 0
+    property real vramTotalGb: 0
+    property var gpuHistory: []
+
+    function tick() {
+        stat.reload();
+        meminfo.reload();
+        netdev.reload();
+        if (root.sensor !== "")
+            tempFile.reload();
+        let g = {};
+        if (root.gpuDir !== "") {
+            gpuBusy.reload();
+            vramUsed.reload();
+            vramTotal.reload();
+            g = { busy: gpuBusy.text(), used: vramUsed.text(), total: vramTotal.text() };
+        }
+        update(readings(stat.text(), meminfo.text(), netdev.text(), root.sensor !== "" ? tempFile.text() : "", root.slow, g));
+    }
+
+    function update(v) {
         const now = Date.now();
 
         if (last) {
@@ -78,6 +191,16 @@ Singleton {
             temp = v.temp / 1000;
             tempHistory = push(tempHistory, Math.min(1, temp / 100));
         }
+        if (v.gpu_busy !== undefined) {
+            gpu = v.gpu_busy / 100;
+            gpuHistory = push(gpuHistory, gpu);
+            if (v.vram_total > 0) {
+                vramTotalGb = v.vram_total / 1e9;
+                vramUsedGb = (v.vram_used || 0) / 1e9;
+            }
+        } else {
+            gpu = -1;
+        }
         if (v.disk_total > 0) {
             disk = v.disk_used / v.disk_total;
             diskTotalGb = v.disk_total / 1e9;
@@ -88,19 +211,90 @@ Singleton {
         last = v;
     }
 
+    // /proc é lido na hora (blockLoading): arquivos pequenos, do kernel.
+    FileView {
+        id: stat
+        path: "/proc/stat"
+        blockLoading: true
+        printErrors: false
+    }
+
+    FileView {
+        id: meminfo
+        path: "/proc/meminfo"
+        blockLoading: true
+        printErrors: false
+    }
+
+    FileView {
+        id: netdev
+        path: "/proc/net/dev"
+        blockLoading: true
+        printErrors: false
+    }
+
+    FileView {
+        id: tempFile
+        path: root.sensor
+        blockLoading: true
+        printErrors: false
+    }
+
+    FileView {
+        id: gpuBusy
+        path: root.gpuDir !== "" ? root.gpuDir + "/gpu_busy_percent" : ""
+        blockLoading: true
+        printErrors: false
+    }
+
+    FileView {
+        id: vramUsed
+        path: root.gpuDir !== "" ? root.gpuDir + "/mem_info_vram_used" : ""
+        blockLoading: true
+        printErrors: false
+    }
+
+    FileView {
+        id: vramTotal
+        path: root.gpuDir !== "" ? root.gpuDir + "/mem_info_vram_total" : ""
+        blockLoading: true
+        printErrors: false
+    }
+
     Timer {
         interval: root.interval
         repeat: true
         running: true
         triggeredOnStart: true
-        onTriggered: reader.running = true
+        onTriggered: root.tick()
+    }
+
+    // Disco e sensor: devagar, pelo script.
+    Timer {
+        interval: root.slowInterval
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: slowReader.running = true
     }
 
     Process {
-        id: reader
-        command: ["bash", Quickshell.shellPath("scripts/mare-stats")]
+        id: slowReader
+        command: ["bash", Quickshell.shellPath("scripts/mare-stats"), "lento"]
         stdout: StdioCollector {
-            onStreamFinished: root.parse(text)
+            onStreamFinished: {
+                const v = root.pairs(text);
+                const m = /^sensor (\S+)$/m.exec(text);
+                root.sensor = m ? m[1] : "";
+                const gm = /^gpu (\S+)$/m.exec(text);
+                root.gpuDir = gm ? gm[1] : "";
+                root.slow = { disk_total: v.disk_total, disk_used: v.disk_used };
+                if (v.disk_total > 0) {
+                    root.disk = v.disk_used / v.disk_total;
+                    root.diskTotalGb = v.disk_total / 1e9;
+                    root.diskUsedGb = v.disk_used / 1e9;
+                }
+            }
         }
     }
 }

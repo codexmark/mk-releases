@@ -27,6 +27,8 @@ Personalizar a área de trabalho sem um programa de papel de parede à parte, e 
 
 ## Como funciona
 
+- **A troca** (issue 22): "maré", de fábrica, sobe a imagem nova atrás de uma frente ondulada com uma linha fina de cobre na espuma (`shell/mare/shaders/tide.frag`, recortando como o `PreserveAspectCrop`); "suave" esmaece. Ajustes › Fundo › Troca de imagem. Com movimento reduzido esmaece; sem movimento troca na hora; a duração segue a velocidade dos Ajustes. A imagem nova carrega em segundo plano, no tamanho da tela, e só entra quando está pronta; a antiga só sai quando a nova assumiu a camada de baixo. No aninhado, a maré custa o mesmo que esmaecer (nenhum quadro acima de 8 ms).
+
 - **O fundo** (`Backdrop.qml`, camada *Background*): uma folha de desenho (moldura com marcas de corte e régua, grade de pontos, um arco com colunas e linhas de construção, o sol de cobre, a letra grega do workspace em serifa, o carimbo no canto). Num workspace vazio, a folha convida a começar. Com papel de parede escolhido, a imagem entra por cima, escurecida.
 - **Onde ficam**: os do usuário em `<pasta de imagens>/Wallpapers` (achada com `xdg-user-dir PICTURES`; `~/Imagens` em português); os do Mk em `shell/mare/wallpapers/`: seis autorais (Entropia, Núcleo, Origem, Monólito, Singularidade e Maré, em `00-1-entropia` … `00-6-mare`, criados e assinados por quem mantém o Mk, mostrados primeiro) e doze desenhados por código (`01-arcos` … `12-catedral`).
 - **O painel** (`Super + W`): 12 por página, os do usuário primeiro. Clique aplica.

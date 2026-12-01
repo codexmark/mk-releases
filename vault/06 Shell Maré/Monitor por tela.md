@@ -27,7 +27,14 @@ Separar o que é da tela (geometria, janelas) do que é do shell (estado).
 - **O encaixe ilha ↔ painel é ligado aqui**, por propriedades:
   - `Bar.sheetW: tide.sheetW` (de que largura o painel precisa);
   - `Tide.islandX: bar.islandX` e `Tide.islandW: bar.islandW` (onde a ilha vai estar).
-- **`focused`**: verdadeiro se há uma tela só, ou se `Hyprland.focusedMonitor` é esta. `Tide`, `SettingsWindow` e `WelcomeWindow` recebem `active: focused`: os painéis só abrem no monitor em foco.
+- **`here`**: verdadeiro se há uma tela só, ou se o painel aberto é desta tela (`Mare.at`). `Tide` e `SettingsWindow` recebem `active: here`, e a `Bar` recebe `here` (a ilha das outras telas segue em repouso: translúcida, com a onda).
+- **`focused`**: verdadeiro se há uma tela só, ou se `Hyprland.focusedMonitor` é esta. A `WelcomeWindow` fica na tela em foco quando apareceu (`Welcome.screen`); a busca fica carregada nas telas `here || focused` (`Tide.warm`), para abrir rápido sem recarregar a cada troca de foco.
+- **A política das telas** (issue 17, no trecho puro do `Mare.qml`, testada em `tests/js/Mare.test.mjs`):
+  - o clique na ilha abre o painel na tela daquela ilha;
+  - o atalho (IPC `toggle`, `settings`) age na tela em foco: o painel aberto nela fecha; aberto em outra tela, vem para esta;
+  - trocar de painel (de dentro de um painel, um aviso por cima de outro) fica na mesma tela;
+  - o foco ir para outra tela **não** leva o painel junto (antes levava: o painel pulava de tela quando o mouse passava);
+  - a tela do painel desligada (hotplug): o painel fecha.
 - A ilha e o fundo existem em todas as telas.
 
 ## Por quê assim

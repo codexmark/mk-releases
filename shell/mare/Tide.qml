@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import "Liquid.js" as Liquid
 
 // O painel que desce da ilha, como os cards da ilha do Ryoku (orpheus): sai
 // soldado à borda de baixo dela (cobre a linha da emenda),
@@ -10,7 +11,11 @@ import Quickshell.Wayland
 PanelWindow {
     id: tide
 
+    // O painel aberto é desta tela (Mare.at).
     property bool active: true
+    // A busca fica carregada aqui (veja `kept`): na tela do painel e na em
+    // foco, para abrir rápido nas duas sem recarregar a cada troca de foco.
+    property bool warm: active
     // A ilha deste monitor (quem liga é o Monitor.qml): onde ela vai estar.
     property real islandX: 0
     property real islandW: 0
@@ -75,7 +80,7 @@ PanelWindow {
         id: kept
         parent: tide.mode === "launcher" ? body : warm
         y: tide.mode === "launcher" ? tide.weld : 0
-        active: tide.active
+        active: tide.active || tide.warm
         focus: tide.mode === "launcher"
         sourceComponent: launcherPanel
     }
@@ -123,19 +128,14 @@ PanelWindow {
         // Largura do conteúdo + os filetes dos dois lados.
         // O painel em uso: a busca fica sempre carregada (veja `kept`); os
         // outros são carregados na hora.
-        readonly property Item current: tide.mode === "launcher" ? kept.item : content.item
+        readonly property Item current: tide.mode === "launcher" ? kept.item : extContent.active ? extContent.item : content.item
         readonly property real targetW: current ? current.implicitWidth + 2 * tide.fillet : 0
         readonly property real targetH: tide.open && current ? current.implicitHeight + tide.weld : 0
         // Embaixo do item clicado (centro em Mare.originX; aberto por atalho,
         // no meio), mas sempre dentro da borda de baixo da ilha: o corpo do
         // painel não passa dos cantos arredondados dela.
-        readonly property real targetX: {
-            const center = Mare.originX >= 0 ? Mare.originX : tide.width / 2;
-            const lo = tide.islandW > 0 ? tide.islandX + tide.islandInset : tide.edge;
-            const hi = tide.islandW > 0 ? tide.islandX + tide.islandW - tide.islandInset - targetW : tide.width - targetW - tide.edge;
-            return Math.max(lo, Math.min(Math.max(lo, hi), center - targetW / 2));
-        }
-
+        readonly property real targetX: Liquid.place(Mare.originX, targetW,
+            { x: tide.islandX, w: tide.islandW, inset: tide.islandInset }, tide.width, tide.edge)
 
         // Para onde o corpo vai: os lados de dentro (sem os filetes).
         readonly property real half: Math.max(0, targetW / 2 - tide.fillet)
@@ -200,23 +200,18 @@ PanelWindow {
             }
         }
 
-        // A forma, já com as medidas seguras para desenhar. Se os lados do
-        // corpo se cruzarem num balanço, viram um ponto no meio.
-        readonly property real bl: Math.min(bodyL, (bodyL + bodyR) / 2)
-        readonly property real br: Math.max(bodyR, (bodyL + bodyR) / 2)
-        // Quanto do corpo já abriu (0 a 1). A altura desenhada acompanha: um
-        // corpo estreito é uma gota curta, nunca um fio até lá embaixo.
-        readonly property real grown: half > 0 ? Math.max(0, Math.min(1, (br - bl) / (2 * half))) : 1
-        // Começa do zero: com o corpo ainda sem largura não se desenha nada.
-        // (Com um mínimo de altura, o primeiro quadro era um fio; e é nesse
-        // quadro que uma máquina lenta trava, desenhando o conteúdo pela
-        // primeira vez. O fio ficava parado na tela.)
-        readonly property real reach: 0.35 + 0.65 * Math.sqrt(grown)
-        readonly property real h: Math.max(0, edgeH) * reach
-        readonly property real hm: Math.max(0, midH) * reach
-        readonly property real fe: Math.min(tide.fillet, h / 2)
-        readonly property real re: Math.min(tide.corner, Math.max(0, (h - fe) / 2), (br - bl) / 2)
-        readonly property real sideY: fe + (h - re - fe) / 2
+        // A forma, já com as medidas seguras para desenhar (Liquid.body: os
+        // lados não se cruzam, nada é negativo, filete e canto cabem, e um
+        // corpo estreito é uma gota curta).
+        readonly property var g: Liquid.body({ bodyL: bodyL, bodyR: bodyR, edgeH: edgeH, midH: midH,
+            half: half, fillet: tide.fillet, corner: tide.corner })
+        readonly property real bl: g.bl
+        readonly property real br: g.br
+        readonly property real h: g.h
+        readonly property real hm: g.hm
+        readonly property real fe: g.fe
+        readonly property real re: g.re
+        readonly property real sideY: g.sideY
 
         y: tide.barH - tide.weld
         width: tide.width
@@ -236,24 +231,13 @@ PanelWindow {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
 
-            // O corpo, preenchido.
+            // O corpo, preenchido, com a linha fina nos lados e embaixo (em
+            // cima fica a ilha). Um caminho só: o preenchimento fecha pela
+            // linha de cima, e o traço não passa por ela (o contorno é o
+            // Liquid.sheet, aberto em cima). Antes eram dois caminhos iguais,
+            // e cada um é refeito a cada quadro enquanto o painel se mexe.
             ShapePath {
                 fillColor: Theme.surface
-                strokeColor: "transparent"
-                startX: sheet.neckL - sheet.fe
-                startY: 0
-                PathQuad { x: sheet.neckL; y: sheet.fe; controlX: sheet.neckL; controlY: 0 }
-                PathCubic { x: sheet.bl; y: sheet.h - sheet.re; control1X: sheet.neckL; control1Y: sheet.sideY; control2X: sheet.bl; control2Y: sheet.sideY }
-                PathQuad { x: sheet.bl + sheet.re; y: sheet.h; controlX: sheet.bl; controlY: sheet.h }
-                PathQuad { x: sheet.br - sheet.re; y: sheet.h; controlX: (sheet.bl + sheet.br) / 2; controlY: 2 * sheet.hm - sheet.h }
-                PathQuad { x: sheet.br; y: sheet.h - sheet.re; controlX: sheet.br; controlY: sheet.h }
-                PathCubic { x: sheet.neckR; y: sheet.fe; control1X: sheet.br; control1Y: sheet.sideY; control2X: sheet.neckR; control2Y: sheet.sideY }
-                PathQuad { x: sheet.neckR + sheet.fe; y: 0; controlX: sheet.neckR; controlY: 0 }
-            }
-
-            // A linha fina nos lados e embaixo (em cima fica a ilha).
-            ShapePath {
-                fillColor: "transparent"
                 strokeColor: Theme.hairline
                 strokeWidth: 1
                 startX: sheet.neckL - sheet.fe
@@ -329,6 +313,40 @@ PanelWindow {
                 onLoaded: {
                     item.opacity = 0;
                     fadeIn.restart();
+                }
+            }
+
+            // O painel de uma extensão ligada (modo "ext:<id>", Extensions.qml):
+            // um arquivo QML de fora do shell. Se não carrega, a extensão é
+            // desligada nesta sessão (com o motivo nos Ajustes) e o painel fecha.
+            Loader {
+                id: extContent
+                y: tide.weld
+                active: Extensions.isPanel(tide.mode)
+                focus: active
+                source: active ? "file://" + Extensions.panelFile(tide.mode) : ""
+                onStatusChanged: {
+                    if (status === Loader.Error) {
+                        Extensions.fail(tide.mode, "o painel não carregou (o motivo está no log do Maré)");
+                        Mare.close();
+                    }
+                }
+                onLoaded: {
+                    item.opacity = 0;
+                    extFade.restart();
+                }
+            }
+
+            SequentialAnimation {
+                id: extFade
+                PauseAnimation { duration: Motion.contentDelay }
+                NumberAnimation {
+                    target: extContent.item
+                    property: "opacity"
+                    to: 1
+                    duration: Motion.content
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Motion.curve
                 }
             }
 

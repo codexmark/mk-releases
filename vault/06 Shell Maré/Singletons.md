@@ -32,7 +32,7 @@ Painéis são criados e destruídos ao abrir e fechar; o que precisa durar mais 
 | `Mare` | o modo da ilha, `originX`, o índice do Alt+Tab, o OSD, a página dos Ajustes, `uiScale`/`ignoreZone`; tem o IPC |
 | `Settings` | os ajustes (`values` sobre `defaults`), o que a máquina tem (`caps`), o último erro, os arquivos gerados |
 | `Theme` | cores, famílias de fonte e a letra grega de cada workspace; só leitura |
-| `Motion` | durações e curvas, multiplicadas por `motion.speed`; só leitura |
+| `Motion` | durações e curvas, multiplicadas por `motion.speed`, e os perfis `reduced` e `decorative` (nada se mexe sozinho no reduzido nem no modo jogo); só leitura |
 | `Hypr` | nenhum estado: é o único ponto que manda `dispatch` ao Hyprland |
 | `Projects` | a ligação workspace → projeto, os repositórios em `~/Work`, o estado do projeto em foco |
 | `Notifs` | o servidor de notificações: a lista, o não perturbe, o aviso na tela |

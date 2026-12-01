@@ -52,16 +52,37 @@ remove_old() {
 }
 
 # Copia um diretório para o destino, mas só sobrescreve o que este script criou.
+# Põe a pasta <novo> no lugar de <dst> sem nenhum instante em que <dst> falte:
+# o Hyprland e o Maré vigiam esses arquivos, e uma recarga que pegue a pasta
+# faltando cai no modo de emergência do Hyprland (sem nenhum atalho, só os de
+# emergência). mv --exchange troca as duas de uma vez (renameat2); sem ele
+# (coreutils antigo, sistema de arquivos que não troca), dois mv seguidos: a
+# falta dura microssegundos em vez do tempo de uma cópia.
+swap_in() {
+  local new=$1 dst=$2
+  if [[ -e $dst ]] && mv --exchange -T "$new" "$dst" 2>/dev/null; then
+    rm -rf "${new:?}"
+    return 0
+  fi
+  if [[ -e $dst ]]; then
+    rm -rf "${dst:?}.velho"
+    mv "$dst" "$dst.velho"
+  fi
+  mv "$new" "$dst"
+  rm -rf "${dst:?}.velho"
+}
+
 place() {
   local src=$1 dst=$2
   if [[ -e $dst && ! -e $dst/$marker ]]; then
     echo "ERRO: $dst já existe e não foi criado pelo Mk; não vou sobrescrever." >&2
     exit 1
   fi
-  rm -rf "$dst"
   mkdir -p "$(dirname "$dst")"
-  cp -r "$src" "$dst"
-  touch "$dst/$marker"
+  rm -rf "${dst:?}.novo"
+  cp -r "$src" "$dst.novo"
+  touch "$dst.novo/$marker"
+  swap_in "$dst.novo" "$dst"
   echo "  copiado: $dst"
 }
 

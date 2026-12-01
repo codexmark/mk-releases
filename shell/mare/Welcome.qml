@@ -36,6 +36,13 @@ Singleton {
     // A folha está pedida. A janela ainda a esconde enquanto um painel da ilha
     // ou a tela de bloqueio estão na frente (veja WelcomeWindow.qml).
     property bool shown: false
+    // Em que tela a folha está: a em foco quando ela apareceu. O foco ir
+    // para outra tela não a leva junto (issue 17, como os painéis).
+    property string screen: ""
+    onShownChanged: {
+        if (shown)
+            screen = Mare.focusedScreen;
+    }
     property int step: 0
 
     // Recolhida: quem abre um painel no meio do passeio (a folha convida a

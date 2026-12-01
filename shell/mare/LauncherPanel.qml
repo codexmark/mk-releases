@@ -1,11 +1,16 @@
 import QtQuick
 import "Calc.js" as Calc
+import "Search.js" as Search
+import "Folhas.js" as Folhas
+import "SettingsSchema.js" as Schema
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 
-// Launcher: comandos do projeto em foco, projetos de ~/Work e aplicativos,
-// numa busca só. ↑/↓ escolhe, Enter abre, Esc fecha.
+// Launcher: comandos do projeto em foco, projetos de ~/Work, aplicativos e
+// ajustes, numa busca só. ↑/↓ escolhe, Enter abre, Esc fecha. Cada fonte é um
+// provedor (`providers`); a nota e a ordem são do Search.js (sem acento, cada
+// palavra precisa casar), testado no node.
 Item {
     id: panel
 
@@ -74,15 +79,73 @@ Item {
         };
     })
 
-    readonly property var results: {
-        const all = projectCommands.concat(shellCommands, projects, apps);
-        const found = ranked(query, all, rows);
-        if (query.trim() === "")
-            return found;
-        // Uma conta? O resultado vem primeiro; Enter copia.
-        const value = Calc.evaluate(query);
+    // Os ajustes, as páginas dos Ajustes e os atalhos (a mesma lista que a
+    // busca dos Ajustes usa). Escolher um abre os Ajustes nele, piscando.
+    readonly property var settingsItems: Schema.entries(Settings.get("keybinds"), Settings.values, Settings.caps)
+        .map(e => ({
+            title: e.label,
+            detail: e.where === "página" ? "ajustes · página" : "ajustes · " + e.where.toLowerCase(),
+            keywords: e.text,
+            icon: "",
+            glyph: "󰒓",
+            accent: Theme.textDim,
+            run: () => {
+                Mare.settingsPage = e.page;
+                Mare.settingsFlash = e.key;
+                Mare.open("settings");
+            }
+        }))
+
+    // As extensões ligadas (Extensions.qml): os itens das de busca abrem o
+    // alvo pelo xdg-open, sem shell; as de painel abrem o painel delas.
+    readonly property var extensionItems: Extensions.searchItems.map(i => ({
+            title: i.title,
+            detail: i.detail,
+            keywords: i.keywords,
+            icon: "",
+            glyph: "󰐱",
+            accent: Theme.textDim,
+            run: () => Quickshell.execDetached(["xdg-open", i.target])
+        })).concat(Extensions.panels.map(e => ({
+            title: e.nome,
+            detail: "extensão · " + (e.descricao || "painel"),
+            keywords: e.id,
+            icon: "",
+            glyph: "󰐱",
+            accent: Theme.textDim,
+            run: () => Mare.open("ext:" + e.id)
+        })))
+
+    // As folhas por assunto (Folhas.js): "mídia" ou "folha γ" leva até ela.
+    readonly property var folhaItems: Settings.get("workspaces.profiles") ? Folhas.folhas.map(f => ({
+            title: "folha " + Theme.wsName(f.id) + " · " + f.name,
+            detail: f.desc,
+            keywords: "workspace ir para área de trabalho " + f.name,
+            icon: "",
+            glyph: Theme.wsName(f.id),
+            accent: Theme.textDim,
+            run: () => Hypr.workspace(f.id)
+        })) : []
+
+    // Os papéis de parede pelo nome do arquivo ("duna", "madeira"): troca.
+    readonly property var wallpaperItems: Wallpaper.files.map(path => {
+        const file = path.split("/").pop().replace(/\.[^.]+$/, "");
+        return {
+            title: file.replace(/^[0-9]+(-[0-9]+)?-/, "").replace(/[-_]+/g, " "),
+            detail: "papel de parede" + (path === Wallpaper.current ? " · o atual" : ""),
+            keywords: "fundo imagem wallpaper " + file,
+            icon: "",
+            glyph: "󰸉",
+            accent: Theme.textDim,
+            run: () => Wallpaper.set(path)
+        };
+    })
+
+    // Uma conta? O resultado vem primeiro; Enter copia.
+    function calcItems(q) {
+        const value = Calc.evaluate(q);
         if (value === null)
-            return found;
+            return [];
         const shown = Calc.format(value);
         return [{
             title: "= " + shown,
@@ -91,8 +154,26 @@ Item {
             glyph: "󰃬",
             accent: Theme.copper,
             run: () => Quickshell.execDetached(["wl-copy", shown.replace("−", "-")])
-        }].concat(found).slice(0, rows);
+        }];
     }
+
+    // As fontes da busca (contrato no Search.js): só listas prontas, nunca
+    // funções que o Search.js chame de volta. Com a busca vazia, as `idle`
+    // na ordem; com texto, tudo pontuado junto. Os ajustes valem um pouco
+    // menos que um app de nome igual e entram no máximo três de cada vez.
+    readonly property var providers: [
+        { id: "conta", first: true, items: query.trim() === "" ? [] : calcItems(query) },
+        { id: "projeto", idle: true, items: projectCommands },
+        { id: "mare", idle: true, items: shellCommands },
+        { id: "projetos", idle: true, items: projects },
+        { id: "apps", idle: true, items: apps },
+        { id: "ajustes", weight: 0.85, limit: 3, items: settingsItems },
+        { id: "folhas", weight: 0.95, items: folhaItems },
+        { id: "papeis", weight: 0.8, limit: 3, items: wallpaperItems },
+        { id: "extensoes", weight: 0.9, limit: 5, items: extensionItems }
+    ]
+
+    readonly property var results: Search.gather(providers, query, rows)
 
     implicitWidth: 620
     // A forma acompanha o número de resultados enquanto você digita.
@@ -112,42 +193,14 @@ Item {
     }
 
     // --- puro: início ---
-    // Daqui até "puro: fim" nada toca no Maré nem no Hyprland: é a conta da
-    // busca, testada fora do shell com node (tests/js/LauncherPanel.test.mjs).
-    // Prefixo > início de palavra > trecho > letras na ordem.
-    function score(q, text) {
-        const s = (text || "").toLowerCase();
-        const i = s.indexOf(q);
-        if (i === 0)
-            return 100;
-        if (i > 0)
-            return " -_.".indexOf(s[i - 1]) >= 0 ? 80 : 60;
-        let j = 0;
-        for (let k = 0; k < s.length && j < q.length; k++)
-            if (s[k] === q[j])
-                j++;
-        return j === q.length ? 30 : 0;
-    }
-
-    // Os `max` itens ({ title, detail, ... }) que mais combinam com o texto
-    // digitado, do melhor para o pior; o detalhe vale metade do título. Sem
-    // texto, os primeiros da lista.
-    function ranked(typed, all, max) {
-        const q = typed.trim().toLowerCase();
-        if (q === "")
-            return all.slice(0, max);
-        return all
-            .map(item => ({ item: item, score: Math.max(score(q, item.title), score(q, item.detail) * 0.5) }))
-            .filter(r => r.score > 0)
-            .sort((a, b) => b.score - a.score)
-            .slice(0, max)
-            .map(r => r.item);
-    }
-
+    // Daqui até "puro: fim" nada toca no Maré nem no Hyprland: testado fora
+    // do shell com node (tests/js/LauncherPanel.test.mjs). A conta da busca
+    // está no Search.js.
     // O primeiro workspace sem janela (`used`: os ids em uso) e sem projeto
-    // (`bound`: o mapa id -> projeto).
-    function freeWorkspace(used, bound) {
-        let id = 1;
+    // (`bound`: o mapa id -> projeto), a partir de `first` (com as folhas por
+    // assunto, a ζ: as cinco primeiras são dos assuntos).
+    function freeWorkspace(used, bound, first) {
+        let id = first > 1 ? first : 1;
         while (used.indexOf(id) >= 0 || bound[String(id)])
             id++;
         return id;
@@ -161,7 +214,8 @@ Item {
             Hypr.workspace(ws);
             return;
         }
-        const id = freeWorkspace(Hyprland.workspaces.values.map(w => w.id), Projects.bindings);
+        const id = freeWorkspace(Hyprland.workspaces.values.map(w => w.id), Projects.bindings,
+            Folhas.firstFree(Settings.get("workspaces.profiles")));
         Projects.bind(id, d.name, d.dir);
         Hypr.workspace(id);
         Projects.openIn(d.dir, "");
@@ -187,7 +241,10 @@ Item {
             Layout.fillWidth: true
             index: "01"
             title: "buscar"
-            meta: Projects.current && !Projects.free ? "folha " + Theme.wsName(Projects.focusedId) + " · " + Projects.name : "Mk"
+            meta: Projects.current && !Projects.free ? "folha " + Theme.wsName(Projects.focusedId) + " · " + Projects.name
+                : Folhas.nameOf(Projects.focusedId, Settings.get("workspaces.profiles")) !== ""
+                ? "folha " + Theme.wsName(Projects.focusedId) + " · " + Folhas.nameOf(Projects.focusedId, Settings.get("workspaces.profiles"))
+                : "Mk"
         }
 
         // A busca, em serifa grande, como na prancha da direção Folha.

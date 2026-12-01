@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "id": "mk.exemplo-relogio",
+  "nome": "Relógio do mundo",
+  "versao": "1.0.0",
+  "descricao": "Exemplo de extensão de painel: um arquivo QML que roda dentro do Maré, com os privilégios dele.",
+  "tipo": "painel",
+  "painel": { "arquivo": "Painel.qml" }
+}

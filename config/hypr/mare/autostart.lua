@@ -6,20 +6,20 @@ local paths = require("mare.paths")
 
 hl.on("hyprland.start", function()
     -- O Maré, no tamanho escolhido nos Ajustes (scripts/mare-start lê e aplica).
-    hl.exec_cmd("bash '" .. paths.shell .. "/scripts/mare-start'")
+    hl.exec_cmd("bash " .. paths.sh(paths.shell .. "/scripts/mare-start"))
     -- Os tempos da página Energia dos Ajustes, quando você já mexeu neles.
     local idle = paths.root .. "hypridle.conf"
     if not package.searchpath("hypridle", paths.root .. "?.conf") then
         idle = paths.hypr .. "hypridle.conf"
     end
-    hl.exec_cmd("hypridle -c '" .. idle .. "'")
+    hl.exec_cmd("hypridle -c " .. paths.sh(idle))
     hl.exec_cmd("wl-clip-persist --clipboard regular")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     -- Ícones, cursor e fontes dos apps (sem desfazer a escolha de outro desktop).
-    hl.exec_cmd("bash '" .. paths.shell .. "/scripts/mare-look'")
+    hl.exec_cmd("bash " .. paths.sh(paths.shell .. "/scripts/mare-look"))
     -- O tema e o resto de env.lua para quem nasce pelo D-Bus ou pelo systemd (o
     -- seletor de arquivos, o Nautilus chamado por outro programa).
-    hl.exec_cmd("bash '" .. paths.shell .. "/scripts/mare-env'")
+    hl.exec_cmd("bash " .. paths.sh(paths.shell .. "/scripts/mare-env"))
     hl.exec_cmd("udiskie --automount --no-tray")
 end)

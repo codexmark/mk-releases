@@ -47,17 +47,24 @@ Item {
                 border.color: Theme.line
                 clip: true
 
+                // A capa (issue 20): em segundo plano e pequena (192 px, o
+                // cache do Qt guarda nesse tamanho). Sem capa, ou com uma que
+                // não carrega (arquivo que sumiu, endereço quebrado), fica a
+                // nota no lugar, nunca um quadrado vazio.
                 Image {
+                    id: cover
                     anchors.fill: parent
                     source: panel.p ? panel.p.trackArtUrl : ""
                     fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
                     sourceSize.width: 192
                     sourceSize.height: 192
+                    visible: status === Image.Ready
                 }
 
                 Text {
                     anchors.centerIn: parent
-                    visible: !panel.p || panel.p.trackArtUrl === ""
+                    visible: cover.status !== Image.Ready
                     text: "󰎈"
                     color: Projects.accent
                     font.family: Theme.mono

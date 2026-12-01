@@ -1,1 +1,11 @@
-Monitores: a regra vai pelo monitor, não pela porta
+Folhas por assunto: α desenvolvimento, β infraestrutura, γ mídia, δ livre e ε personalizado ficam na ilha, e cada app abre na folha dele (Ajustes › Janelas)
+Busca sem acento e por palavras, que acha cada ajuste, atalho, folha e papel de parede
+As superfícies pegam um pouco do tom do papel de parede; o cobre e o texto não mudam (Ajustes › Fundo)
+Troca de papel de parede como uma maré, ou suave
+Reduzir movimento (Ajustes › Movimento); o modo jogo também tira os enfeites
+Duas telas: o painel fica na tela onde abriu, e o atalho abre na tela em foco
+A GPU no painel Sistema (placas AMD)
+Mais leve: a onda do som gasta 60% menos com música e nada em silêncio; o painel de sistema não abre mais processos a cada 2 s
+Ajustes mais firmes: caminhos com espaço ou aspa, e um ajustes.json quebrado não derruba o que valia
+Extensões locais opcionais (docs/extensoes.md)
+A atualização troca as pastas de uma vez (o Hyprland não cai no modo de emergência)

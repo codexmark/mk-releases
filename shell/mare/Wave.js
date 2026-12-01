@@ -32,33 +32,35 @@ function trail(prev, levels, bands) {
     return out;
 }
 
-// A curva: três pontos por faixa, suavizados, presos em zero nas pontas, como
-// pares [x, y] (y para baixo, até `amp`). Sem altura, largura ou faixas, uma
-// linha reta.
-function curve(levels, bands, width, amp) {
-    var pts = [[0, 0]];
-    var w = Number(width) > 0 ? Number(width) : 0;
-    var n = bands, steps = n * 3;
-    if (amp > 0.05 && w > 0 && n > 1 && levels && levels.length === n) {
-        // Contraste: a faixa mais fraca do momento fica perto de zero e a
-        // mais forte usa a altura toda. Sem isso, com todas as faixas soando,
-        // a borda só descia por igual.
-        var lo = 1, hi = 0, i;
-        for (i = 0; i < n; i++) {
-            lo = Math.min(lo, levels[i]);
-            hi = Math.max(hi, levels[i]);
-        }
-        var floor = lo * 0.85, span = Math.max(0.08, hi - floor);
-        var gain = 0.55 + 0.45 * Math.min(1, hi * 1.6);
-        for (i = 1; i < steps; i++) {
-            var t = i / steps, p = t * (n - 1), a = Math.floor(p), b = Math.min(n - 1, a + 1);
-            var k = (1 - Math.cos((p - a) * Math.PI)) / 2;
-            var raw = levels[a] * (1 - k) + levels[b] * k;
-            var v = Math.min(1, Math.pow(Math.max(0, (raw - floor) / span), 0.6) * gain);
-            var edge = Math.sin(t * Math.PI);
-            pts.push([t * w, v * amp * Math.pow(edge, 0.6)]);
-        }
+// O contraste do quadro: a faixa mais fraca do momento fica perto de zero e
+// a mais forte usa a altura toda. Sem isso, com todas as faixas soando, a
+// borda só descia por igual. Devolve [piso, faixa, ganho], que o Sound.qml
+// passa ao shader (uma conta por quadro para todas as telas). Faixas
+// incompletas: ganho zero (reta).
+function contrast(levels, bands) {
+    var n = bands;
+    if (!(n > 1) || !levels || levels.length !== n)
+        return [0, 1, 0];
+    var lo = 1, hi = 0;
+    for (var i = 0; i < n; i++) {
+        lo = Math.min(lo, clamp01(levels[i]));
+        hi = Math.max(hi, clamp01(levels[i]));
     }
-    pts.push([w, 0]);
-    return pts;
+    var floor = lo * 0.85;
+    return [floor, Math.max(0.08, hi - floor), 0.55 + 0.45 * Math.min(1, hi * 1.6)];
+}
+
+// A altura da borda em `t` (0 a 1, da esquerda para a direita), de 0 a 1:
+// as faixas ligadas por cosseno, o contraste `c` e a borda presa em zero nas
+// pontas. É a conta do shaders/wave.frag, que desenha a onda na GPU; aqui ela
+// fica testada (tests/js/Wave.test.mjs). Mudou uma, muda a outra.
+function at(levels, bands, c, t) {
+    var n = bands;
+    if (!(n > 1) || !levels || levels.length !== n || !(t > 0 && t < 1))
+        return 0;
+    var p = t * (n - 1), a = Math.floor(p), b = Math.min(n - 1, a + 1);
+    var k = (1 - Math.cos((p - a) * Math.PI)) / 2;
+    var raw = clamp01(levels[a]) * (1 - k) + clamp01(levels[b]) * k;
+    var v = Math.min(1, Math.pow(Math.max(0, (raw - c[0]) / c[1]), 0.6) * c[2]);
+    return v * Math.pow(Math.max(0, Math.sin(t * Math.PI)), 0.6);
 }

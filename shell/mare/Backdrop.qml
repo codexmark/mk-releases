@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "Folhas.js" as Folhas
 import "Place.js" as Place
 
 // O fundo, desenhado pelo próprio Maré na camada de baixo: uma folha de
@@ -28,6 +29,10 @@ PanelWindow {
     readonly property int wsId: Projects.focusedId
     readonly property bool empty: Projects.windowCount === 0
     readonly property string letter: Theme.wsName(wsId)
+    // O assunto da folha (α desenvolvimento...), ou "" numa folha de projeto.
+    readonly property string subject: Folhas.nameOf(wsId, Settings.get("workspaces.profiles"))
+    readonly property string subjectDesc: subject !== "" ? Folhas.folhas[wsId - 1].desc : ""
+    readonly property bool hasProject: Projects.current !== null && !Projects.free
 
     // Moldura da folha (a ilha ocupa o topo).
     readonly property real frameL: 28
@@ -210,7 +215,8 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             // Só a parte latina em maiúsculas: a maiúscula de α é Α, que vira "A".
             text: "FOLHA " + backdrop.letter
-                + (Projects.current && !Projects.free ? " · " + Projects.name.toUpperCase() : "")
+                + (backdrop.hasProject ? " · " + Projects.name.toUpperCase()
+                    : backdrop.subject !== "" ? " · " + backdrop.subject.toUpperCase() : "")
             color: Theme.textDim
             font.family: Theme.mono
             font.pixelSize: 11
@@ -262,14 +268,24 @@ PanelWindow {
             NumberAnimation { duration: Motion.slow }
         }
 
+        // Numa folha de assunto, o assunto e o que vem para cá sozinho.
         Text {
-            text: "o que vai acontecer aqui?"
+            text: backdrop.subject !== "" && !backdrop.hasProject ? backdrop.subject : "o que vai acontecer aqui?"
             color: Theme.textSoft
             font.family: Theme.serif
             font.pixelSize: 24
             font.italic: true
             font.weight: Font.Light
-            bottomPadding: 24
+            bottomPadding: backdrop.subject !== "" && !backdrop.hasProject ? 6 : 24
+        }
+
+        Text {
+            visible: backdrop.subject !== "" && !backdrop.hasProject
+            text: backdrop.subjectDesc
+            color: Theme.textDim
+            font.family: Theme.sans
+            font.pixelSize: 13
+            bottomPadding: 22
         }
 
         Repeater {
@@ -350,7 +366,8 @@ PanelWindow {
 
             Repeater {
                 model: [
-                    { k: "projeto", v: (Projects.current && !Projects.free ? Projects.name : "livre").toUpperCase() },
+                    { k: backdrop.hasProject || backdrop.subject === "" ? "projeto" : "assunto",
+                      v: (backdrop.hasProject ? Projects.name : backdrop.subject || "livre").toUpperCase() },
                     { k: "folha", v: backdrop.letter + " · " + String(backdrop.wsId).padStart(2, "0") },
                     { k: "Mk", v: (Weather.ready ? Place.label(Weather.data.city, Weather.data.country) : "") || "—" },
                     { k: "data", v: Qt.formatDateTime(clock.date, "dd.MM.yyyy") }
@@ -399,13 +416,21 @@ PanelWindow {
         visible: Wallpaper.current !== ""
     }
 
+    // A troca (issue 22): "maré" (de fábrica, Ajustes › Fundo) sobe a imagem
+    // nova atrás de uma frente ondulada (shaders/tide.frag); "suave" esmaece.
+    // Com movimento reduzido, esmaece; sem movimento, troca na hora. `reveal`
+    // vai de 0 a 1 durante a troca e volta a 0 quando a de baixo assumiu.
+    property real reveal: 0
+    readonly property bool tide: Settings.get("backdrop.transition") === "mare" && !Motion.reduced
+
     Image {
         id: incoming
         anchors.fill: parent
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         sourceSize: Qt.size(backdrop.width, backdrop.height)
-        opacity: 0
+        // Na maré quem desenha é o shader (com esta imagem como textura).
+        opacity: backdrop.tide ? 0 : backdrop.reveal
         source: Wallpaper.current !== "" ? "file://" + Wallpaper.current : ""
 
         // A imagem nova carrega por baixo e entra por cima da antiga.
@@ -413,6 +438,17 @@ PanelWindow {
             if (status === Image.Ready)
                 crossfade.restart();
         }
+    }
+
+    ShaderEffect {
+        anchors.fill: parent
+        visible: backdrop.tide && backdrop.reveal > 0
+        property variant source: incoming
+        property vector2d size: Qt.vector2d(width, height)
+        property vector2d image: Qt.vector2d(incoming.implicitWidth, incoming.implicitHeight)
+        property real progress: backdrop.reveal
+        property vector4d foam: Qt.vector4d(Theme.copper.r, Theme.copper.g, Theme.copper.b, 0.55)
+        fragmentShader: Qt.resolvedUrl("shaders/tide.frag.qsb")
     }
 
     Rectangle {
@@ -426,11 +462,11 @@ PanelWindow {
         id: crossfade
 
         NumberAnimation {
-            target: incoming
-            property: "opacity"
+            target: backdrop
+            property: "reveal"
             from: 0
             to: 1
-            duration: 700
+            duration: Math.round((backdrop.tide ? 1100 : 700) * Motion.speed)
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Motion.curve
         }
@@ -446,7 +482,7 @@ PanelWindow {
         target: shown
         function onStatusChanged() {
             if (shown.status === Image.Ready && shown.source === incoming.source && !crossfade.running)
-                incoming.opacity = 0;
+                backdrop.reveal = 0;
         }
     }
 

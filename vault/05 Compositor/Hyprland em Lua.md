@@ -38,6 +38,7 @@ config/hypr/
     input.lua         teclado e touchpad
     binds.lua         atalhos
     rules.lua         regras de janela
+    folhas.lua        as folhas por assunto (α a ε) e onde cada app abre
     autostart.lua     o que sobe com a sessão
 ```
 

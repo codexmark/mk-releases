@@ -34,7 +34,7 @@ PanelWindow {
     property real shown: 0
     // Cada ciclo põe a marca num lugar diferente da tela.
     property int cycle: 0
-    readonly property bool still: Motion.speed === 0
+    readonly property bool still: Motion.reduced
     readonly property var spots: [[0.5, 0.46], [0.27, 0.34], [0.7, 0.6], [0.3, 0.62], [0.68, 0.32], [0.5, 0.56]]
     readonly property var spot: spots[cycle % spots.length]
 

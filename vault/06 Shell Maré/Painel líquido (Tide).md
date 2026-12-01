@@ -22,6 +22,8 @@ Dar a todos os painéis o mesmo corpo, o mesmo movimento e o mesmo tratamento de
 
 ## Como funciona
 
+- **A primitiva** (issue 18): as contas da forma moram no `shell/mare/Liquid.js`, com contrato no cabeçalho e testes de geometria (`tests/js/Liquid.test.mjs`): `place` (o painel embaixo do item, preso dentro da borda de baixo da ilha), `body` (o corpo a partir das molas: lados que nunca se cruzam, nada negativo, filete e canto que cabem, gota curta quando estreito), `sheet` (o contorno do painel) e `island` (o da ilha, desenhado pelo `Bar` com o mesmo `paint`). O painel, o OSD e os avisos usam a mesma forma; a ilha usa a mesma linguagem (ombros côncavos, cantos). O preenchimento e a linha fina do painel são um caminho só (antes, dois caminhos iguais).
+
 - Uma `PanelWindow` por tela, na camada *Overlay* (`mare-tide`), por cima da ilha e colada nela.
 - Um `Loader` (`content`) escolhe o componente pelo `switch` sobre `Mare.mode`; o tamanho da forma vem do `implicitWidth`/`implicitHeight` da raiz do painel.
 - A busca fica num segundo `Loader` (`kept`), sempre carregada, num canto de 1 px; ao abrir, só muda de lugar.

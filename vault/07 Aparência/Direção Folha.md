@@ -24,6 +24,8 @@ Uma paleta e um conjunto de regras que valem em tudo: boot, login, ilha, painéi
 
 ## Como funciona
 
+- **Marca e contexto** (issue 21): o cobre `#ce5e32`, o texto em osso e as linhas finas são a marca e nunca mudam. As quatro superfícies (fundo, baixa, superfície, elevada) são o contexto: no modo **sutil** (de fábrica, Ajustes › Fundo › Cor do papel de parede) pegam o matiz da cor principal do papel de parede (a do `matugen`), com a mesma luminosidade e saturação de no máximo 22%, ou seja, 3 a 5 tons por canal; imagem quase sem cor não muda nada. **Original** volta às de sempre na hora. A conta está no `shell/mare/Chroma.js` (testado no node, com o contraste do texto e do cobre sobre as superfícies em matizes difíceis). O Maré grava o resultado em `$XDG_STATE_HOME/mk/paleta.json` (versão 1: modo, fonte, origem e as superfícies) e o MkTunes lê o mesmo arquivo (os outros apps do Mk têm regra de não ler arquivo nenhum e ficam com as cores de fábrica); sem ele, ou com outra versão, o MkTunes fica com as de fábrica.
+
 A paleta-base, igual em todos os lugares:
 
 | Nome | Valor | Onde |

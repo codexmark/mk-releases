@@ -34,7 +34,7 @@ Para o painel descer encaixado na ilha, os dois precisam trocar números: a ilha
 ## Consequência
 
 - Regra do shell: "nada de geometria de tela no `Mare`".
-- Os painéis só abrem no monitor em foco (`active: focused`), então um estado único de "qual painel" continua bastando.
+- Um estado único de "qual painel" continua bastando: o painel fica numa tela só, guardada em `Mare.screen` (o nome da saída, `Mare.at` já resolvido). Até a issue 17 essa tela era a em foco no momento (`active: focused`), e o painel pulava de tela com o foco; desde então é a do clique ou a em foco quando abriu ([[Monitor por tela]]).
 - A ilha publica **para onde vai**, não onde está a cada quadro, senão as molas do painel recomeçavam sem andar ([[Ilha]]).
 
 > [!warning] Conferido só com tela virtual

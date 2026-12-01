@@ -28,14 +28,20 @@ for f in "$mare"/*Panel.qml; do
   [[ " ${panels[*]} " == *" $n "* ]] || _fail "$(basename "$f") não está em Mare.panels"
 done
 
-t "toda página de SettingsWindow.pageFiles tem o arquivo e existe no esquema"
+t "toda página com arquivo próprio (file no SettingsSchema.js) tem o arquivo, e todo Settings*Page.qml é de uma página"
+pages=$(sed -nE 's/.*\{ key: "([a-z]+)", name: "[^"]+", num: "[0-9]+", file: "([A-Za-z]+)" \}.*/\1:\2/p' "$mare/SettingsSchema.js")
+eq 7 "$(grep -c . <<<"$pages")"
 while IFS=: read -r page file; do
   [[ -f $mare/$file.qml ]] || _fail "falta $file.qml (página $page)"
-  grep -qE "key: \"$page\", name:" "$mare/SettingsSchema.js" || _fail "a página $page não está no SettingsSchema.js"
-done < <(sed -n '/readonly property var pageFiles:/,/})/p' "$mare/SettingsWindow.qml" | sed -nE 's/.*"([a-z]+)": "([A-Za-z]+)".*/\1:\2/p')
+done <<<"$pages"
+for f in "$mare"/Settings*Page.qml; do
+  n=$(basename "$f" .qml)
+  grep -q ":$n$" <<<"$pages" || _fail "$n.qml não é de nenhuma página do esquema"
+done
+has "$(<"$mare/SettingsWindow.qml")" 'readonly property string pageFile: Schema.pageFile(page)'
 
 t "a página DNS: registrada nos Ajustes, com a lógica no Dns.js e o sistema pelo scripts/mare-dns"
-has "$(sed -n '/readonly property var pageFiles:/,/})/p' "$mare/SettingsWindow.qml")" '"dns": "SettingsDnsPage"'
+has "$(<"$mare/SettingsSchema.js")" '{ key: "dns", name: "DNS", num: "14", file: "SettingsDnsPage" }'
 dns=$(grep -v '^[[:space:]]*//' "$mare/SettingsDnsPage.qml")
 has "$dns" 'import "Dns.js" as Dns'
 has "$dns" 'Quickshell.shellPath("scripts/mare-dns")'

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Bluetooth
@@ -9,7 +8,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import "Island.js" as Island
-import "Wave.js" as Wave
+import "Liquid.js" as Liquid
 
 // A ilha, no molde da do Ryoku (orpheus): uma peça só, pendurada no meio da
 // borda de cima, com filetes côncavos onde encosta na tela. Esquerda: marca,
@@ -55,7 +54,9 @@ PanelWindow {
     readonly property var battery: UPower.displayDevice
     readonly property bool online: Networking.devices.values.some(d => d.connected)
     readonly property int batteryPct: battery ? Math.round(battery.percentage > 1 ? battery.percentage : battery.percentage * 100) : 0
-    readonly property bool panelOpen: Mare.mode !== "rest"
+    // Há um painel aberto nesta tela (a ilha das outras segue em repouso).
+    property bool here: true
+    readonly property bool panelOpen: Mare.mode !== "rest" && here
 
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSink]
@@ -144,24 +145,18 @@ PanelWindow {
             id: shape
             anchors.fill: parent
             onWidthChanged: requestPaint()
+            // A superfície pode mudar com o papel de parede (Chroma.js).
+            readonly property color tone: Theme.surface
+            onToneChanged: requestPaint()
 
             onPaint: {
                 const ctx = getContext("2d");
                 ctx.reset();
-                const f = bar.fillet, r = bar.corner, w = width, h = height - 1;
-                const path = () => {
-                    ctx.moveTo(0, 0);
-                    ctx.arc(0, f, f, -Math.PI / 2, 0, false);
-                    ctx.lineTo(f, h - r);
-                    ctx.arc(f + r, h - r, r, Math.PI, Math.PI / 2, true);
-                    ctx.lineTo(w - f - r, h);
-                    ctx.arc(w - f - r, h - r, r, Math.PI / 2, 0, true);
-                    ctx.lineTo(w - f, f);
-                    ctx.arc(w, f, f, Math.PI, Math.PI * 1.5, false);
-                };
+                // O contorno é o Liquid.island: a mesma primitiva do painel.
+                const o = Liquid.island(width, height - 1, bar.fillet, bar.corner);
                 const c = Theme.surface;
                 ctx.beginPath();
-                path();
+                Liquid.paint(ctx, o);
                 ctx.closePath();
                 ctx.fillStyle = Qt.rgba(c.r, c.g, c.b, island.solidity);
                 ctx.fill();
@@ -170,16 +165,10 @@ PanelWindow {
                 ctx.strokeStyle = Theme.hairline;
                 ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.arc(0, f, f, -Math.PI / 2, 0, false);
-                ctx.lineTo(f, h - r);
-                ctx.arc(f + r, h - r, r, Math.PI, Math.PI / 2, true);
+                Liquid.paint(ctx, Liquid.slice(o, 0, 3));
                 ctx.stroke();
                 ctx.beginPath();
-                ctx.moveTo(w - f - r, h);
-                ctx.arc(w - f - r, h - r, r, Math.PI / 2, 0, true);
-                ctx.lineTo(w - f, f);
-                ctx.arc(w, f, f, Math.PI, Math.PI * 1.5, false);
+                Liquid.paint(ctx, Liquid.slice(o, 4, 7));
                 ctx.stroke();
             }
         }
@@ -187,47 +176,86 @@ PanelWindow {
         // A ilha responde ao som: a borda de baixo ondula com o espectro do
         // que está tocando (Sound.qml), graves à esquerda e agudos à direita,
         // como se a música mexesse num líquido, e um rastro mais fraco vem atrás.
-        // Com um painel aberto, ou em silêncio, é uma linha reta.
-        Shape {
-            id: wave
-            x: bar.fillet + bar.corner
-            y: island.height - 1
-            width: island.width - 2 * (bar.fillet + bar.corner)
-            height: bar.waveRoom
-            preferredRendererType: Shape.CurveRenderer
+        // Com um painel aberto, ou em silêncio, é uma linha reta (o trecho reto
+        // de baixo da linha fina da ilha). Desenhada na GPU (shaders/wave.frag,
+        // a conta do Wave.at): um Shape refeito a cada quadro custava ~6% de
+        // CPU com música (docs/baseline-mare.md).
+        // A onda só existe com som (tocando, ou descendo depois): em silêncio
+        // é a linha reta abaixo, e o shader nem é criado. Cada onda custava
+        // ~9 MB por tela só de existir (medido no aninhado, issue 26).
+        readonly property bool waving: Sound.enabled && (Sound.audible || Sound.presence > 0.001)
 
-            readonly property real amp: (bar.waveRoom - 3) * Sound.presence * (bar.panelOpen ? 0 : 1)
-            // A onda e o rastro dela (a mesma conta, com os níveis atrasados): as
-            // duas linhas se cruzam quando o som sobe e desce. Wave.js faz a curva.
-            function points(pairs) {
-                const pts = [];
-                for (let i = 0; i < pairs.length; i++)
-                    pts.push(Qt.point(pairs[i][0], pairs[i][1]));
-                return pts;
-            }
-            readonly property var curve: points(Wave.curve(Sound.levels, Sound.bands, wave.width, wave.amp))
-            readonly property var ghost: points(Wave.curve(Sound.trail, Sound.bands, wave.width, wave.amp))
+        // O trecho reto de baixo da linha fina, em silêncio (o mesmo traço
+        // que a onda desenha parada: 1 px de osso, com meia largura além das
+        // pontas, como a ponta quadrada do traço).
+        Rectangle {
+            visible: waveLoader.status !== Loader.Ready
+            x: bar.fillet + bar.corner - 0.5
+            y: island.height - 1.5
+            width: island.width - 2 * (bar.fillet + bar.corner) + 1
+            height: 1
+            color: Theme.hairline
+            antialiasing: true
+        }
 
-            ShapePath {
-                fillColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, island.solidity)
-                strokeColor: "transparent"
-                PathPolyline { path: wave.curve }
-            }
-            // O rastro: só traço, mais fraco, por baixo da linha da onda.
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: Qt.rgba(Theme.copper.r, Theme.copper.g, Theme.copper.b,
-                    0.38 * Sound.presence * (bar.panelOpen ? 0 : 1))
-                strokeWidth: 1
-                PathPolyline { path: wave.ghost }
-            }
-            ShapePath {
-                fillColor: "transparent"
+        Loader {
+            id: waveLoader
+            active: island.waving
+            sourceComponent: waveComponent
+        }
+
+        Component {
+            id: waveComponent
+
+            ShaderEffect {
+                id: wave
+                // Espaço acima e dos lados da borda para o traço não ser cortado.
+                readonly property real pad: 2
+                readonly property real side: 2
+                x: bar.fillet + bar.corner - side
+                y: island.height - 1 - pad
+                width: island.width - 2 * (bar.fillet + bar.corner) + 2 * side
+                height: bar.waveRoom + pad
+
+                readonly property real shown: Sound.presence * (bar.panelOpen ? 0 : 1)
+                readonly property real amp: (bar.waveRoom - 3) * shown
+                // Com um painel aberto ou em silêncio as faixas nem são lidas: os
+                // valores não mudam e nada é redesenhado a cada quadro.
+                readonly property bool live: amp > 0.05
+                readonly property vector4d none: Qt.vector4d(0, 0, 0, 0)
+                readonly property var lv: live ? Sound.levelVecs : []
+                readonly property var tv: live ? Sound.trailVecs : []
+
+                property vector2d size: Qt.vector2d(width, height)
+                property vector4d l0: lv[0] || none
+                property vector4d l1: lv[1] || none
+                property vector4d l2: lv[2] || none
+                property vector4d l3: lv[3] || none
+                property vector4d l4: lv[4] || none
+                property vector4d l5: lv[5] || none
+                property vector4d l6: lv[6] || none
+                property vector4d t0: tv[0] || none
+                property vector4d t1: tv[1] || none
+                property vector4d t2: tv[2] || none
+                property vector4d t3: tv[3] || none
+                property vector4d t4: tv[4] || none
+                property vector4d t5: tv[5] || none
+                property vector4d t6: tv[6] || none
+                property vector4d lc: live ? Sound.levelContrast : Qt.vector4d(0, 1, 0, 0)
+                property vector4d tc: live ? Sound.trailContrast : Qt.vector4d(0, 1, 0, 0)
+
+                function rgba(c) {
+                    return Qt.vector4d(c.r, c.g, c.b, c.a);
+                }
+                property vector4d fill: rgba(Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, island.solidity))
+                // O rastro: só traço, mais fraco, por baixo da linha da onda.
+                property vector4d ghostColor: rgba(Qt.rgba(Theme.copper.r, Theme.copper.g, Theme.copper.b, 0.38 * shown))
                 // A linha esquenta para o cobre conforme o som enche.
-                strokeColor: Qt.tint(Theme.hairline, Qt.rgba(Theme.copper.r, Theme.copper.g, Theme.copper.b,
-                    Math.min(0.95, 0.45 + Sound.energy * 2.5) * Sound.presence * (bar.panelOpen ? 0 : 1)))
-                strokeWidth: 1 + 0.5 * Sound.presence
-                PathPolyline { path: wave.curve }
+                property vector4d edgeColor: rgba(Qt.tint(Theme.hairline, Qt.rgba(Theme.copper.r, Theme.copper.g, Theme.copper.b,
+                    Math.min(0.95, 0.45 + (live ? Sound.energy : 0) * 2.5) * shown)))
+                property real edgeWidth: 1 + 0.5 * Sound.presence
+
+                fragmentShader: Qt.resolvedUrl("shaders/wave.frag.qsb")
             }
         }
 
@@ -281,7 +309,7 @@ PanelWindow {
 
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler {
-                        onTapped: Mare.openAt("launcher", brand.mapToItem(null, brand.width / 2, 0).x)
+                        onTapped: Mare.openAt("launcher", brand.mapToItem(null, brand.width / 2, 0).x, bar.screen.name)
                     }
                 }
 
@@ -293,7 +321,8 @@ PanelWindow {
 
                     readonly property int slot: 24
                     readonly property var existing: Hyprland.workspaces.values.filter(w => w.id > 0)
-                    readonly property int count: Math.max(3, ...existing.map(w => w.id))
+                    // Com as folhas por assunto (Folhas.js), as cinco ficam sempre.
+                    readonly property int count: Math.max(Settings.get("workspaces.profiles") ? 5 : 3, ...existing.map(w => w.id))
                     readonly property int current: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
 
                     anchors.verticalCenter: parent.verticalCenter
@@ -329,7 +358,8 @@ PanelWindow {
                                 required property int index
                                 readonly property int wsId: index + 1
                                 readonly property bool active: wsId === spaces.current
-                                readonly property bool used: spaces.existing.some(w => w.id === wsId)
+                                // Tem janela (uma folha fixa existe mesmo vazia).
+                                readonly property bool used: spaces.existing.some(w => w.id === wsId && w.toplevels.values.length > 0)
 
                                 width: spaces.slot
                                 height: spaces.slot
@@ -459,7 +489,7 @@ PanelWindow {
 
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler {
-                        onTapped: Mare.openAt("calendar", clockBox.mapToItem(null, clockBox.width / 2, 0).x)
+                        onTapped: Mare.openAt("calendar", clockBox.mapToItem(null, clockBox.width / 2, 0).x, bar.screen.name)
                     }
                 }
 
@@ -529,7 +559,7 @@ PanelWindow {
                     iconColor: Updates.mkAvailable ? Theme.copper : Theme.textDim
                     onClicked: {
                         Mare.settingsPage = "atualizacoes";
-                        Mare.open("settings");
+                        Mare.open("settings", bar.screen.name);
                     }
                 }
                 IslandItem {
@@ -546,7 +576,7 @@ PanelWindow {
                     iconColor: Theme.copper
                     onClicked: {
                         Mare.settingsPage = "vpn";
-                        Mare.open("settings");
+                        Mare.open("settings", bar.screen.name);
                     }
                 }
                 IslandItem {

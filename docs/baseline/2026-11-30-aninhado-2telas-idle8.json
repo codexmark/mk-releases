@@ -1,0 +1,1 @@
+{"when": "2026-11-30T13:55:54Z", "seconds": 8.0, "kernel": "6.18.65-1-lts", "hyprland": "v0.57.2", "mare": {"pid": 482774, "cpu_pct": 0.25, "rss_kb": 568224, "peak_rss_kb": 580496, "pss_kb": 384227, "private_kb": 338904, "threads": 68, "children": 1, "children_by_name": "nmcli:1", "children_cpu_pct": 0.0, "ctx_per_s": 28.6}, "hyprland_proc": null}

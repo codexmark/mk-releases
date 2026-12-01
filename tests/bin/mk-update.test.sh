@@ -264,6 +264,10 @@ t "Mk novo: o VERSION de ~/.config/mk é gravado inteiro e de uma vez (arquivo a
 # Um desligamento à força logo depois da atualização deixava o arquivo com 0
 # bytes (visto na VM): gravar por cima sem sync não garante o conteúdo.
 absent "$cfg/VERSION.novo"
+# A troca das pastas é de uma vez (mv --exchange), para o Hyprland não ver a
+# pasta faltando no meio (e cair no modo de emergência).
+has "$(<"$REPO/bin/mk-update")" 'mv --exchange -T "$new" "$dst"'
+has "$(<"$REPO/bin/mk-update")" 'swap_in "$dst.novo" "$dst"'
 has "$(sed -n '/install_bins$/,/after-mk$/p' "$REPO/bin/mk-update")" 'mv "$cfg/VERSION.novo" "$cfg/VERSION"'
 has "$(sed -n '/install_bins$/,/after-mk$/p' "$REPO/bin/mk-update")" 'sync'
 

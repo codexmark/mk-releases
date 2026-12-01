@@ -252,8 +252,12 @@ Item {
             implicitHeight: 5
             color: Theme.copper
 
-            SequentialAnimation on opacity {
-                running: dot.visible
+            // Pulsa enquanto procura; sem enfeites (Motion.decorative), fica
+            // aceso e parado (nunca congelado no meio do pulso).
+            property real pulse: 1
+            opacity: Motion.decorative ? pulse : 1
+            SequentialAnimation on pulse {
+                running: dot.visible && Motion.decorative
                 loops: Animation.Infinite
                 NumberAnimation { from: 1; to: 0.2; duration: 700; easing.type: Easing.InOutSine }
                 NumberAnimation { from: 0.2; to: 1; duration: 700; easing.type: Easing.InOutSine }

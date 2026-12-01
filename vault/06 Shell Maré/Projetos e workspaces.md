@@ -24,6 +24,8 @@ No Mk, um workspace é um projeto: cada workspace pode ser ligado a um repositó
 
 ## Como funciona
 
+- **Com as [[Folhas por assunto]] ligadas**, as cinco primeiras folhas são dos assuntos (α desenvolvimento … ε personalizado) e um projeto novo vai para a primeira folha livre a partir da ζ. Um projeto já ligado a uma das cinco continua lá.
+
 - **Descoberta**: `Projects.refreshDirs` roda `find ~/Work -mindepth 2 -maxdepth 4 -name .git` e lista as pastas que contêm um `.git` (até 3 níveis).
 - **Ligação**: `Projects.bind(id, nome, dir)` grava em `workspaces.json`, no estado do Quickshell. Um workspace "livre" é ligado com `dir` vazio.
 - **Projeto em foco**: `Projects.current` é a ligação do workspace focado.

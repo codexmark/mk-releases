@@ -1,0 +1,329 @@
+#!/usr/bin/env bash
+# A linha de base do Maré (issue 14): números para comparar antes e depois de
+# mexer no motor visual, sem root, sem rede e sem dependência nova.
+#
+#   bin/mare-baseline idle [segundos]   (padrão 30)
+#       Mede o Maré que está rodando (o `qs -p .../shell`) e, à parte, o
+#       Hyprland, na mesma janela de tempo: memória (RSS, PSS, privada),
+#       CPU média (do Maré, dos subprocessos vivos e dos curtos que já
+#       terminaram), threads, subprocessos, trocas de contexto. Fique sem mexer
+#       no computador enquanto mede: é o consumo em repouso.
+#       Sai uma linha JSON (para guardar e comparar) e um resumo legível.
+#   bin/mare-baseline inventory [pasta do shell]
+#       O que o código do Maré tem, em Markdown: arquivos, linhas, superfícies
+#       Wayland (namespaces), timers (intervalo e se repetem), processos,
+#       loaders e scripts. Só lê os arquivos.
+#   bin/mare-baseline compare <antes.json> <depois.json>
+#       A diferença entre duas medições do `idle`, campo a campo.
+#
+# MARE_PID / HYPR_PID escolhem os processos à mão; MARE_PROC troca o /proc e
+# MARE_SYS o /sys
+# (os testes usam um falso).
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+proc=${MARE_PROC:-/proc}
+
+usage() {
+  echo "uso: mare-baseline idle [segundos] | inventory [pasta] | compare <antes.json> <depois.json>" >&2
+  exit 2
+}
+
+# O pid do Maré: o qs cujo -p aponta para uma pasta "shell" (instalado em
+# ~/.config/mk/shell; o dev-shot usa .../shell também). O mais antigo ganha:
+# é o da sessão, não um aninhado aberto agora.
+find_mare() {
+  local best="" best_start="" d pid args start
+  for d in "$proc"/[0-9]*; do
+    pid=${d##*/}
+    [[ -r $d/cmdline ]] || continue
+    args=$(tr '\0' ' ' <"$d/cmdline" 2>/dev/null) || continue
+    [[ $args =~ (^|/)(qs|quickshell)\ .*-p\ [^\ ]*/shell/?(\ |$) ]] || continue
+    start=$(stat_field "$pid" 22) || continue
+    if [[ -z $best ]] || ((start < best_start)); then
+      best=$pid
+      best_start=$start
+    fi
+  done
+  [[ -n $best ]] && echo "$best"
+}
+
+# O Hyprland da sessão: o mais antigo (um aninhado do dev-shot é mais novo).
+find_hypr() {
+  local best="" best_start="" d pid start
+  for d in "$proc"/[0-9]*; do
+    pid=${d##*/}
+    [[ $(cat "$d/comm" 2>/dev/null) == Hyprland ]] || continue
+    start=$(stat_field "$pid" 22) || continue
+    if [[ -z $best ]] || ((start < best_start)); then
+      best=$pid
+      best_start=$start
+    fi
+  done
+  [[ -n $best ]] && echo "$best"
+}
+
+# Campo n (contando de 1, como no man proc) do /proc/<pid>/stat. O nome do
+# comando, entre parênteses, pode ter espaço: corta depois do último ")".
+stat_field() {
+  local line rest
+  line=$(cat "$proc/$1/stat" 2>/dev/null) || return 1
+  rest=${line##*) }
+  # rest começa no campo 3.
+  read -r -a f <<<"$rest"
+  echo "${f[$(($2 - 3))]}"
+}
+
+cpu_ticks() {
+  echo $(($(stat_field "$1" 14) + $(stat_field "$1" 15)))
+}
+
+# A CPU dos filhos que já terminaram e foram colhidos (cutime + cstime): os
+# processos curtos (um script a cada 2 s) que nenhuma amostra pega vivos.
+reaped_ticks() {
+  echo $(($(stat_field "$1" 16) + $(stat_field "$1" 17)))
+}
+
+# Soma, em kB, uma linha do smaps_rollup (Pss, Private_Dirty...). 0 se não lê.
+rollup() {
+  awk -v k="$2:" '$1 == k { print $2; found = 1 } END { if (!found) print 0 }' "$proc/$1/smaps_rollup" 2>/dev/null || echo 0
+}
+
+status_kb() {
+  awk -v k="$2:" '$1 == k { print $2; found = 1 } END { if (!found) print 0 }' "$proc/$1/status" 2>/dev/null || echo 0
+}
+
+ctx() {
+  awk '$1 == "voluntary_ctxt_switches:" { v = $2 } $1 == "nonvoluntary_ctxt_switches:" { n = $2 }
+       END { print v + n }' "$proc/$1/status" 2>/dev/null || echo 0
+}
+
+# Os descendentes de um pid (filhos, netos...), um por linha: "pid comm".
+descendants() {
+  local d pid ppid
+  declare -A kids=()
+  for d in "$proc"/[0-9]*; do
+    pid=${d##*/}
+    ppid=$(stat_field "$pid" 4 2>/dev/null) || continue
+    kids[$ppid]+="$pid "
+  done
+  local queue=("$1") cur k
+  while ((${#queue[@]})); do
+    cur=${queue[0]}
+    queue=("${queue[@]:1}")
+    for k in ${kids[$cur]:-}; do
+      echo "$k $(cat "$proc/$k/comm" 2>/dev/null)"
+      queue+=("$k")
+    done
+  done
+}
+
+idle() {
+  local secs=${1:-30}
+  [[ $secs =~ ^[0-9]+$ ]] && ((secs > 0)) || usage
+  local mare=${MARE_PID:-$(find_mare || true)}
+  local hypr=${HYPR_PID:-$(find_hypr || true)}
+  [[ -n $mare && -d $proc/$mare ]] || { echo "mare-baseline: o Maré não está rodando (MARE_PID=<pid> para escolher)" >&2; exit 1; }
+  local hz
+  hz=$(getconf CLK_TCK 2>/dev/null || echo 100)
+
+  local m0 h0=0 mc0 hc0=0 t0 t1
+  m0=$(cpu_ticks "$mare")
+  local r0 r1
+  r0=$(reaped_ticks "$mare")
+  mc0=$(ctx "$mare")
+  if [[ -n $hypr ]]; then h0=$(cpu_ticks "$hypr"); hc0=$(ctx "$hypr"); fi
+  # A CPU dos subprocessos conta à parte (o cava da onda, por exemplo): só os
+  # que existiam no começo e no fim, porque um que nasceu no meio não tem
+  # ponto de partida.
+  declare -A k0=()
+  local pid _
+  while read -r pid _; do
+    [[ -n $pid ]] && k0[$pid]=$(cpu_ticks "$pid" 2>/dev/null || echo "")
+  done < <(descendants "$mare")
+  # A GPU (só a placa que diz a ocupação, hoje o amdgpu): amostras a cada
+  # 0,5 s no lugar do sleep. Sem placa assim, "gpu": null.
+  local gdev="" g gsum=0 gmax=0 gn=0 gv
+  for g in "${MARE_SYS:-/sys}"/class/drm/card*/device; do
+    [[ -r $g/gpu_busy_percent ]] && { gdev=$g; break; }
+  done
+  t0=$(date +%s.%N)
+  if [[ -n $gdev ]]; then
+    local end
+    end=$(awk -v a="$t0" -v s="$secs" 'BEGIN { printf "%.3f", a + s }')
+    while :; do
+      gv=$(<"$gdev/gpu_busy_percent")
+      gsum=$((gsum + gv)); gn=$((gn + 1)); ((gv > gmax)) && gmax=$gv
+      awk -v n="$(date +%s.%N)" -v e="$end" 'BEGIN { exit !(n + 0.5 < e) }' || break
+      sleep 0.5
+    done
+    sleep "$(awk -v n="$(date +%s.%N)" -v e="$end" 'BEGIN { d = e - n; print (d > 0 ? d : 0) }')"
+  else
+    sleep "$secs"
+  fi
+  t1=$(date +%s.%N)
+  local gpu_json=null
+  if [[ -n $gdev && $gn -gt 0 ]]; then
+    gpu_json=$(awk -v s="$gsum" -v n="$gn" -v m="$gmax" -v v="$(cat "$gdev/mem_info_vram_used" 2>/dev/null || echo 0)" \
+      'BEGIN { printf "{\"busy_avg\":%.1f,\"busy_max\":%d,\"samples\":%d,\"vram_used_mb\":%d}", s / n, m, n, v / 1048576 }')
+  fi
+  local m1 h1=0 mc1 hc1=0
+  m1=$(cpu_ticks "$mare")
+  r1=$(reaped_ticks "$mare")
+  mc1=$(ctx "$mare")
+  if [[ -n $hypr ]]; then h1=$(cpu_ticks "$hypr"); hc1=$(ctx "$hypr"); fi
+
+  local kids
+  kids=$(descendants "$mare")
+  local kd=0 now
+  while read -r pid _; do
+    [[ -n $pid && -n ${k0[$pid]:-} ]] || continue
+    now=$(cpu_ticks "$pid" 2>/dev/null) || continue
+    kd=$((kd + now - k0[$pid]))
+  done <<<"$kids"
+  local nkids
+  nkids=$(grep -c . <<<"$kids" || true)
+  local kidnames
+  kidnames=$(awk '{print $2}' <<<"$kids" | sort | uniq -c | awk 'NF { printf "%s%s:%s", (n++ ? "," : ""), $2, $1 }')
+
+  local hypr_json=null
+  if [[ -n $hypr ]]; then
+    hypr_json=$(awk -v t="$(awk -v a="$t0" -v b="$t1" 'BEGIN { print b - a }')" -v d=$((h1 - h0)) -v hz="$hz" \
+      -v rss="$(status_kb "$hypr" VmRSS)" -v pss="$(rollup "$hypr" Pss)" -v cs=$((hc1 - hc0)) \
+      'BEGIN { printf "{\"pid\":%s,\"cpu_pct\":%.2f,\"rss_kb\":%d,\"pss_kb\":%d,\"ctx_per_s\":%.1f}", "'"$hypr"'", 100 * d / hz / t, rss, pss, cs / t }')
+  fi
+
+  local elapsed
+  elapsed=$(awk -v a="$t0" -v b="$t1" 'BEGIN { print b - a }')
+  local priv=$(($(rollup "$mare" Private_Clean) + $(rollup "$mare" Private_Dirty)))
+  awk -v t="$elapsed" -v d=$((m1 - m0)) -v hz="$hz" -v pid="$mare" \
+    -v rss="$(status_kb "$mare" VmRSS)" -v hwm="$(status_kb "$mare" VmHWM)" -v pss="$(rollup "$mare" Pss)" -v priv="$priv" \
+    -v thr="$(status_kb "$mare" Threads)" -v nk="$nkids" -v kn="$kidnames" -v cs=$((mc1 - mc0)) -v kd="$kd" -v rd=$((r1 - r0)) \
+    -v when="$(date -u +%Y-%m-%dT%H:%M:%SZ)" -v hj="$hypr_json" -v gj="$gpu_json" -v kernel="$(uname -r)" \
+    -v hv="$( (hyprctl version -j 2>/dev/null || true) | awk -F'"' '/"tag"/ { print $4; exit }')" \
+    'BEGIN {
+       printf "{\"when\":\"%s\",\"seconds\":%.1f,\"kernel\":\"%s\",\"hyprland\":\"%s\",", when, t, kernel, hv
+       printf "\"mare\":{\"pid\":%s,\"cpu_pct\":%.2f,\"rss_kb\":%d,\"peak_rss_kb\":%d,\"pss_kb\":%d,\"private_kb\":%d,", pid, 100 * d / hz / t, rss, hwm, pss, priv
+       printf "\"threads\":%d,\"children\":%d,\"children_by_name\":\"%s\",\"children_cpu_pct\":%.2f,\"reaped_cpu_pct\":%.2f,\"ctx_per_s\":%.1f},", thr, nk, kn, 100 * kd / hz / t, 100 * rd / hz / t, cs / t
+       printf "\"hyprland_proc\":%s,\"gpu\":%s}\n", hj, gj
+     }'
+}
+
+summary() {
+  python3 -c '
+import json, sys
+d = json.loads(sys.stdin.read())
+m = d["mare"]
+print("Maré  pid %d  CPU %.2f%%  RSS %.0f MB (pico %.0f)  PSS %.0f MB  privada %.0f MB  threads %d  subprocessos %d (%s, CPU %.2f%%)  processos curtos já encerrados: CPU %.2f%%  trocas %.1f/s" % (
+    m["pid"], m["cpu_pct"], m["rss_kb"]/1024, m["peak_rss_kb"]/1024, m["pss_kb"]/1024, m["private_kb"]/1024, m["threads"], m["children"], m["children_by_name"] or "-", m["children_cpu_pct"], m.get("reaped_cpu_pct", 0), m["ctx_per_s"]))
+h = d.get("hyprland_proc")
+if h:
+    print("Hyprland  pid %d  CPU %.2f%%  RSS %.0f MB  PSS %.0f MB  trocas %.1f/s" % (h["pid"], h["cpu_pct"], h["rss_kb"]/1024, h["pss_kb"]/1024, h["ctx_per_s"]))
+g = d.get("gpu")
+if g:
+    print("GPU  ocupação média %.1f%% (máx %d%%, %d amostras)  memória de vídeo %d MB" % (g["busy_avg"], g["busy_max"], g["samples"], g["vram_used_mb"]))
+print("(%.0f s, Hyprland %s, kernel %s)" % (d["seconds"], d["hyprland"] or "?", d["kernel"]))
+' >&2
+}
+
+inventory() {
+  local dir=${1:-$repo/shell/mare}
+  [[ -d $dir ]] || usage
+  python3 - "$dir" <<'PY'
+import os, re, sys
+d = sys.argv[1]
+qml = sorted(f for f in os.listdir(d) if f.endswith(".qml"))
+js = sorted(f for f in os.listdir(d) if f.endswith(".js"))
+scripts = sorted(os.listdir(os.path.join(d, "scripts"))) if os.path.isdir(os.path.join(d, "scripts")) else []
+src = {f: open(os.path.join(d, f), encoding="utf-8").read() for f in qml + js}
+lines = lambda fs: sum(src[f].count("\n") for f in fs)
+
+def blocks(text, kind):
+    """Os blocos `kind { ... }` do texto, com o corpo (chaves casadas)."""
+    out = []
+    for m in re.finditer(r"(?<![\w.])" + kind + r"\s*\{", text):
+        i, depth = m.end(), 1
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        out.append(text[m.end():i - 1])
+    return out
+
+print("# Inventário do Maré\n")
+print("| | quantos | linhas |\n|---|---:|---:|")
+print("| QML | %d | %d |" % (len(qml), lines(qml)))
+print("| JavaScript | %d | %d |" % (len(js), lines(js)))
+print("| scripts | %d | |" % len(scripts))
+
+print("\n## Superfícies Wayland (namespace)\n")
+print("| arquivo | namespace | camada |\n|---|---|---|")
+for f in qml:
+    for ns in re.findall(r'namespace:\s*"([^"]+)"', src[f]):
+        layer = re.search(r"WlrLayershell\.layer:\s*WlrLayer\.(\w+)", src[f])
+        print("| %s | `%s` | %s |" % (f, ns, layer.group(1) if layer else "padrão"))
+locks = [f for f in qml if "WlSessionLock" in src[f]]
+if locks:
+    print("| %s | (bloqueio de sessão) | session-lock |" % ", ".join(locks))
+
+print("\n## Timers\n")
+print("Intervalo em ms; `sempre` = `running: true` fixo e `repeat: true` (acorda o processo mesmo em repouso).\n")
+print("| arquivo | intervalo | repete | running |\n|---|---|---|---|")
+always = 0
+total = 0
+for f in qml:
+    for b in blocks(src[f], "Timer"):
+        total += 1
+        iv = re.search(r"\binterval:\s*([^\n;]+)", b)
+        rp = re.search(r"\brepeat:\s*([^\n;]+)", b)
+        rn = re.search(r"\brunning:\s*([^\n;]+)", b)
+        rpv = rp.group(1).strip() if rp else "false"
+        rnv = rn.group(1).strip() if rn else "false"
+        if rpv == "true" and rnv == "true":
+            always += 1
+            rnv = "**sempre**"
+        print("| %s | `%s` | `%s` | `%s` |" % (f, iv.group(1).strip() if iv else "1000", rpv, rnv))
+print("\n%d timers, %d sempre ligados.\n" % (total, always))
+
+def count(kind):
+    return sorted(((f, len(blocks(src[f], kind))) for f in qml), key=lambda x: (-x[1], x[0]))
+
+for kind, title in (("Process", "Processos (`Process`)"), ("Loader", "Loaders"), ("LazyLoader", "LazyLoaders"),
+                    ("FileView", "Arquivos vigiados (`FileView`)"), ("IpcHandler", "IPC (`IpcHandler`)")):
+    c = [(f, n) for f, n in count(kind) if n]
+    print("## %s: %d\n" % (title, sum(n for _, n in c)))
+    if c:
+        print(", ".join("%s (%d)" % (f, n) for f, n in c) + "\n")
+
+singletons = [f for f in qml if re.search(r"^pragma Singleton", src[f], re.M)]
+print("## Singletons: %d\n\n%s\n" % (len(singletons), ", ".join(singletons)))
+print("## Scripts\n\n" + ", ".join("`%s`" % s for s in scripts))
+PY
+}
+
+compare() {
+  [[ -r ${1:-} && -r ${2:-} ]] || usage
+  python3 - "$1" "$2" <<'PY'
+import json, sys
+a, b = (json.load(open(p)) for p in sys.argv[1:3])
+print("| | antes | depois | diferença |\n|---|---:|---:|---:|")
+for proc in ("mare", "hyprland_proc"):
+    x, y = a.get(proc) or {}, b.get(proc) or {}
+    for k in ("cpu_pct", "children_cpu_pct", "reaped_cpu_pct", "rss_kb", "peak_rss_kb", "pss_kb", "private_kb", "threads", "children", "ctx_per_s"):
+        if k in x and k in y:
+            d = y[k] - x[k]
+            pct = (" (%+.0f%%)" % (100 * d / x[k])) if x[k] else ""
+            print("| %s.%s | %g | %g | %+g%s |" % (proc, k, x[k], y[k], round(d, 2), pct))
+PY
+}
+
+case ${1:-} in
+  idle)
+    shift
+    out=$(idle "$@")
+    echo "$out"
+    summary <<<"$out"
+    ;;
+  inventory) shift; inventory "$@" ;;
+  compare) shift; compare "$@" ;;
+  *) usage ;;
+esac

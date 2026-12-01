@@ -44,6 +44,8 @@ A unidade de `speed` do Hyprland é 100 ms: 2.4 = 240 ms.
 - no Maré, `Motion.qml` multiplica todas as durações por ela;
 - no Hyprland, `animationCode()` em `SettingsSchema.js` reemite a lista inteira com os `speed` multiplicados, e ela vai para o `ajustes.lua`. Com "sem", só `animations.enabled = false`.
 
+**Reduzir movimento** (`motion.reduce`, só no Maré): sem enfeites que se mexem sozinhos (a onda do som e o `cava`, o pulso do Bluetooth, o cursor piscando no bloqueio, a linha das boas-vindas, o descanso de tela) e o painel chega sem passar do ponto; abrir, fechar e trocar continuam animados. O modo jogo tira os mesmos enfeites (`Motion.decorative`).
+
 ## Por quê assim
 
 - **A mesma curva nos dois lados**: é a curva da [[Direção Folha]], declarada em `motion.lua` e em `Motion.qml`.

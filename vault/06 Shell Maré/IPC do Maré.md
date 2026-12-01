@@ -29,12 +29,15 @@ qs -p ~/.config/mk/shell ipc call mare <função> [argumentos]
 
 | Função | Argumentos | O que faz |
 |---|---|---|
-| `toggle` | `panel` | abre o painel; se já é ele, fecha |
+| `toggle` | `panel` | abre o painel na tela em foco; se já é ele nessa tela, fecha; aberto em outra tela, vem para esta |
 | `toggleAt` | `panel`, `x` | o mesmo, descendo embaixo da posição `x`, como um clique na ilha |
 | `close` | | volta para `rest` |
 | `state` | | devolve o modo atual (`saver` enquanto o descanso de tela está na frente) |
+| `stats` | | as leituras do sistema de agora (CPU, memória, temperatura, rede, disco), em JSON |
 | `settings` | `page` | abre os Ajustes na página; `""` abre na última |
-| `set` | `key`, `value` | muda um ajuste, como o painel faria |
+| `set` | `key`, `value` | muda um ajuste, como o painel faria; recusa o que o esquema não aceita |
+| `get` | `key` | o valor que vale agora, em JSON |
+| `extension` | `id`, `action` | as extensões locais: `on`, `off` ou `estado` de uma; `extension todas estado` lista as achadas ([[Extensões]]) |
 | `switcher` | `direction` | Alt+Tab: `prev` volta; outro valor avança |
 | `shot` | `mode` | captura sem painel: `copiar`, `area`, `janela`, `tela` |
 | `record` | | começa ou para a gravação da tela |
@@ -50,7 +53,7 @@ qs -p ~/.config/mk/shell ipc call mare <função> [argumentos]
 
 Há um segundo alvo, `wallpaper` (em `Wallpaper.qml`): `set <caminho>`, `random` e `get`.
 
-**Sobre o `set`**: o valor passa por `JSON.parse` (`10`, `false`, `0.85`); o que não for JSON entra como texto. Só aceita chaves que têm valor de fábrica no esquema. **Não confere faixa nem opções**: um valor fora do `min`/`max` é gravado como veio. Com o `ajustes.json` ilegível, não muda nada e ainda assim devolve `chave = valor`, com o valor antigo.
+**Sobre o `set`**: o valor passa por `JSON.parse` (`10`, `false`, `0.85`); se assim não serve, vale como texto. Valida pelo mesmo contrato do painel (`Schema.check`): chave desconhecida, tipo errado, fora da faixa ou opção inexistente são **recusados sem mudar nada**, com resposta `recusado: <chave>: <motivo>`. Com o `ajustes.json` ilegível, também recusa. `get <chave>` devolve o valor que vale agora.
 
 ## Por quê assim
 

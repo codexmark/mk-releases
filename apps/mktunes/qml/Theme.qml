@@ -1,12 +1,40 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // Os tokens do Maré (shell do Mk): preto quente, texto em osso e um só destaque, o cobre.
 Singleton {
-    readonly property color ground: "#0b0b0b"
-    readonly property color surface: "#141211"
-    readonly property color raised: "#1b1917"
+    // As superfícies seguem as do Maré: o contrato $XDG_STATE_HOME/mk/paleta.json
+    // (versão 1; o Maré grava, veja shell/mare/Chroma.js). Sem o arquivo, com
+    // outra versão ou com uma cor torta, ficam as de fábrica. O resto (texto,
+    // cobre, linhas) é a marca e não muda.
+    readonly property var shared: read(paleta.loaded ? paleta.text() : "")
+    function read(text) {
+        let d;
+        try {
+            d = JSON.parse(text);
+        } catch (e) {
+            return null;
+        }
+        if (!d || d.versao !== 1 || !d.cores)
+            return null;
+        for (const k of ["ground", "surface", "raised"])
+            if (!/^#[0-9a-fA-F]{6}$/.test(String(d.cores[k])))
+                return null;
+        return d.cores;
+    }
+    FileView {
+        id: paleta
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/mk/paleta.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+    }
+
+    readonly property color ground: shared ? shared.ground : "#0b0b0b"
+    readonly property color surface: shared ? shared.surface : "#141211"
+    readonly property color raised: shared ? shared.raised : "#1b1917"
     readonly property color hairline: Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.13)
     readonly property color line: Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.26)
     readonly property color wash: Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.05)

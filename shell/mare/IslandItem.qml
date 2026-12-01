@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 
 // Um item da ilha: ícone e, se houver, um valor curto. `plate` desenha a
 // placa de osso do item ativo (como o workspace atual). Clicar abre `panel`
@@ -89,7 +90,8 @@ Item {
     TapHandler {
         onTapped: {
             if (item.panel !== "")
-                Mare.openAt(item.panel, item.mapToItem(null, item.width / 2, 0).x);
+                Mare.openAt(item.panel, item.mapToItem(null, item.width / 2, 0).x,
+                    item.QsWindow.window && item.QsWindow.window.screen ? item.QsWindow.window.screen.name : "");
             else
                 item.clicked();
         }

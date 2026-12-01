@@ -3,13 +3,16 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 
-// Uma barra e uma forma por monitor. Os painéis só abrem no monitor em foco.
+// Uma barra e uma forma por monitor. O painel aberto fica numa tela só
+// (Mare.at): a da ilha clicada, ou a que estava em foco quando abriu por
+// atalho. O foco ir para outra tela não o leva junto (issue 17).
 Scope {
     id: scope
 
     required property var modelData
     readonly property bool focused: Quickshell.screens.length === 1
         || (Hyprland.focusedMonitor !== null && Hyprland.focusedMonitor.name === modelData.name)
+    readonly property bool here: Quickshell.screens.length === 1 || Mare.at === modelData.name
 
     Backdrop {
         screen: scope.modelData
@@ -21,13 +24,15 @@ Scope {
     Bar {
         id: bar
         screen: scope.modelData
+        here: scope.here
         sheetW: tide.sheetW
     }
 
     Tide {
         id: tide
         screen: scope.modelData
-        active: scope.focused
+        active: scope.here
+        warm: scope.here || scope.focused
         islandX: bar.islandX
         islandW: bar.islandW
     }
@@ -35,7 +40,7 @@ Scope {
     SettingsWindow {
         id: settings
         screen: scope.modelData
-        active: scope.focused
+        active: scope.here
     }
 
     // O descanso de tela: toma a tela inteira de cada monitor.
@@ -44,9 +49,12 @@ Scope {
     }
 
     // Boas-vindas (primeiro login; Welcome.qml decide quando).
+    // Na tela em foco quando apareceu (Welcome.screen); não segue o foco.
     WelcomeWindow {
         screen: scope.modelData
-        active: scope.focused
+        active: Quickshell.screens.length === 1 || Welcome.screen === modelData.name
+            || (Welcome.screen === "" && scope.focused)
+            || (Quickshell.screens.every(s => s.name !== Welcome.screen) && scope.focused)
     }
 
     // Clique fora do painel fecha o painel: uma janela transparente pega o

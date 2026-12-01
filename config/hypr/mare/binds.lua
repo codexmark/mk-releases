@@ -14,7 +14,7 @@
 --
 -- Os painéis do shell abrem pelo IPC do Maré: qs -p <shell> ipc call mare <...>
 local paths = require("mare.paths")
-local mare = "qs -p '" .. paths.shell .. "' ipc call mare "
+local mare = "qs -p " .. paths.sh(paths.shell) .. " ipc call mare "
 
 local function shell(args)
     return hl.dsp.exec_cmd(mare .. args)
@@ -49,7 +49,7 @@ local held = { locked = true, repeating = true }
 local actions = {
     -- Emergência: funcionam mesmo se o Maré não abrir (terminal e sair da sessão).
     { id = "emergency.terminal", group = "EMERGÊNCIA", desc = "terminal de emergência", combo = "SUPER + SHIFT + RETURN", required = true,
-      run = exec("ghostty --config-default-files=false --config-file='?" .. paths.ghostty .. "' || kitty || foot || alacritty") },
+      run = exec("ghostty --config-default-files=false --config-file=" .. paths.sh("?" .. paths.ghostty) .. " || kitty || foot || alacritty") },
     { id = "emergency.exit", group = "EMERGÊNCIA", desc = "sair do Hyprland", combo = "SUPER + SHIFT + ESCAPE", required = true,
       run = hl.dsp.exit() },
 
@@ -99,7 +99,7 @@ local actions = {
     { id = "app.files", group = "APPS", desc = "arquivos (yazi)", combo = "SUPER + E",
       run = shell("here yazi") },
     { id = "app.browser", group = "APPS", desc = "navegador", combo = "SUPER + B",
-      run = exec("bash '" .. paths.shell .. "/scripts/mare-default-apps' open navegador || chromium") },
+      run = exec("bash " .. paths.sh(paths.shell .. "/scripts/mare-default-apps") .. " open navegador || chromium") },
 
     -- Janelas
     { id = "win.close", group = "JANELAS", desc = "fechar", combo = "SUPER + Q",

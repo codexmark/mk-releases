@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import "SettingsSchema.js" as Schema
+import "Folhas.js" as Folhas
 
 // Ajustes (Super + ,): uma folha inteira no meio da tela, não um painel da
 // ilha. À esquerda, as páginas agrupadas por assunto (como o Hub do Ryoku),
@@ -26,16 +27,8 @@ PanelWindow {
     readonly property var pageInfo: Schema.pageName(page)
     readonly property var allPages: Schema.groups.reduce((a, g) => a.concat(g.items), [])
 
-    // Página -> arquivo, para as que têm conteúdo próprio.
-    readonly property var pageFiles: ({
-        "monitores": "SettingsMonitorsPage",
-        "apps": "SettingsAppsPage",
-        "impressoras": "SettingsPrintersPage",
-        "controle": "SettingsGamepadPage",
-        "vpn": "SettingsVpnPage",
-        "dns": "SettingsDnsPage",
-        "atalhos": "SettingsKeybindsPage"
-    })
+    // O arquivo das páginas com conteúdo próprio vem do esquema (Schema.groups, `file`).
+    readonly property string pageFile: Schema.pageFile(page)
 
     // Detalhes da máquina para a página Sobre (scripts/mare-about).
     property var about: ({})
@@ -54,6 +47,17 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "mare-settings"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    // A busca da ilha pediu um ajuste: a folha desta tela vai até ele.
+    Connections {
+        target: Mare
+        function onSettingsFlashChanged() {
+            if (Mare.settingsFlash === "" || !win.active)
+                return;
+            win.go(Mare.settingsPage, Mare.settingsFlash);
+            Mare.settingsFlash = "";
+        }
+    }
 
     function go(key, rowKey) {
         Mare.settingsPage = key;
@@ -1053,9 +1057,9 @@ PanelWindow {
                 Loader {
                     id: pageLoader
                     Layout.fillWidth: true
-                    active: win.open && win.pageFiles[win.page] !== undefined
+                    active: win.open && win.pageFile !== ""
                     visible: active
-                    source: active ? Qt.resolvedUrl(win.pageFiles[win.page] + ".qml") : ""
+                    source: active ? Qt.resolvedUrl(win.pageFile + ".qml") : ""
                 }
                 // A linha que a busca pediu, para as páginas que sabem destacá-la.
                 Binding {
@@ -1079,6 +1083,149 @@ PanelWindow {
                         visible: Wallpaper.current !== ""
                         text: "só a folha, sem imagem"
                         onClicked: Wallpaper.set("")
+                    }
+                }
+
+                // A folha ε: os apps (classes de janela) que vão para ela.
+                // Escolhe-se entre os abertos agora; clicar num escolhido tira.
+                ColumnLayout {
+                    id: custom
+                    visible: win.page === "janelas" && Settings.get("workspaces.profiles")
+                    Layout.fillWidth: true
+                    Layout.topMargin: 22
+                    spacing: 10
+
+                    readonly property var mine: Folhas.cleanClasses(Settings.get("workspaces.custom"))
+                    readonly property var running: ToplevelManager.toplevels.values
+                        .map(t => t.appId)
+                        .filter((a, i, all) => Folhas.validClass(a) && all.indexOf(a) === i && custom.mine.indexOf(a) < 0)
+                        .sort()
+
+                    Text {
+                        text: "FOLHA ε · PERSONALIZADO"
+                        color: Theme.textFaint
+                        font.family: Theme.mono
+                        font.pixelSize: 9
+                        font.letterSpacing: 1.8
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: custom.mine.length > 0 ? "Estes apps abrem na ε. Clique num para tirar."
+                            : "Nenhum app vai para a ε ainda. Escolha entre os que estão abertos agora."
+                        color: Theme.textDim
+                        font.family: Theme.sans
+                        font.pixelSize: 12
+                        wrapMode: Text.Wrap
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        visible: custom.mine.length > 0
+                        spacing: 8
+                        Repeater {
+                            model: custom.mine
+                            PillButton {
+                                required property string modelData
+                                text: modelData + "  ×"
+                                selected: true
+                                onClicked: Settings.set("workspaces.custom", custom.mine.filter(c => c !== modelData))
+                            }
+                        }
+                    }
+                    Text {
+                        visible: custom.running.length > 0
+                        text: "ABERTOS AGORA"
+                        color: Theme.textFaint
+                        font.family: Theme.mono
+                        font.pixelSize: 9
+                        font.letterSpacing: 1.8
+                        topPadding: 6
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Repeater {
+                            model: custom.running
+                            PillButton {
+                                required property string modelData
+                                text: "+ " + modelData
+                                onClicked: Settings.set("workspaces.custom", custom.mine.concat([modelData]))
+                            }
+                        }
+                    }
+                }
+
+                // As extensões locais (Extensions.qml): o que foi achado em
+                // ~/.config/mk/extensoes, ligar e desligar, e o motivo de
+                // quem não carrega. Nada roda sem ser ligado aqui.
+                ColumnLayout {
+                    id: exts
+                    visible: win.page === "sobre"
+                    Layout.fillWidth: true
+                    Layout.topMargin: 22
+                    spacing: 10
+
+                    Text {
+                        text: "EXTENSÕES"
+                        color: Theme.textFaint
+                        font.family: Theme.mono
+                        font.pixelSize: 9
+                        font.letterSpacing: 1.8
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Theme.textDim
+                        font.family: Theme.sans
+                        font.pixelSize: 12
+                        text: (Extensions.safe ? "Sessão segura (MK_SEM_EXTENSOES=1): nenhuma extensão roda agora. " : "")
+                            + "Ficam em " + Extensions.dir.replace(Quickshell.env("HOME"), "~")
+                            + ". As de busca são só dados; um painel roda dentro do Maré, com os seus privilégios: ligue só o que você confia."
+                    }
+                    Repeater {
+                        model: Extensions.found
+
+                        RowLayout {
+                            id: extRow
+                            required property var modelData
+                            readonly property bool on: Extensions.enabled.indexOf(modelData.id) >= 0
+                            readonly property string failure: Extensions.failed[modelData.id] || ""
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: (extRow.modelData.nome || extRow.modelData.id)
+                                        + (extRow.modelData.ext ? "  ·  " + extRow.modelData.ext.tipo + " " + extRow.modelData.ext.versao : "")
+                                    color: Theme.text
+                                    font.family: Theme.sans
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                    text: !extRow.modelData.ok ? "não carrega: " + extRow.modelData.erros.join("; ")
+                                        : extRow.failure !== "" ? "desligada nesta sessão: " + extRow.failure
+                                        : extRow.modelData.ext.descricao || extRow.modelData.id
+                                    color: !extRow.modelData.ok || extRow.failure !== "" ? Theme.copper : Theme.textDim
+                                    font.family: Theme.sans
+                                    font.pixelSize: 11
+                                }
+                            }
+                            PillButton {
+                                visible: extRow.modelData.ok
+                                text: extRow.on ? "desligar" : "ligar"
+                                selected: extRow.on
+                                onClicked: Extensions.setEnabled(extRow.modelData.id, !extRow.on)
+                            }
+                        }
+                    }
+                    PillButton {
+                        text: "procurar de novo"
+                        onClicked: Extensions.rescan()
                     }
                 }
 
