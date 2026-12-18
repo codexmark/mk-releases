@@ -295,7 +295,11 @@ Item {
                 color: Theme.copper
             }
             clip: true
-            onTextChanged: panel.query = text
+            onTextChanged: {
+                panel.query = text;
+                if (Motion.decorative && text !== "")
+                    scan.restart();
+            }
 
             Text {
                 visible: input.text === ""
@@ -330,6 +334,24 @@ Item {
             Layout.bottomMargin: 4
             implicitHeight: 1
             color: Theme.line
+
+            MkBubble {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width * progress
+                height: 3
+                opacity: 1 - progress
+                visible: Motion.decorative && scan.running
+                property real progress: 0
+
+                NumberAnimation on progress {
+                    id: scan
+                    running: false
+                    from: 0
+                    to: 1
+                    duration: Motion.base
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         // Resultados numerados, com linha guia até o detalhe.
@@ -353,11 +375,22 @@ Item {
                     }
                 }
 
-                Rectangle {
-                    visible: row.current
-                    width: 2
-                    height: parent.height
-                    color: Theme.copper
+                MkBubble {
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: Theme.spaceXs
+                    width: 5
+                    height: row.current ? parent.height - 10 : 9
+                    opacity: row.current ? 1 : 0
+                    visible: opacity > 0
+
+                    Behavior on height {
+                        enabled: Motion.decorative
+                        NumberAnimation { duration: Motion.base; easing.type: Easing.OutBack }
+                    }
+                    Behavior on opacity {
+                        enabled: Motion.decorative
+                        NumberAnimation { duration: Motion.fast }
+                    }
                 }
 
                 Rectangle {

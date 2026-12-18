@@ -25,15 +25,29 @@ Rectangle {
     Keys.onReturnPressed: toggle.toggled(!toggle.checked)
     Keys.onEnterPressed: toggle.toggled(!toggle.checked)
 
-    Rectangle {
+    Item {
         x: toggle.checked ? parent.width - width - 2 : 2
         y: 2
         width: 16
         height: 16
-        radius: Theme.radiusRound
-        color: Theme.ground
+
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: toggle.checked ? undefined : parent.left
+            anchors.right: toggle.checked ? parent.right : undefined
+            width: Motion.decorative && press.pressed ? 21 : parent.width
+            height: parent.height
+            radius: Theme.radiusRound
+            color: Theme.ground
+
+            Behavior on width {
+                enabled: Motion.decorative
+                NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic }
+            }
+        }
 
         Behavior on x {
+            enabled: Motion.decorative
             NumberAnimation {
                 duration: Motion.fast
                 easing.type: Easing.BezierSpline
@@ -43,5 +57,8 @@ Rectangle {
     }
 
     HoverHandler { cursorShape: toggle.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
-    TapHandler { onTapped: toggle.toggled(!toggle.checked) }
+    TapHandler {
+        id: press
+        onTapped: toggle.toggled(!toggle.checked)
+    }
 }

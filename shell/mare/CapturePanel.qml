@@ -41,12 +41,30 @@ Item {
             Item {
                 id: row
                 required property var modelData
+                required property int index
+                clip: true
                 Layout.fillWidth: true
                 implicitHeight: 40
 
                 Rectangle {
                     anchors.fill: parent
                     color: hover.hovered ? Theme.wash : "transparent"
+                }
+                MkBubble {
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: Theme.spaceXs
+                    width: 34
+                    height: width
+                    opacity: hover.hovered ? 0.38 : 0
+                    scale: hover.hovered || !Motion.decorative ? 1 : 0.72
+                    Behavior on opacity {
+                        enabled: Motion.decorative
+                        NumberAnimation { duration: Motion.fast }
+                    }
+                    Behavior on scale {
+                        enabled: Motion.decorative
+                        NumberAnimation { duration: Motion.base; easing.type: Easing.OutBack }
+                    }
                 }
                 Rectangle {
                     anchors.bottom: parent.bottom
@@ -56,7 +74,36 @@ Item {
                 }
 
                 RowLayout {
+                    id: action
                     anchors.fill: parent
+                    opacity: 1
+                    transform: Translate { id: reveal }
+
+                    SequentialAnimation {
+                        id: bloom
+                        PauseAnimation { duration: row.index * Motion.contentDelay }
+                        ParallelAnimation {
+                            NumberAnimation { target: action; property: "opacity"; to: 1; duration: Motion.content }
+                            NumberAnimation {
+                                target: reveal; property: "x"; to: 0; duration: Motion.base
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+                    Component.onCompleted: {
+                        if (Motion.decorative) {
+                            opacity = 0;
+                            reveal.x = -(row.index + 1) * Theme.spaceXs;
+                            bloom.start();
+                        }
+                    }
+                    Connections {
+                        target: Motion
+                        function onDecorativeChanged() {
+                            if (!Motion.decorative && bloom.running)
+                                bloom.complete();
+                        }
+                    }
                     anchors.leftMargin: 10
                     anchors.rightMargin: 10
                     spacing: Theme.spaceXl

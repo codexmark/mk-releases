@@ -212,7 +212,8 @@ PanelWindow {
         Rectangle {
             // Também quando o shader não carrega (renderizador por software,
             // .qsb que o driver recusa): a ilha nunca fica sem a borda de baixo.
-            visible: waveLoader.status !== Loader.Ready || waveLoader.item.status === ShaderEffect.Error
+            visible: waveLoader.status !== Loader.Ready || !waveLoader.item
+                || waveLoader.item.status === ShaderEffect.Error
             x: bar.fillet + bar.corner - 0.5
             y: island.height - 1.5
             width: island.width - 2 * (bar.fillet + bar.corner) + 1
@@ -353,19 +354,54 @@ PanelWindow {
                     implicitHeight: slot
 
                     Rectangle {
+                        x: 1
+                        y: 1
+                        width: spaces.width - 2
+                        height: spaces.slot - 2
+                        radius: Theme.radiusPill
+                        color: Theme.alpha(Theme.surfaceLow, 0.5)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.text, 0.16)
+                    }
+
+                    MkBubble {
+                        id: activeBubble
                         visible: spaces.current >= 1 && spaces.current <= spaces.count
                         x: (spaces.current - 1) * (spaces.slot + bar.gap) + 1
                         y: 1
                         width: spaces.slot - 2
                         height: width
-                        radius: width / 2
-                        color: Theme.text
+                        tint: Theme.text
+
+                        transform: Scale { id: bubbleShape; origin.x: activeBubble.width / 2; origin.y: activeBubble.height / 2 }
 
                         Behavior on x {
+                            enabled: Motion.decorative
                             NumberAnimation {
                                 duration: Motion.spatial
                                 easing.type: Easing.BezierSpline
                                 easing.bezierCurve: Motion.spatialCurve
+                            }
+                        }
+
+                        Connections {
+                            target: spaces
+                            function onCurrentChanged() {
+                                if (Motion.decorative && activeBubble.visible)
+                                    stretch.restart();
+                            }
+                        }
+
+                        SequentialAnimation {
+                            id: stretch
+                            NumberAnimation { target: bubbleShape; property: "xScale"; to: 1.32; duration: Motion.fast }
+                            NumberAnimation { target: bubbleShape; property: "xScale"; to: 1; duration: Motion.base; easing.type: Easing.OutCubic }
+                        }
+                        Connections {
+                            target: Motion
+                            function onDecorativeChanged() {
+                                if (!Motion.decorative && stretch.running)
+                                    stretch.complete();
                             }
                         }
                     }

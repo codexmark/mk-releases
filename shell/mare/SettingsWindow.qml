@@ -990,6 +990,7 @@ PanelWindow {
                                 PillButton {
                                     required property var modelData
                                     text: modelData.label
+                                    glassSelection: true
                                     swatch: line.modelData.key === "theme.palette"
                                         ? Palettes.palette(modelData.v).colors[4] : "transparent"
                                     selected: line.value === modelData.v

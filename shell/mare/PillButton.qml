@@ -11,6 +11,7 @@ Rectangle {
     property string text: ""
     property bool primary: false
     property bool selected: false
+    property bool glassSelection: false
     property color swatch: "transparent"
 
     signal clicked
@@ -31,6 +32,31 @@ Rectangle {
     Keys.onReturnPressed: btn.clicked()
     Keys.onEnterPressed: btn.clicked()
     Keys.onSpacePressed: btn.clicked()
+
+    Loader {
+        anchors.fill: parent
+        anchors.margins: 1
+        active: btn.glassSelection
+        sourceComponent: MkBubble {
+            tint: btn.swatch.a > 0 ? btn.swatch : Projects.accent
+            opacity: btn.selected ? 0.38 : 0
+            scale: Motion.decorative && !btn.selected ? 0.82 : 1
+            visible: opacity > 0
+
+            Behavior on opacity {
+                enabled: Motion.decorative
+                NumberAnimation { duration: Motion.base }
+            }
+            Behavior on scale {
+                enabled: Motion.decorative
+                NumberAnimation {
+                    duration: Motion.spatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Motion.spatialCurve
+                }
+            }
+        }
+    }
 
     Row {
         id: caption

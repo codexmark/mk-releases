@@ -57,6 +57,27 @@ Item {
         const next = shifted(year, month, delta);
         year = next.year;
         month = next.month;
+        if (Motion.decorative) {
+            roll.stop();
+            roll.from = delta * 20;
+            roll.start();
+        }
+    }
+
+    NumberAnimation {
+        id: roll
+        target: drum
+        property: "y"
+        to: 0
+        duration: Motion.base
+        easing.type: Easing.OutCubic
+    }
+    Connections {
+        target: Motion
+        function onDecorativeChanged() {
+            if (!Motion.decorative && roll.running)
+                roll.complete();
+        }
     }
 
     SystemClock {
@@ -77,29 +98,36 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
 
-                Text {
-                    text: panel.months[panel.month] + " " + panel.year
-                    color: Theme.text
-                    font.family: Theme.serif
-                    font.pixelSize: Theme.fsDisplay
-                    font.weight: Font.Light
+                Item {
                     Layout.fillWidth: true
+                    implicitHeight: monthLabel.implicitHeight
+                    clip: true
+
+                    Text {
+                        id: monthLabel
+                        width: parent.width
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: panel.months[panel.month] + " " + panel.year
+                        elide: Text.ElideRight
+                        color: Theme.text
+                        font.family: Theme.serif
+                        font.pixelSize: Theme.fsDisplay
+                        font.weight: Font.Light
+                        transform: Translate { id: drum }
+                    }
                 }
 
                 Repeater {
                     model: [{ label: "‹", delta: -1 }, { label: "›", delta: 1 }]
 
-                    Text {
+                    PillButton {
                         required property var modelData
+                        implicitWidth: 28
                         text: modelData.label
-                        color: Theme.textSoft
-                        font.family: Theme.mono
-                        font.pixelSize: Theme.fsHeading
-                        leftPadding: 6
-                        rightPadding: 6
-
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: panel.shift(parent.modelData.delta) }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: modelData.delta < 0 ? "Mês anterior" : "Próximo mês"
+                        Accessible.onPressAction: panel.shift(modelData.delta)
+                        onClicked: panel.shift(modelData.delta)
                     }
                 }
             }

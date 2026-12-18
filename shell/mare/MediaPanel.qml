@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.Mpris
 
 // Tocando agora: capa, faixa, progresso (clique para pular) e controles.
 // Com mais de um player, os nomes deles aparecem em cima para trocar.
@@ -81,11 +82,37 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spaceXs
 
-                Text {
-                    text: panel.p ? panel.p.identity : ""
-                    color: Theme.textDim
-                    font.family: Theme.mono
-                    font.pixelSize: Theme.fsSmall
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.space
+
+                    Text {
+                        text: panel.p ? panel.p.identity : ""
+                        color: Theme.textDim
+                        font.family: Theme.mono
+                        font.pixelSize: Theme.fsSmall
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+
+                    Row {
+                        visible: Sound.enabled && panel.p !== null && panel.p.playbackState === MprisPlaybackState.Playing
+                        spacing: Theme.spaceXs
+
+                        Repeater {
+                            model: 9
+
+                            Rectangle {
+                                required property int index
+                                readonly property real energy: parent.visible ? (Sound.levels[index * 3] || 0) : 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 3
+                                height: 3 + 13 * energy
+                                radius: Theme.radiusPill
+                                color: Theme.mix(Theme.textFaint, Projects.accent, energy)
+                            }
+                        }
+                    }
                 }
 
                 Text {

@@ -181,11 +181,12 @@ list() {
 
 watch() {
   local seconds=$1 file=$2 answer=""
-  echo $$ >"$token.pid"
   # Desligar ou reiniciar a máquina no meio da contagem (o reflexo de quem
   # ficou sem imagem) mata o vigia: antes de sair ele devolve o arquivo, para
   # o próximo login não subir com a configuração que ninguém confirmou.
   trap 'restore "$file"; timeout 3 "$hyprctl" reload >/dev/null 2>&1; rm -f "$token" "$token.pid"; exit 0' TERM HUP INT
+  # Só anuncia o vigia depois de poder devolver a configuração ao receber um sinal.
+  echo $$ >"$token.pid"
   SECONDS=0
   while (( SECONDS < seconds )); do
     if [[ -e $token ]]; then

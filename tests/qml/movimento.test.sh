@@ -17,7 +17,8 @@ has "$(<"$sh/Tide.qml")" 'return Motion.reduced ? 1.6 : d;'
 eq 0 "$(grep -c 'damping: [0-9]' "$sh/Tide.qml")"
 
 t "sem o shader da onda, a ilha fica com a linha reta"
-has "$(<"$sh/Bar.qml")" 'visible: waveLoader.status !== Loader.Ready || waveLoader.item.status === ShaderEffect.Error'
+has "$(<"$sh/Bar.qml")" 'visible: waveLoader.status !== Loader.Ready || !waveLoader.item'
+has "$(<"$sh/Bar.qml")" "|| waveLoader.item.status === ShaderEffect.Error"
 
 t "o ajuste existe em Ajustes › Movimento, desligado por padrão"
 has "$(<"$sh/SettingsSchema.js")" '{ page: "movimento", group: "TUDO", key: "motion.reduce", label: "Reduzir movimento",'

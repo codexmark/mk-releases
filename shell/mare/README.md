@@ -107,14 +107,14 @@ Cada nome de `Mare.panels` é um arquivo, carregado pelo `Tide` quando o
 | `bluetooth` | `BluetoothPanel.qml` | Liga o adaptador, lista e pareia aparelhos (com o `BluetoothPair.qml`). |
 | `display` | `DisplayPanel.qml` | Brilho e luz noturna. |
 | `system` | `SystemPanel.qml` | CPU, memória, disco e temperatura, com o último minuto em gráfico. |
-| `clipboard` | `ClipboardPanel.qml` | Histórico da área de transferência (cliphist). |
+| `clipboard` | `ClipboardPanel.qml` | Histórico da área de transferência (cliphist). Enter ou clique copia. Del ou segurar × apaga um item. Após armar a limpeza, deslize até o fim ou confirme no botão. Ctrl+Del arma a limpeza e um segundo Ctrl+Del confirma. |
 | `wallpaper` | `WallpaperPanel.qml` | Os papéis de parede, 12 por página. |
 | `capture` | `CapturePanel.qml` | Capturar uma área, a janela, a tela, ler o texto ou o QR de uma área, ou gravar um vídeo. |
 | `emoji` | `EmojiPanel.qml` | Procurar um emoji (português ou inglês) e digitá-lo na janela em foco. |
 | `controls` | `ControlsPanel.qml` | Os controles rápidos (Super + Esc): leituras da máquina, Wi-Fi e Bluetooth, perfil de energia, os modos (apresentação e jogo), volume e brilho, a sessão e os alternadores (luz noturna, cafeína, não perturbe, microfone). Cada bloco usa o singleton do painel dele e o título leva ao painel inteiro; os blocos ligam e desligam em Ajustes › Ilha. A lista de ações de sessão é a do `SessionActions.js`, a mesma do painel Sessão; a cafeína é o singleton `Caffeine` (um inibidor de ociosidade do systemd); os modos são do singleton `Modes`. |
 
 Dois modos passageiros não são painéis e não aceitam `toggle`: `toast`
-(`ToastView.qml`, a pílula cresce com uma notificação) e `osd` (`OsdView.qml`,
+(`ToastView.qml`, a pílula cresce e a bolha acende junto ao ícone) e `osd` (`OsdView.qml`,
 a pílula vira barra de nível quando o volume ou o brilho mudam).
 
 Pedaços de páginas dos Ajustes com arquivo próprio: `SettingsMonitorsPage.qml`
@@ -700,3 +700,15 @@ e `Hypr.focusWindow` em vez de chamar `Hyprland.dispatch` direto.
 
 **`shellPath` não sobe da pasta do shell.** `Quickshell.shellPath("../x")`
 volta como caminho relativo. Para chegar à `<raiz>`, use `Settings.dir`.
+
+### Microinterações
+
+`MkBubble.qml` concentra o reflexo e a borda dos controles de vidro.
+A bolha acompanha a área de trabalho ativa, marca a cópia e acende na
+notificação. No volume, o trilho estica ao arrastar, o anel aceita rolagem
+e os botões ajustam 5%. A mídia mostra o espectro da saída que o Maré já
+usa para a onda da ilha, seguindo o mesmo ajuste de som. A captura revela
+suas ações em sequência. A busca dá retorno ao digitar e ao mover a seleção.
+O mês rola na direção escolhida. Em Tema, a cor da opção escolhida se espalha
+pelo botão, e as chaves dos Ajustes se deformam ao pressionar.
+Os efeitos decorativos seguem Reduzir movimento e Modo jogo.
