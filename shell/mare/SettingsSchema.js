@@ -1,6 +1,7 @@
 .pragma library
 .import "Keybinds.js" as Keybinds
 .import "Folhas.js" as Folhas
+.import "ThemePalettes.js" as ThemePalettes
 
 // Os Ajustes do Mk como dados. Cada página é uma lista de linhas; o painel
 // desenha todas do mesmo jeito, e a busca procura em todas. Uma linha:
@@ -31,25 +32,26 @@ var groups = [
         { key: "ilha", name: "Ilha", num: "01" },
         { key: "fundo", name: "Fundo", num: "02" },
         { key: "movimento", name: "Movimento", num: "03" },
-        { key: "notificacoes", name: "Notificações", num: "04" } ] },
+        { key: "notificacoes", name: "Notificações", num: "04" },
+        { key: "tema", name: "Tema do Maré", num: "05" } ] },
     { name: "JANELAS", items: [
-        { key: "janelas", name: "Janelas", num: "05" } ] },
+        { key: "janelas", name: "Janelas", num: "06" } ] },
     { name: "DISPOSITIVOS", items: [
-        { key: "tela", name: "Tela", num: "06" },
-        { key: "monitores", name: "Monitores", num: "07", file: "SettingsMonitorsPage" },
-        { key: "som", name: "Som", num: "08" },
-        { key: "entrada", name: "Teclado e mouse", num: "09" },
-        { key: "energia", name: "Energia", num: "10" },
-        { key: "impressoras", name: "Impressoras", num: "11", file: "SettingsPrintersPage" },
-        { key: "controle", name: "Controle", num: "12", file: "SettingsGamepadPage" } ] },
+        { key: "tela", name: "Tela", num: "07" },
+        { key: "monitores", name: "Monitores", num: "08", file: "SettingsMonitorsPage" },
+        { key: "som", name: "Som", num: "09" },
+        { key: "entrada", name: "Teclado e mouse", num: "10" },
+        { key: "energia", name: "Energia", num: "11" },
+        { key: "impressoras", name: "Impressoras", num: "12", file: "SettingsPrintersPage" },
+        { key: "controle", name: "Controle", num: "13", file: "SettingsGamepadPage" } ] },
     { name: "REDE", items: [
-        { key: "vpn", name: "VPN", num: "13", file: "SettingsVpnPage" },
-        { key: "dns", name: "DNS", num: "14", file: "SettingsDnsPage" } ] },
+        { key: "vpn", name: "VPN", num: "14", file: "SettingsVpnPage" },
+        { key: "dns", name: "DNS", num: "15", file: "SettingsDnsPage" } ] },
     { name: "SISTEMA", items: [
-        { key: "apps", name: "Apps padrão", num: "15", file: "SettingsAppsPage" },
-        { key: "atualizacoes", name: "Atualizações", num: "16" },
-        { key: "atalhos", name: "Atalhos", num: "17", file: "SettingsKeybindsPage" },
-        { key: "sobre", name: "Sobre o Mk", num: "18" } ] }
+        { key: "apps", name: "Apps padrão", num: "16", file: "SettingsAppsPage" },
+        { key: "atualizacoes", name: "Atualizações", num: "17" },
+        { key: "atalhos", name: "Atalhos", num: "18", file: "SettingsKeybindsPage" },
+        { key: "sobre", name: "Sobre o Mk", num: "19" } ] }
 ];
 
 var blurbs = {
@@ -57,6 +59,7 @@ var blurbs = {
     "fundo": "A folha de desenho atrás das janelas, e como o papel de parede pousa sobre ela.",
     "movimento": "A velocidade de tudo que se move: painéis, ilha, janelas e workspaces.",
     "notificacoes": "Os avisos que descem da ilha. Super + Shift + N liga e desliga o não perturbe.",
+    "tema": "Combine as cores do Maré com o acabamento da ilha, dos painéis e dos Ajustes.",
     "tela": "Tamanho das coisas na tela e a luz noturna, que esquenta as cores para descansar a vista.",
     "som": "Por onde o som sai e por onde o microfone entra. O volume fica na ilha.",
     "energia": "O que acontece quando você se afasta, e como o computador dorme. Zero quer dizer nunca.",
@@ -76,7 +79,7 @@ var blurbs = {
 var rows = [
     // Ilha
     { page: "ilha", group: "FORMA", key: "island.restOpacity", label: "Opacidade em repouso",
-      desc: "Com um painel aberto, a ilha fica sempre sólida", ctl: "slider",
+      desc: "Controla a transparência da ilha quando os painéis estão fechados", ctl: "slider",
       min: 0.5, max: 1, step: 0.02, def: 0.82, unit: "%", kw: "transparência barra" },
     { page: "ilha", group: "FORMA", key: "island.sound", label: "Responder ao som",
       desc: "A borda de baixo da ilha ondula com o que está tocando", ctl: "switch", def: true,
@@ -150,6 +153,16 @@ var rows = [
     { page: "notificacoes", group: "AVISOS", key: "notify.duration", label: "Tempo na tela",
       desc: "Quanto um aviso fica antes de ir para a lista (os urgentes ficam o dobro)", ctl: "slider",
       min: 2, max: 15, step: 1, def: 5, unit: "s", kw: "notificação toast duração" },
+
+    { page: "tema", group: "CORES", key: "theme.palette", label: "Paleta",
+      desc: "Muda as superfícies, o texto e os destaques imediatamente", ctl: "choice", def: "folha",
+      options: ThemePalettes.palettes.map(p => ({ v: p.v, label: p.label })),
+      kw: "cor tema folha ametista índigo vinho argila mata aurora" },
+    { page: "tema", group: "ACABAMENTO", key: "theme.material", label: "Material",
+      desc: "O vidro deixa o fundo desfocado aparecer por trás dos painéis", ctl: "choice", def: "solid",
+      options: [ { v: "solid", label: "Sólido" }, { v: "smoked", label: "Vidro esfumaçado" },
+          { v: "translucent", label: "Vidro translúcido" } ],
+      hypr: "@theme.blur", kw: "vidro fosco esfumaçado translúcido transparente blur transparência opacidade" },
 
     // Tela
     { page: "tela", group: "TAMANHO", key: "ui.scale", label: "Tamanho da interface",
@@ -534,7 +547,7 @@ function luaValue(v) {
     return "\"" + text.replace(/\n/g, "\\n").replace(/\r/g, "\\r") + "\"";
 }
 
-function hyprTable(values, changed) {
+function hyprTable(values, changed, suspendThemeBlur) {
     var tree = {};
     for (var i = 0; i < rows.length; i++) {
         var row = rows[i];
@@ -553,6 +566,8 @@ function hyprTable(values, changed) {
         tree.input.kb_options = kbOptions(values);
     if (ours(values, changed, ["motion.speed"]))
         tree.animations = { enabled: valueOf(values, "motion.speed") > 0 };
+    if (ours(values, changed, ["theme.material"]))
+        tree.decoration.blur = { enabled: !suspendThemeBlur && valueOf(values, "theme.material") !== "solid" };
     var emit = function (obj) {
         var items = [];
         for (var k in obj)
@@ -694,8 +709,8 @@ function folhasCode(values, changed) {
     return Folhas.luaCall(valueOf(values, "workspaces.profiles"), valueOf(values, "workspaces.follow"), custom);
 }
 
-function hyprCode(values, changed) {
-    return "hl.config(" + hyprTable(values, changed) + ")\n"
+function hyprCode(values, changed, suspendThemeBlur) {
+    return "hl.config(" + hyprTable(values, changed, suspendThemeBlur) + ")\n"
         + animationCode(values, changed)
         + folhasCode(values, changed)
         + "hl.monitor({ output = \"\", mode = \"preferred\", position = \"auto\", scale = "

@@ -11,10 +11,11 @@ Rectangle {
     property string text: ""
     property bool primary: false
     property bool selected: false
+    property color swatch: "transparent"
 
     signal clicked
 
-    implicitWidth: label.implicitWidth + 28
+    implicitWidth: caption.implicitWidth + 28
     implicitHeight: 34
     radius: Theme.radiusSmall
     opacity: enabled ? 1 : 0.4
@@ -31,13 +32,26 @@ Rectangle {
     Keys.onEnterPressed: btn.clicked()
     Keys.onSpacePressed: btn.clicked()
 
-    Text {
-        id: label
+    Row {
+        id: caption
         anchors.centerIn: parent
-        text: btn.text
-        color: btn.primary || btn.selected ? Projects.accent : Theme.text
-        font.family: Theme.mono
-        font.pixelSize: Theme.fsBody
+        spacing: 7
+
+        Rectangle {
+            visible: btn.swatch.a > 0
+            anchors.verticalCenter: parent.verticalCenter
+            width: 9
+            height: width
+            radius: width / 2
+            color: btn.swatch
+        }
+
+        Text {
+            text: btn.text
+            color: btn.primary || btn.selected ? Projects.accent : Theme.text
+            font.family: Theme.mono
+            font.pixelSize: Theme.fsBody
+        }
     }
 
     HoverHandler {

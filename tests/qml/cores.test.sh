@@ -8,19 +8,19 @@ theme=$(<"$REPO/shell/mare/Theme.qml")
 app=$(<"$REPO/apps/mktunes/qml/Theme.qml")
 chroma=$(<"$REPO/shell/mare/Chroma.js")
 
-t "as superfícies do Maré vêm do Chroma, com o modo dos Ajustes e a cor do papel de parede"
+t "as superfícies da Folha vêm do Chroma, com o modo dos Ajustes e a cor do papel de parede"
 has "$theme" 'readonly property var palette: Chroma.palette(adapt, Wallpaper.shownPrimary)'
 
 t "a cor troca junto com a imagem: só quando a nova já está no fundo e o matugen respondeu por ela"
 wp=$(<"$REPO/shell/mare/Wallpaper.qml")
 has "$wp" 'else if ((landed === current || everyScreenOwn) && primaryFor === current)'
 has "$(<"$REPO/shell/mare/Backdrop.qml")" 'Wallpaper.landed = Wallpaper.current;'
-for k in ground surfaceLow surface raised; do has "$theme" "readonly property color $k: palette.$k"; done
+for k in ground surfaceLow surface raised; do has "$theme" "readonly property color $k: folha ? palette.$k :"; done
 
-t "a marca não muda: cobre, texto e linhas continuam constantes"
-has "$theme" 'readonly property color copper: "#ce5e32"'
-has "$theme" 'readonly property color text: "#cdc4ba"'
-has "$theme" 'readonly property color hairline: Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.13)'
+t "o papel de parede não muda as cores de texto, destaque e linha da paleta escolhida"
+has "$theme" 'readonly property color copper: swatches.colors[4]'
+has "$theme" 'readonly property color text: swatches.colors[5]'
+has "$theme" 'readonly property color hairline: alpha(text, 0.13)'
 
 t "o ajuste: sutil de fábrica, original volta às cores de sempre"
 has "$(<"$REPO/shell/mare/SettingsSchema.js")" 'key: "theme.adapt", label: "Cor do papel de parede",'

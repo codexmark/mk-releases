@@ -13,7 +13,7 @@ import "Liquid.js" as Liquid
 // A ilha, no molde da do Ryoku (orpheus): uma peça só, pendurada no meio da
 // borda de cima, com filetes côncavos onde encosta na tela. Esquerda: marca,
 // workspaces e sistema; centro: relógio e clima; direita: bandeja e
-// indicadores. Translúcida em repouso, sólida enquanto um painel está aberto.
+// indicadores. Fica mais translúcida em repouso.
 // Os painéis descem soldados a ela, embaixo do item clicado (Tide.qml).
 PanelWindow {
     id: bar
@@ -38,6 +38,16 @@ PanelWindow {
     exclusiveZone: barH
     color: "transparent"
     WlrLayershell.namespace: "mare-island"
+    BackgroundEffect.blurRegion: Theme.blur ? glassRegion : null
+
+    Region {
+        id: glassRegion
+        x: Math.ceil(island.x + bar.fillet)
+        width: Math.max(0, Math.floor(island.width - 2 * bar.fillet))
+        height: bar.barH - 1
+        bottomLeftRadius: bar.corner
+        bottomRightRadius: bar.corner
+    }
 
     // Só a ilha recebe cliques; o resto da faixa deixa passar.
     mask: Region {
@@ -133,13 +143,18 @@ PanelWindow {
         }
 
 
-        // Translúcida em repouso, sólida com um painel aberto (como no Ryoku).
+        // O repouso reduz a opacidade do acabamento escolhido nos Ajustes.
         property real solidity: bar.panelOpen ? 1 : Settings.get("island.restOpacity")
+        readonly property color topFill: Theme.alpha(Theme.panelTop, Theme.panelTop.a * solidity)
+        readonly property color bottomFill: Theme.alpha(Theme.panelBottom, Theme.panelBottom.a * solidity)
+        readonly property color edgeColor: Theme.glass ? Theme.glassEdge : Theme.hairline
 
         Behavior on solidity {
             NumberAnimation { duration: Motion.base }
         }
-        onSolidityChanged: shape.requestPaint()
+        onTopFillChanged: shape.requestPaint()
+        onBottomFillChanged: shape.requestPaint()
+        onEdgeColorChanged: shape.requestPaint()
 
         Canvas {
             id: shape
@@ -154,15 +169,21 @@ PanelWindow {
                 ctx.reset();
                 // O contorno é o Liquid.island: a mesma primitiva do painel.
                 const o = Liquid.island(width, height - 1, bar.fillet, bar.corner);
-                const c = Theme.surface;
                 ctx.beginPath();
                 Liquid.paint(ctx, o);
                 ctx.closePath();
-                ctx.fillStyle = Qt.rgba(c.r, c.g, c.b, island.solidity);
+                if (Theme.glass) {
+                    const light = ctx.createLinearGradient(0, 0, 0, height);
+                    light.addColorStop(0, island.topFill);
+                    light.addColorStop(1, island.bottomFill);
+                    ctx.fillStyle = light;
+                } else {
+                    ctx.fillStyle = island.topFill;
+                }
                 ctx.fill();
                 // A linha fina: os dois lados. O trecho reto de baixo é da
                 // onda (logo abaixo), que o desenha reto quando há silêncio.
-                ctx.strokeStyle = Theme.hairline;
+                ctx.strokeStyle = island.edgeColor;
                 ctx.lineWidth = 1;
                 ctx.beginPath();
                 Liquid.paint(ctx, Liquid.slice(o, 0, 3));
@@ -249,7 +270,7 @@ PanelWindow {
                 function rgba(c) {
                     return Qt.vector4d(c.r, c.g, c.b, c.a);
                 }
-                property vector4d fill: rgba(Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, island.solidity))
+                property vector4d fill: rgba(island.bottomFill)
                 // O rastro: só traço, mais fraco, por baixo da linha da onda.
                 property vector4d ghostColor: rgba(Qt.rgba(Theme.copper.r, Theme.copper.g, Theme.copper.b, 0.38 * shown))
                 // A linha esquenta para o cobre conforme o som enche.

@@ -576,10 +576,16 @@ próximo login".
 ## Cores e movimento
 
 `Theme.qml` tem as cores (superfícies de `ground` a `raised`, linhas
-`hairline`/`line`/`wash`, texto de `text` a `textFaint`, e `copper`, o único
-destaque), as famílias (`serif`, `sans`, `mono`, `icons`, cada uma com uma
+`hairline`/`line`/`wash`, texto de `text` a `textFaint`, e `copper`, o destaque
+da paleta ativa), as famílias (`serif`, `sans`, `mono`, `icons`, cada uma com uma
 reserva se a fonte do Mk faltar) e `wsName(id)`, a letra grega do workspace.
 Não escreva cor nem nome de fonte direto num painel.
+
+Em **Ajustes › Aparência › Tema do Maré**, a paleta de `ThemePalettes.js` e o
+acabamento são escolhas independentes. Folha com acabamento sólido é o padrão.
+Os dois vidros usam um degradê com transparência e pedem desfoque ao compositor
+nas regiões da ilha, dos painéis e da folha de Ajustes. O modo jogo suspende o
+desfoque até sair do modo.
 
 `Motion.qml` tem as durações (`fast`, `base`, `slow`, `enter`, `exit`,
 `spatial`, `content`) e as curvas (`curve`, `enterCurve`, `exitCurve`,

@@ -19,7 +19,7 @@ const paginas = [].concat(...S.groups.map((g) => g.items));
 const CTLS = ["switch", "slider", "choice"];
 const PRECISA = ["touchpad", "bateria", "brilho"];
 // Os "@..." que o hyprCode sabe pôr no Lua por um caminho próprio.
-const ARROBAS = ["@animations", "@monitor.scale", "@kb_options"];
+const ARROBAS = ["@animations", "@monitor.scale", "@kb_options", "@theme.blur"];
 const DIR = "/home/ana/.config/mk/hypr";
 
 t("toda função do arquivo tem caso aqui", () => {
@@ -618,10 +618,30 @@ t("search: acha a página pelo nome, pelo grupo e pela frase de abertura", () =>
 t("a página DNS fica no grupo REDE, logo depois da VPN, e a busca a acha", () => {
     const rede = S.groups.find((g) => g.name === "REDE");
     igual(rede.items.map((p) => p.key), ["vpn", "dns"]);
-    igual(S.pageName("dns"), { key: "dns", name: "DNS", num: "14" });
+    igual(S.pageName("dns"), { key: "dns", name: "DNS", num: "15" });
     igual(S.search("dns")[0], { page: "dns", key: "", label: "DNS", where: "página" });
     for (const q of ["servidor de nomes", "cloudflare", "quad9", "adguard"])
         assert.ok(S.search(q).some((x) => x.page === "dns" && x.where === "página"), q);
+});
+
+t("Tema do Maré: Folha sólida de fábrica e escolha independente do vidro", () => {
+    eq(S.defaults()["theme.palette"], "folha");
+    eq(S.defaults()["theme.material"], "solid");
+    eq(S.groupOf("tema"), "APARÊNCIA");
+    igual(S.options(linha("theme.palette")).map(o => o.v), ["folha", "ametista", "indigo", "vinho", "argila", "mata", "aurora"]);
+    assert.ok(S.search("esfumaçado").some(x => x.key === "theme.material"));
+    assert.ok(!S.hyprLua({ "theme.palette": "mata" }).includes("blur"));
+    assert.ok(!S.hyprLua({ "theme.material": "inválido" }).includes("blur"));
+});
+
+t("Tema do Maré: o Lua persiste o desfoque e o modo jogo só o suspende no eval", () => {
+    for (const material of ["smoked", "translucent"]) {
+        const values = { "theme.material": material };
+        assert.ok(S.hyprLua(values).includes("blur = { enabled = true }"));
+        assert.ok(S.hyprCode(values, {}, true).includes("blur = { enabled = false }"));
+    }
+    assert.ok(S.hyprCode({}, { "theme.material": true }).includes("blur = { enabled = false }"));
+    assert.ok(!S.hyprLua({}).includes("blur"));
 });
 
 t("search: acha pelas palavras de busca (kw) e pela descrição", () => {

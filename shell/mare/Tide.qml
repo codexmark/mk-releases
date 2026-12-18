@@ -54,6 +54,19 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "mare-tide"
+    BackgroundEffect.blurRegion: Theme.blur && sheet.visible && glassRegion.width > 0 && glassRegion.height > 0
+        ? glassRegion : null
+
+    // Usa a parte interna da silhueta animada, inclusive quando ela se dobra.
+    Region {
+        id: glassRegion
+        x: Math.ceil(Math.max(sheet.neckL, sheet.bl))
+        y: Math.ceil(sheet.y)
+        width: Math.max(0, Math.floor(Math.min(sheet.neckR, sheet.br)) - x)
+        height: Math.floor(sheet.h)
+        bottomLeftRadius: Math.ceil(sheet.re)
+        bottomRightRadius: Math.ceil(sheet.re)
+    }
     // Os painéis recebem o teclado (a busca para digitar; todos para o Esc), e
     // quem pede é a própria janela, só enquanto um painel está aberto neste
     // monitor. O seletor (Alt + Tab) e os passageiros (aviso, OSD) não pedem.
@@ -246,7 +259,14 @@ PanelWindow {
             // e cada um é refeito a cada quadro enquanto o painel se mexe.
             ShapePath {
                 fillColor: Theme.surface
-                strokeColor: Theme.hairline
+                fillGradient: Theme.glass ? glassGradient : null
+                property LinearGradient glassGradient: LinearGradient {
+                    x1: 0; y1: 0
+                    x2: 0; y2: Math.max(1, sheet.hm)
+                    GradientStop { position: 0; color: Theme.panelTop }
+                    GradientStop { position: 1; color: Theme.panelBottom }
+                }
+                strokeColor: Theme.glass ? Theme.glassEdge : Theme.hairline
                 strokeWidth: 1
                 startX: sheet.neckL - sheet.fe
                 startY: 0

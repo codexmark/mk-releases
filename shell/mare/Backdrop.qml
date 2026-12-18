@@ -62,9 +62,13 @@ PanelWindow {
 
     Canvas {
         id: drawing
+        readonly property color ink: Theme.text
+        readonly property color accent: Theme.copper
         anchors.fill: parent
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
+        onInkChanged: requestPaint()
+        onAccentChanged: requestPaint()
 
         onPaint: {
             const ctx = getContext("2d");
@@ -150,7 +154,7 @@ PanelWindow {
             // Sol de cobre na chave do arco.
             ctx.beginPath();
             ctx.arc(cx, hy - r1, 7, 0, Math.PI * 2);
-            ctx.fillStyle = Theme.copper;
+            ctx.fillStyle = accent;
             ctx.fill();
             ctx.beginPath();
             ctx.arc(cx, hy - r1, 16, 0, Math.PI * 2);

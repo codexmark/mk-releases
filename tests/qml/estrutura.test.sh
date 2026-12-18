@@ -42,7 +42,7 @@ done
 has "$(<"$mare/SettingsWindow.qml")" 'readonly property string pageFile: Schema.pageFile(page)'
 
 t "a página DNS: registrada nos Ajustes, com a lógica no Dns.js e o sistema pelo scripts/mare-dns"
-has "$(<"$mare/SettingsSchema.js")" '{ key: "dns", name: "DNS", num: "14", file: "SettingsDnsPage" }'
+has "$(<"$mare/SettingsSchema.js")" '{ key: "dns", name: "DNS", num: "15", file: "SettingsDnsPage" }'
 dns=$(grep -v '^[[:space:]]*//' "$mare/SettingsDnsPage.qml")
 has "$dns" 'import "Dns.js" as Dns'
 has "$dns" 'Quickshell.shellPath("scripts/mare-dns")'

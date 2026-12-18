@@ -3,38 +3,53 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "Chroma.js" as Chroma
+import "ThemePalettes.js" as Palettes
 
-// Direção Folha: os tokens do perfil codexmark. Preto que nunca é preto,
-// texto em tons de osso, linhas finas e um único destaque, o cobre queimado.
-// Projetos se distinguem por número e nome, não por cor.
 Singleton {
     id: root
 
-    // Superfícies: do fundo ao mais elevado, todas quentes, nenhuma preta pura.
-    // São os tokens de contexto: no modo "sutil" (Ajustes › Fundo) pegam um
-    // pouco do matiz do papel de parede, com a mesma luminosidade (Chroma.js,
-    // issue 21). O resto deste arquivo é marca e não muda.
     readonly property string adapt: Settings.get("theme.adapt")
     readonly property var palette: Chroma.palette(adapt, Wallpaper.shownPrimary)
-    readonly property color ground: palette.ground
-    readonly property color surfaceLow: palette.surfaceLow
-    readonly property color surface: palette.surface
-    readonly property color raised: palette.raised
 
-    // Linhas: o osso em transparência (13% e 26% no perfil).
-    readonly property color hairline: Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.13)
-    readonly property color line: Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.26)
-    readonly property color wash: Qt.rgba(205 / 255, 196 / 255, 186 / 255, 0.05)
+    readonly property var swatches: Palettes.palette(Settings.get("theme.palette"))
+    readonly property bool folha: swatches.v === "folha"
 
-    // Texto: osso e cinzas quentes.
-    readonly property color text: "#cdc4ba"
-    readonly property color textSoft: "#b0a9a0"
-    readonly property color textDim: "#958f87"
-    readonly property color textFaint: "#716b69"
-    readonly property color neutral: "#807a73"
+    readonly property color ground: folha ? palette.ground : swatches.colors[0]
+    readonly property color surface: folha ? palette.surface : swatches.colors[1]
+    readonly property color elevation: swatches.colors[2]
+    readonly property color tone: swatches.colors[3]
+    readonly property color copper: swatches.colors[4]
+    readonly property color text: swatches.colors[5]
+    readonly property color surfaceLow: folha ? palette.surfaceLow : mix(ground, surface, 0.55)
+    readonly property color raised: folha ? palette.raised : mix(surface, elevation, 0.44)
 
-    // O único destaque.
-    readonly property color copper: "#ce5e32"
+    readonly property color hairline: alpha(text, 0.13)
+    readonly property color line: alpha(text, 0.26)
+    readonly property color wash: alpha(text, 0.05)
+    readonly property color textSoft: folha ? "#b0a9a0" : mix(surface, text, 0.89)
+    readonly property color textDim: folha ? "#958f87" : mix(surface, text, 0.76)
+    readonly property color textFaint: folha ? "#716b69" : mix(surface, text, 0.61)
+    readonly property color neutral: folha ? tone : mix(tone, text, 0.52)
+
+    readonly property string material: {
+        const value = Settings.get("theme.material");
+        return value === "smoked" || value === "translucent" ? value : "solid";
+    }
+    readonly property bool glass: material !== "solid"
+    readonly property bool blur: glass && !Settings.suspendThemeBlur
+    readonly property real glassOpacity: !blur ? 1 : material === "translucent" ? 0.74 : 0.88
+    readonly property color panelTop: glass ? alpha(mix(surface, elevation, 0.27), glassOpacity) : surface
+    readonly property color panelBottom: glass ? alpha(mix(surface, ground, 0.6), Math.min(1, glassOpacity + 0.07)) : surface
+    readonly property color glassEdge: alpha(mix(copper, text, 0.4), 0.38)
+
+    function alpha(color, opacity) {
+        return Qt.rgba(color.r, color.g, color.b, opacity);
+    }
+
+    function mix(a, b, amount) {
+        return Qt.rgba(a.r + (b.r - a.r) * amount, a.g + (b.g - a.g) * amount,
+            a.b + (b.b - a.b) * amount, 1);
+    }
 
     // ── tokens semânticos (issue 15; catálogo em docs/design-mare.md) ──
     // Estados: o que pede atenção, o que deu errado, e a luz noturna (âmbar,
@@ -44,14 +59,14 @@ Singleton {
     readonly property color night: "#F2B84B"
     // Mais apagado que textFaint: o que existe mas não está em jogo (um dia de
     // outro mês, um container parado). Quente, como o resto da Folha.
-    readonly property color textGhost: "#4a4541"
+    readonly property color textGhost: folha ? "#4a4541" : mix(surface, text, 0.37)
 
     // O osso e o cobre com transparência, para desenho (Canvas) e camadas.
     function boneA(a) {
-        return Qt.rgba(205 / 255, 196 / 255, 186 / 255, a);
+        return alpha(text, a);
     }
     function copperA(a) {
-        return Qt.rgba(206 / 255, 94 / 255, 50 / 255, a);
+        return alpha(copper, a);
     }
     function groundA(a) {
         return Qt.rgba(ground.r, ground.g, ground.b, a);

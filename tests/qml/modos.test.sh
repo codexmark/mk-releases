@@ -44,7 +44,7 @@ has "$src" '"hyprctl", "eval"'
 has "$src" "Settings.overlay = "
 set_qml=$(<"$mare/Settings.qml")
 has "$set_qml" 'property string overlay: ""'
-has "$set_qml" 'Schema.hyprCode(root.values, root.touched) + root.overlay'
+has "$set_qml" 'Schema.hyprCode(root.values, root.touched, root.suspendThemeBlur) + root.overlay'
 # O ajustes.lua (o que vale no próximo login) não leva o modo.
 has "$set_qml" 'root.flightLua = Schema.hyprLua(root.values);'
 

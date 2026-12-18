@@ -77,6 +77,7 @@ Singleton {
     // mexido no meio do jogo não religar as animações. As animações desligam
     // já; o desfoque e a sombra, só depois de lidos como ligados (found).
     function quiet(enable) {
+        Settings.suspendThemeBlur = enable;
         if (enable) {
             was = ({});
             Settings.overlay = Logic.hyprOff(was);
@@ -86,6 +87,7 @@ Singleton {
         } else {
             Settings.overlay = "";
             send(Logic.hyprBack(was, Settings.get("motion.speed") > 0));
+            Settings.resumeThemeBlur();
             was = ({});
         }
     }

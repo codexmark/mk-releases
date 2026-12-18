@@ -59,6 +59,12 @@ Singleton {
     // (Modes.qml) segura as animações desligadas mesmo se um ajuste for
     // mexido no meio. Não vai para o ajustes.lua.
     property string overlay: ""
+    property bool suspendThemeBlur: false
+
+    function resumeThemeBlur() {
+        if (Schema.ours(values, touched, ["theme.material"]))
+            hyprTimer.restart();
+    }
 
     // Os valores que valem, já pelo esquema (Schema.clean): um ajustes.json
     // mexido à mão com um valor que a linha não aceita dá o de fábrica, aqui
@@ -375,7 +381,7 @@ Singleton {
             root.flight = root.undo;
             root.undo = ({});
             root.flightLua = Schema.hyprLua(root.values);
-            apply.command = ["hyprctl", "eval", Schema.hyprCode(root.values, root.touched) + root.overlay];
+            apply.command = ["hyprctl", "eval", Schema.hyprCode(root.values, root.touched, root.suspendThemeBlur) + root.overlay];
             apply.running = true;
         }
     }

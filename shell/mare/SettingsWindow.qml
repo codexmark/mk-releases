@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import "SettingsSchema.js" as Schema
 import "Folhas.js" as Folhas
+import "ThemePalettes.js" as Palettes
 
 // Ajustes (Super + ,): uma folha inteira no meio da tela, não um painel da
 // ilha. À esquerda, as páginas agrupadas por assunto (como o Hub do Ryoku),
@@ -47,6 +48,13 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "mare-settings"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    BackgroundEffect.blurRegion: Theme.blur && sheet.opacity > 0 ? glassRegion : null
+
+    Region {
+        id: glassRegion
+        item: sheet
+        radius: sheet.radius
+    }
 
     // A busca da ilha pediu um ajuste: a folha desta tela vai até ele.
     Connections {
@@ -138,7 +146,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: Theme.ground
-        opacity: win.open ? 0.55 : 0
+        opacity: win.open ? (Theme.glass ? 0.28 : 0.55) : 0
 
         Behavior on opacity {
             NumberAnimation { duration: Motion.base }
@@ -167,8 +175,14 @@ PanelWindow {
         x: (win.width - width) / 2
         y: (win.height - height) / 2 + (win.open ? 0 : 14)
         color: Theme.surface
+        radius: Theme.glass ? 14 : 0
+        gradient: Theme.glass ? glassFinish : null
+        property Gradient glassFinish: Gradient {
+            GradientStop { position: 0; color: Theme.panelTop }
+            GradientStop { position: 1; color: Theme.panelBottom }
+        }
         border.width: 1
-        border.color: Theme.line
+        border.color: Theme.glass ? Theme.glassEdge : Theme.line
         opacity: win.open ? 1 : 0
 
         Behavior on opacity {
@@ -196,6 +210,7 @@ PanelWindow {
 
         Image {
             anchors.fill: parent
+            anchors.margins: Theme.glass ? 8 : 0
             source: Qt.resolvedUrl("assets/grain.png")
             fillMode: Image.Tile
             opacity: 0.05
@@ -208,7 +223,22 @@ PanelWindow {
             y: -1
             width: 28
             height: 2
+            visible: !Theme.glass
             color: Theme.copper
+        }
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width * 0.72
+            height: 1
+            visible: Theme.glass
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 0.45; color: Theme.alpha(Theme.copper, 0.58) }
+                GradientStop { position: 1; color: "transparent" }
+            }
         }
 
         // ── trilho: busca e páginas ──
@@ -823,6 +853,7 @@ PanelWindow {
                         readonly property int place: win.shownRows.findIndex(r => r.key === modelData.key)
                         readonly property bool firstOfGroup: place === 0 || (place > 0 && win.shownRows[place - 1].group !== modelData.group)
                         readonly property var value: Settings.get(modelData.key)
+                        readonly property bool themeChoice: modelData.page === "tema"
 
                         visible: place >= 0
                         Layout.fillWidth: true
@@ -864,7 +895,7 @@ PanelWindow {
                             Column {
                                 anchors.left: parent.left
                                 anchors.right: control.left
-                                anchors.rightMargin: 24
+                                anchors.rightMargin: line.themeChoice ? 0 : 24
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: Theme.spaceXs
 
@@ -899,9 +930,11 @@ PanelWindow {
 
                             Item {
                                 id: control
+                                visible: !line.themeChoice
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: line.modelData.ctl === "switch" ? 36 : line.modelData.ctl === "slider" ? 280 : choiceRow.implicitWidth
+                                width: line.themeChoice ? 0 : line.modelData.ctl === "switch" ? 36
+                                    : line.modelData.ctl === "slider" ? 280 : choiceRow.implicitWidth
                                 height: 28
 
                                 MkToggle {
@@ -931,7 +964,7 @@ PanelWindow {
                                     spacing: Theme.spaceSm
 
                                     Repeater {
-                                        model: line.modelData.ctl === "choice" ? line.modelData.options : []
+                                        model: !line.themeChoice && line.modelData.ctl === "choice" ? line.modelData.options : []
 
                                         PillButton {
                                             required property var modelData
@@ -941,6 +974,26 @@ PanelWindow {
                                             onClicked: Settings.set(line.modelData.key, modelData.v)
                                         }
                                     }
+                                }
+                            }
+                        }
+
+                        Flow {
+                            visible: line.themeChoice
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: 8
+                            spacing: 7
+
+                            Repeater {
+                                model: line.themeChoice ? line.modelData.options : []
+
+                                PillButton {
+                                    required property var modelData
+                                    text: modelData.label
+                                    swatch: line.modelData.key === "theme.palette"
+                                        ? Palettes.palette(modelData.v).colors[4] : "transparent"
+                                    selected: line.value === modelData.v
+                                    onClicked: Settings.set(line.modelData.key, modelData.v)
                                 }
                             }
                         }

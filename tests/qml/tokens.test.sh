@@ -23,8 +23,8 @@ eq "" "$(grep -nE '[;{] *radius: [0-9]' "$sh"/*.qml | grep -v '/Theme.qml:' || t
 
 t "a marca não mudou: cobre, osso e as superfícies de fábrica"
 theme=$(<"$sh/Theme.qml")
-has "$theme" 'readonly property color copper: "#ce5e32"'
-has "$theme" 'readonly property color text: "#cdc4ba"'
+has "$theme" 'readonly property bool folha: swatches.v === "folha"'
+has "$(grep 'v: "folha"' "$sh/ThemePalettes.js")" '"#ce5e32", "#cdc4ba"'
 for k in alert error night textGhost; do has "$theme" "readonly property color $k:"; done
 
 t "os componentes compartilhados têm os estados: foco do teclado, desabilitado"
